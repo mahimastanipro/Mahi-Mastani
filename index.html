@@ -989,5 +989,304 @@ document.getElementById('tfStrip').innerHTML=TFS.map(t=>`<button class="tf-btn $
 window.addEventListener('resize',rsz);
 syncAdm(); renChat(); initPTR(); initAuditBtn(); setChMode(st.chartMode||'tv'); loadMkt(); loadChart(); applyVisualAndPatches(); handleSecretUrl(location.href);
 </script>
+<script id="ge-v13">
+(function(){
+  // 1. ADX(14) Trend Strength Filter
+  function calcADX(d, p=14) {
+    const out = d.map(()=>0);
+    if(d.length < p*2+2) return out;
+    const tr=[], pdm=[], ndm=[];
+    for(let i=0;i<d.length;i++){
+      if(i===0){tr.push(0);pdm.push(0);ndm.push(0);continue;}
+      const up=d[i].high-d[i-1].high, dn=d[i-1].low-d[i].low;
+      tr.push(Math.max(d[i].high-d[i].low, Math.abs(d[i].high-d[i-1].close), Math.abs(d[i].low-d[i-1].close)));
+      pdm.push(up>dn && up>0 ? up : 0);
+      ndm.push(dn>up && dn>0 ? dn : 0);
+    }
+    let sTr=0, sP=0, sN=0;
+    for(let i=1;i<=p;i++){sTr+=tr[i];sP+=pdm[i];sN+=ndm[i];}
+    const dxArr=[];
+    for(let i=p;i<d.length;i++){
+      if(i>p){sTr=sTr-(sTr/p)+tr[i]; sP=sP-(sP/p)+pdm[i]; sN=sN-(sN/p)+ndm[i];}
+      const pdi=sTr>0?(sP/sTr)*100:0, ndi=sTr>0?(sN/sTr)*100:0;
+      dxArr.push({i, dx:(pdi+ndi)>0?(Math.abs(pdi-ndi)/(pdi+ndi))*100:0});
+    }
+    if(dxArr.length>=p){
+      let adx=0; for(let k=0;k<p;k++) adx+=dxArr[k].dx; adx/=p;
+      out[dxArr[p-1].i]=adx;
+      for(let k=p;k<dxArr.length;k++){ adx=(adx*(p-1)+dxArr[k].dx)/p; out[dxArr[k].i]=adx; }
+    }
+    return out;
+  }
+
+  // 2. Exact Live Whale Trades ($10,000+ Orders from Binance aggTrades)
+  window.whaleCache = {};
+  window.fetchWhaleOrders = async function(sym, mkt) {
+    try {
+      const ep = mkt==='PERP' ? 'https://fapi.binance.com/fapi/v1/aggTrades' : 'https://data-api.binance.vision/api/v3/aggTrades';
+      const trades = await fetch(`${ep}?symbol=${sym}&limit=500`).then(r=>r.json());
+      let wBuy=0, wSell=0, totBuy=0, totSell=0, wCnt=0;
+      for (const t of trades) {
+        const usd = (+t.p) * (+t.q);
+        if (!t.m) { totBuy += usd; if (usd >= 10000) { wBuy += usd; wCnt++; } }
+        else { totSell += usd; if (usd >= 10000) { wSell += usd; wCnt++; } }
+      }
+      const res = { wBuy, wSell, totBuy, totSell, wCnt, netWhale: wBuy - wSell, tm: Date.now() };
+      window.whaleCache[`${sym}_${mkt}`] = res;
+      return res;
+    } catch { return null; }
+  };
+
+  const fmtUsd = n => {
+    const a = Math.abs(n);
+    if (a >= 1e6) return (n<0?'-':'') + '$' + (a/1e6).toFixed(2) + 'M';
+    if (a >= 1e3) return (n<0?'-':'') + '$' + (a/1e3).toFixed(1) + 'K';
+    return (n<0?'-':'') + '$' + a.toFixed(0);
+  };
+
+  // 3. Upgrade loadChart to capture Taker Buy Quote Volume (k[10]) & Total Quote Vol (k[7])
+  window.loadChart = async function() {
+    if (st.chartMode==='tv') renderTvMain();
+    try {
+      const c=tfCfg(st.tf), ep=st.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines';
+      const raw=(await fetch(`${ep}?symbol=${st.sym}&interval=${c.api}&limit=600`).then(r=>r.json())).map(k=>({
+        time:Math.floor(k[0]/1000), open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5], qv:+k[7]||0, tbq:+k[10]||0
+      }));
+      if(c.m==='dir') bars=raw;
+      else {
+        const mp=new Map();
+        for(const b of raw){
+          const k=c.m==='2m'?Math.floor(b.time/120)*120:(()=>{const d=new Date(b.time*1000),ym=d.getUTCFullYear()*12+d.getUTCMonth(),sp=c.m==='2M'?2:3,sy=Math.floor(ym/sp)*sp;return Math.floor(Date.UTC(Math.floor(sy/12),sy%12,1)/1000);})();
+          if(!mp.has(k)) mp.set(k,{...b,time:k});
+          else{const u=mp.get(k);u.high=Math.max(u.high,b.high);u.low=Math.min(u.low,b.low);u.close=b.close;u.volume+=b.volume;u.qv+=b.qv;u.tbq+=b.tbq;}
+        }
+        bars=[...mp.values()];
+      }
+      if(bars.length) buildCharts();
+    } catch { toast('Chart load error'); }
+    if(ws) ws.close();
+    const c=tfCfg(st.tf), wb=st.mkt==='PERP'?'wss://fstream.binance.com/ws':'wss://data-stream.binance.vision/ws';
+    ws=new WebSocket(`${wb}/${st.sym.toLowerCase()}@kline_${c.api}`);
+    ws.onmessage=e=>{
+      const k=JSON.parse(e.data).k; if(!k||!bars.length) return;
+      const rt=Math.floor(k.t/1000); let bt=rt;
+      if(c.m==='2m') bt=Math.floor(rt/120)*120;
+      else if(c.m==='2M'||c.m==='3M'){const d=new Date(rt*1000),ym=d.getUTCFullYear()*12+d.getUTCMonth(),sp=c.m==='2M'?2:3,sy=Math.floor(ym/sp)*sp;bt=Math.floor(Date.UTC(Math.floor(sy/12),sy%12,1)/1000);}
+      const l=bars[bars.length-1];
+      if(bt===l.time){
+        l.high=Math.max(l.high,+k.h);l.low=Math.min(l.low,+k.l);l.close=+k.c;
+        if(c.m==='dir'){l.open=+k.o;l.volume=+k.v;l.qv=+k.q||l.qv;l.tbq=+k.Q||l.tbq;}
+        if(cSr)cSr.update(l);if(vSr)vSr.update(st.vol.ty==='line'?{time:l.time,value:l.volume}:{time:l.time,value:l.volume,color:l.close>=l.open?'rgba(22,163,74,.45)':'rgba(220,38,38,.42)'});
+      } else if(bt>l.time){
+        bars.push({time:bt,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v,qv:+k.q||0,tbq:+k.Q||0});updData();
+      }
+    };
+  };
+
+  // 4. High-Quality Signal Engine + Bear/Bull Trap + English Labels + Urdu Reason Only
+  window.evalSig = function(rD, mD, s) {
+    if (!bars.length || bars.length < 40) return;
+    const i = bars.length - 1, l = bars[i], pf = pfFor(l.close), f = v => Math.max(0,v).toFixed(pf.precision);
+    const e45 = ema(bars, 45), e200 = ema(bars, 200), adxArr = calcADX(bars, 14);
+    const v45 = e45[i]?.value || l.close, v200 = e200[i]?.value || v45, adx = adxArr[i] || 20;
+    const rV = rD[i]?.value || 50, mV = mD.mL[i]?.value || 0, sV = mD.sL[i]?.value || 0;
+    const avgVol = bars.slice(-21,-1).reduce((a,b)=>a+b.volume,0)/20;
+    const atr = bars.slice(-14).reduce((a,b)=>a+(b.high-b.low),0)/14;
+    const prev15L = Math.min(...bars.slice(-16,-1).map(b=>b.low));
+    const prev15H = Math.max(...bars.slice(-16,-1).map(b=>b.high));
+
+    // Taker Net Delta from last 3 candles (Whale/Smart absorption)
+    const last3 = bars.slice(-3);
+    const qTot = last3.reduce((a,b)=>a+(b.qv||0),0), tbTot = last3.reduce((a,b)=>a+(b.tbq||0),0);
+    const takerBuyPct = qTot>0 ? (tbTot/qTot)*100 : 50;
+    const netDeltaUsd = (2*tbTot) - qTot;
+    const wData = window.whaleCache[`${st.sym}_${st.mkt}`];
+
+    // Bear Trap & Bull Trap Detection
+    const wickLowRatio = (l.high-l.low)>0 ? (l.close-l.low)/(l.high-l.low) : 0.5;
+    const bearTrap = (l.low <= prev15L || l.close < bars[i-1].close) && (takerBuyPct >= 53 || (wData && wData.netWhale > 15000)) && wickLowRatio > 0.4;
+    const bullTrap = (l.high >= prev15H || l.close > bars[i-1].close) && (takerBuyPct <= 47 || (wData && wData.netWhale < -15000)) && wickLowRatio < 0.6;
+
+    // Quality Confluence Scoring
+    let bp=0, sp=0, ur=[];
+    const trendUp = l.close > v45 && (bars.length<200 || v45 >= v200*0.995);
+    const trendDn = l.close < v45 && (bars.length<200 || v45 <= v200*1.005);
+
+    if (bearTrap) { bp += 2.5; ur.push('• قیمت نیچے جا رہی ہے لیکن بڑے خریدار (Whales) خفیہ طور پر خریداری کر رہے ہیں — یہ بیئر ٹریپ (Bear Trap) ہے، قیمت اوپر پلٹ سکتی ہے'); }
+    if (bullTrap) { sp += 2.5; ur.push('• قیمت اوپر جا رہی ہے لیکن بڑے سرمایہ کار (Whales) فروخت کر رہے ہیں — یہ بُل ٹریپ (Bull Trap) ہے، نیچے گرنے کا خطرہ ہے'); }
+
+    if (trendUp) { bp += 1.5; ur.push('• بڑا رجحان (EMA 45/200) تیزی یعنی خریداری کے حق میں ہے'); }
+    else if (trendDn) { sp += 1.5; ur.push('• قیمت EMA 45 اور 200 سے نیچے ہے جو مندی کی نشاندہی کرتی ہے'); }
+
+    if (rV <= +st.rsi.os+4) { bp += 1.5; ur.push(`• آر ایس آئی (${rV.toFixed(1)}) اوور سولڈ ہے، خریداری کا اچھا موقع ہے`); }
+    else if (rV >= +st.rsi.ob-4) { sp += 1.5; ur.push(`• آر ایس آئی (${rV.toFixed(1)}) اوور بوٹ ہے، قیمت گرنے کا امکان ہے`); }
+    else if (rV > 52 && rV < 68) bp += 0.5;
+    else if (rV < 48 && rV > 32) sp += 0.5;
+
+    if (mV > sV) { bp += 1; ur.push('• میک ڈی (MACD) اوپر کی طرف مضبوط مومینٹم دکھا رہا ہے'); }
+    else { sp += 1; ur.push('• میک ڈی (MACD) نیچے کی طرف مندی دکھا رہا ہے'); }
+
+    if (s.dir === 1) bp += 0.5; else sp += 0.5;
+    if (l.volume >= avgVol * 0.9) {
+      if (takerBuyPct >= 52) { bp += 1; ur.push(`• خریداروں کا والیوم مضبوط ہے (${takerBuyPct.toFixed(0)}% خریداری)`); }
+      else if (takerBuyPct <= 48) { sp += 1; ur.push(`• بیچنے والوں کا والیوم زیادہ ہے (${(100-takerBuyPct).toFixed(0)}% فروخت)`); }
+    }
+
+    let dir = 'WAIT';
+    if (adx < 17 && !bearTrap && !bullTrap) {
+      ur.unshift(`• مارکیٹ ابھی سائیڈ ویز (ADX ${adx.toFixed(0)}) ہے — غلط ٹریڈ سے بچنے کے لیے فی الحال انتظار کریں`);
+    } else if (bp >= 3.5 && bp > sp + 0.8) {
+      dir = 'LONG';
+    } else if (sp >= 3.5 && sp > bp + 0.8) {
+      dir = 'SHORT';
+    }
+
+    const trapTag = bearTrap ? '<span class="badge b-long">🐻 BEAR TRAP</span>' : (bullTrap ? '<span class="badge b-short">🐂 BULL TRAP</span>' : '');
+    document.getElementById('dualBadge').innerHTML = (dir==='LONG'?'<span class="badge b-long">LONG</span>':dir==='SHORT'?'<span class="badge b-short">SHORT</span>':'<span class="badge">WAIT</span>') + ' ' + trapTag;
+
+    const en = l.close;
+    const sl = dir==='SHORT' ? Math.max(prev15H, en + atr*1.8) : Math.min(prev15L, en - atr*1.8);
+    const risk = Math.max(Math.abs(en - sl), atr*1.2);
+    const tp1 = dir==='SHORT' ? en - risk*1.5 : en + risk*1.5;
+    const tp2 = dir==='SHORT' ? en - risk*2.6 : en + risk*2.6;
+
+    const whaleHtml = wData
+      ? `Whale Orders ($10K+): <b style="color:var(--g2);">Buy ${fmtUsd(wData.wBuy)}</b> | <b style="color:var(--red);">Sell ${fmtUsd(wData.wSell)}</b> | Net: <b>${fmtUsd(wData.netWhale)}</b>`
+      : `Net Taker Buy: <b>${takerBuyPct.toFixed(1)}%</b> (${fmtUsd(netDeltaUsd)})`;
+
+    const whaleCopyLine = wData ? `Whale Buy: ${fmtUsd(wData.wBuy)} | Whale Sell: ${fmtUsd(wData.wSell)}` : `Net Buyer Vol: ${takerBuyPct.toFixed(1)}%`;
+    sigTxt = `MAHI MASTANI SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nSignal: ${dir}${bearTrap?' [BEAR TRAP]':bullTrap?' [BULL TRAP]':''}\nEntry: ${f(en)}\nTP1: ${f(tp1)}\nTP2: ${f(tp2)}\nSL: ${f(sl)}\n${whaleCopyLine}\nReason (Urdu):\n${ur.join('\n')}`;
+
+    document.getElementById('sigBox').innerHTML = dir==='WAIT'
+      ? `<div style="padding:9px;background:var(--wbg);border-radius:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><b>⏳ WAIT (No Clear Setup) — ${st.sym}</b> ${trapTag}</div>
+          <div style="font-size:11px;margin:4px 0;">ADX: ${adx.toFixed(1)} • ${whaleHtml}</div>
+          <div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;background:var(--bg);padding:6px;border-radius:7px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div>
+        </div>`
+      : `<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+            <b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt}) ${trapTag}</b>
+            <button class="btn primary sm" onclick="copyOneSig(sigTxt)">📋 Copy</button>
+          </div>
+          <div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);">${whaleHtml}</div>
+          <div class="sig-grid">
+            <div class="sig-cell"><span>ENTRY</span><b>${f(en)}</b></div>
+            <div class="sig-cell"><span>TP 1 / TP 2</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div>
+            <div class="sig-cell"><span>STOP LOSS</span><b style="color:var(--red);">${f(sl)}</b></div>
+          </div>
+          <div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;margin-top:4px;background:var(--bg);padding:6px;border-radius:7px;">
+            <b>Reason (اردو):</b><br>${ur.join('<br>')}
+          </div>
+        </div>`;
+
+    if (dir!=='WAIT' && !st.sigAudit.find(x=>x.sym===st.sym&&x.mkt===st.mkt&&x.tf===st.tf&&x.dir===dir&&x.barT===l.time)) {
+      st.sigAudit.unshift({ id:Date.now(), sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:+f(en), tp1:+f(tp1), tp2:+f(tp2), sl:+f(sl), barT:l.time, tm:Date.now(), status:'ACTIVE', pnl:0, rs:ur.join(' | ') });
+      st.sigAudit = st.sigAudit.slice(0, 150); save();
+    }
+
+    if (!wData || Date.now() - wData.tm > 25000) {
+      window.fetchWhaleOrders(st.sym, st.mkt).then(res => { if (res) evalSig(rD, mD, s); });
+    }
+  };
+
+  // 5. Upgrade >5M Volume Scanner (English UI + Urdu Reason Only + Copy Button)
+  window.scan5M = function() {
+    const all = [...spT.filter(t=>+t.quoteVolume>=5e6).slice(0,12).map(t=>({...t,m:'SPOT'})), ...prT.filter(t=>+t.quoteVolume>=5e6).slice(0,12).map(t=>({...t,m:'PERP'}))].sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,20);
+    window._s5map = {};
+    document.getElementById('list5m').innerHTML = all.map((t, idx) => {
+      const c=+t.priceChangePercent, p=+t.lastPrice, pf=pfFor(p), f=v=>Math.max(0,v).toFixed(pf.precision);
+      const dir = c>=0 ? 'LONG' : 'SHORT';
+      const tp1 = dir==='LONG' ? p*1.022 : p*0.978, tp2 = dir==='LONG' ? p*1.04 : p*0.96, sl = dir==='LONG' ? p*0.982 : p*1.018;
+      const why = c>=2.5 ? '۲۴ گھنٹے میں خریداروں کا مضبوط والیوم اور واضح تیزی ہے'
+        : c>=0 ? 'مارکیٹ میں خریداروں کا رجحان مثبت ہے'
+        : c<=-2.5 ? 'شدید فروخت کا دباؤ اور مندی کا رجحان جاری ہے'
+        : 'قیمت پر فروخت کا دباؤ موجود ہے';
+      window._s5map[idx] = `MAHI MASTANI SIGNAL\nCoin: ${t.symbol} (${t.m})\nSignal: ${dir}\nEntry: ${f(p)}\nTP1: ${f(tp1)}\nTP2: ${f(tp2)}\nSL: ${f(sl)}\n24h Vol: $${(+t.quoteVolume/1e6).toFixed(1)}M\nReason (Urdu): ${why}`;
+      return `<div style="border-bottom:1px solid var(--soft);padding:8px 10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div onclick="openCoin('${t.symbol}','${t.m}')" style="cursor:pointer;">
+            <b>${t.symbol}</b> <span class="badge ${t.m==='PERP'?'b-perp':'b-spot'}">${t.m}</span> <span class="badge ${dir==='LONG'?'b-long':'b-short'}">${dir}</span>
+            <div style="font-size:10px;color:var(--mut);">Entry: $${f(p)} | TP1: $${f(tp1)} | SL: $${f(sl)} | Vol: $${(+t.quoteVolume/1e6).toFixed(1)}M</div>
+          </div>
+          <button class="btn primary sm" onclick="copyOneSig(window._s5map[${idx}])">📋 Copy</button>
+        </div>
+        <div style="direction:rtl;text-align:right;font-size:11px;color:var(--mut);margin-top:3px;">${why}</div>
+      </div>`;
+    }).join('') || 'Loading...';
+  };
+
+  // 6. Upgrade Quality Backtest Engine (Matches New Filters & Smart SL)
+  window.btTp12 = function() {
+    if (!bars || bars.length<55) return [];
+    const rD=rsi(bars,+st.rsi.p), mD=macd(bars,+st.macd.f,+st.macd.s,+st.macd.sg), su=supertrend(bars,+st.adv.stP,+st.adv.stM);
+    const e45=ema(bars,45), e200=ema(bars,200), adxA=calcADX(bars,14), res=[];
+    for (let i=46; i<bars.length-4; i++) {
+      const adx=adxA[i]||0; if(adx<17) continue;
+      const c=bars[i].close, v45=e45[i]?.value||c, v200=e200[i]?.value||v45;
+      const rV=rD[i]?.value??50, mV=mD.mL[i]?.value??0, sV=mD.sL[i]?.value??0, up=su.u[i]?.value!==undefined;
+      const avgV=bars.slice(i-20,i).reduce((a,b)=>a+b.volume,0)/20;
+      if(bars[i].volume < avgV*0.85) continue;
+      let bp=0, sp=0;
+      if(c>v45 && (bars.length<200||v45>=v200*0.995)) bp+=1.5;
+      else if(c<v45 && (bars.length<200||v45<=v200*1.005)) sp+=1.5;
+      if(rV<=+st.rsi.os+4)bp+=1.5; else if(rV>=+st.rsi.ob-4)sp+=1.5; else if(rV>52)bp+=0.5; else if(rV<48)sp+=0.5;
+      if(mV>sV)bp+=1; else sp+=1;
+      if(up)bp+=0.5; else sp+=0.5;
+      const dir = bp>=3.5 && bp>sp+0.8 ? 'LONG' : (sp>=3.5 && sp>bp+0.8 ? 'SHORT' : '');
+      if(!dir) continue;
+      const atr=bars.slice(i-14,i).reduce((a,b)=>a+(b.high-b.low),0)/14;
+      const sl = dir==='LONG' ? c-atr*1.8 : c+atr*1.8;
+      const risk = Math.abs(c-sl), tp1 = dir==='LONG' ? c+risk*1.5 : c-risk*1.5, tp2 = dir==='LONG' ? c+risk*2.6 : c-risk*2.6;
+      let stt='ACTIVE', pnl=0;
+      for (let j=i+1; j<Math.min(bars.length,i+60); j++) {
+        if(dir==='LONG'){
+          if(bars[j].low<=sl){stt=stt==='TP1 HIT'?'TP1 HIT':'SL HIT';pnl=((stt==='TP1 HIT'?tp1:sl)-c)/c*100;break;}
+          if(bars[j].high>=tp2){stt='TP2 HIT';pnl=(tp2-c)/c*100;break;}
+          if(bars[j].high>=tp1){stt='TP1 HIT';pnl=(tp1-c)/c*100;}
+        } else {
+          if(bars[j].high>=sl){stt=stt==='TP1 HIT'?'TP1 HIT':'SL HIT';pnl=(c-(stt==='TP1 HIT'?tp1:sl))/c*100;break;}
+          if(bars[j].low<=tp2){stt='TP2 HIT';pnl=(c-tp2)/c*100;break;}
+          if(bars[j].low<=tp1){stt='TP1 HIT';pnl=(c-tp1)/c*100;}
+        }
+      }
+      if(stt!=='ACTIVE'){ res.unshift({sym:st.sym,tf:st.tf,dir,entry:c,tp1,tp2,sl,status:stt,pnl,tm:bars[i].time*1000}); i+=5; }
+    }
+    return res;
+  };
+
+  // 7. Upgrade Whales Menu with Exact Whale Buy/Sell ($ USDT) & Trap Detector
+  const origOF = window.openFeat;
+  window.openFeat = async function(f, extra) {
+    if (f === 'whales') {
+      togDraw(false); document.getElementById('fTit').textContent = '🐋 Live Whales Buying / Selling & Traps'; opMod('featModal');
+      const b = document.getElementById('fBody');
+      b.innerHTML = `<div style="display:flex;gap:5px;"><input type="text" id="wCoinInp" value="${st.sym}"/><select id="wMktInp" style="max-width:100px;"><option value="SPOT" ${st.mkt==='SPOT'?'selected':''}>SPOT</option><option value="PERP" ${st.mkt==='PERP'?'selected':''}>PERP</option></select><button class="btn primary sm" onclick="window._chkWhale(wCoinInp.value,wMktInp.value)">Check</button></div><div id="wResBox">Loading live whale orders...</div>`;
+      window._chkWhale = async (sym, mkt) => {
+        sym = sym.toUpperCase().trim();
+        document.getElementById('wResBox').innerHTML = 'Checking live Binance $10K+ orders...';
+        const wd = await window.fetchWhaleOrders(sym, mkt);
+        if (!wd) { document.getElementById('wResBox').innerHTML = 'Coin data nahi mila.'; return; }
+        const trapMsg = wd.netWhale > 20000 ? '🟢 Whales Buying zyada hai (Agar price gir rahi ho toh Bear Trap!)'
+          : wd.netWhale < -20000 ? '🔴 Whales Selling zyada hai (Agar price charh rahi ho toh Bull Trap!)'
+          : '🟡 Whales abhi balanced hain.';
+        document.getElementById('wResBox').innerHTML = `
+          <div class="sig-grid">
+            <div class="sig-cell"><span>WHALE BUY ($10K+)</span><b style="color:var(--g2);">${fmtUsd(wd.wBuy)}</b></div>
+            <div class="sig-cell"><span>WHALE SELL ($10K+)</span><b style="color:var(--red);">${fmtUsd(wd.wSell)}</b></div>
+            <div class="sig-cell"><span>NET WHALE FLOW</span><b style="color:${wd.netWhale>=0?'var(--g2)':'var(--red)'};">${fmtUsd(wd.netWhale)}</b></div>
+            <div class="sig-cell"><span>TOTAL BUY / SELL</span><b>${fmtUsd(wd.totBuy)} / ${fmtUsd(wd.totSell)}</b></div>
+          </div>
+          <div style="background:var(--soft);padding:8px;border-radius:8px;border:1px solid var(--bdr);font-size:11.5px;"><b>${trapMsg}</b><br>Large Orders Count (Last 500 trades): ${wd.wCnt}</div>`;
+      };
+      window._chkWhale(st.sym, st.mkt);
+      return;
+    }
+    return origOF(f, extra);
+  };
+
+  loadChart();
+  if (spT.length || prT.length) scan5M();
+})();
+</script>
 </body>
 </html>
