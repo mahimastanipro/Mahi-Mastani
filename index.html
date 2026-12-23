@@ -143,6 +143,7 @@
     </div>
   </div>
   <div class="drawer-menu">
+    <button class="d-item" onclick="openFeat('settings')" style="background:var(--gbg);color:var(--g1);font-weight:800;">⚙️ Overall Settings</button>
     <button class="d-item" onclick="openFeat('design')">🎨 App Design & Settings</button>
     <button class="d-item" onclick="openFeat('secret')">🔗 Secret Update Links & Saved</button>
     <button class="d-item" onclick="openFeat('aichat')">🤖 AI Chat (Hamari History)</button>
@@ -1286,6 +1287,279 @@ syncAdm(); renChat(); initPTR(); initAuditBtn(); setChMode(st.chartMode||'tv'); 
 
   loadChart();
   if (spT.length || prT.length) scan5M();
+})();
+</script>
+<script id="ge-settings">
+(function(){
+  if (!st.appCfg) st.appCfg = { showAudit: true, tickSpeed: 35, autoMktMin: 0 };
+  let sTab = 'gen';
+
+  const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const getStorageKB = () => {
+    try {
+      let tot = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        tot += (k.length + (localStorage.getItem(k) || '').length) * 2;
+      }
+      return (tot / 1024).toFixed(1);
+    } catch { return '0'; }
+  };
+
+  function applyAppCfg() {
+    const cfg = st.appCfg || {};
+    const ab = document.getElementById('auditBtn');
+    const onHome = document.getElementById('view-home').classList.contains('active');
+    if (ab) ab.style.display = (cfg.showAudit !== false && onHome) ? 'flex' : 'none';
+    const tt = document.getElementById('newsTicker');
+    if (tt) tt.style.animationDuration = (cfg.tickSpeed || 35) + 's';
+    clearInterval(window._autoMktInt);
+    if (+cfg.autoMktMin > 0) {
+      window._autoMktInt = setInterval(() => { if (typeof loadMkt === 'function') loadMkt(); }, (+cfg.autoMktMin) * 60000);
+    }
+  }
+
+  const origGoTab = window.goTab;
+  window.goTab = function(t) {
+    origGoTab(t);
+    if (st.appCfg && st.appCfg.showAudit === false) {
+      const ab = document.getElementById('auditBtn');
+      if (ab) ab.style.display = 'none';
+    }
+  };
+
+  window._testBeep = function() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC(), osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+      g.gain.setValueAtTime(0.15, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.35);
+      toast('🔊 Alert Sound Tested!');
+    } catch { toast('Browser ne audio block kiya hua hai'); }
+  };
+
+  window._expSetBackup = function() {
+    const blob = new Blob([JSON.stringify(st, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `mahi-mastani-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    toast('📥 Full Backup Download ho gaya!');
+  };
+
+  window._impSetBackup = function(inp) {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        if (!parsed || typeof parsed !== 'object' || !parsed.theme || !parsed.admin) {
+          return toast('❌ Yeh sahi backup file nahi hai!');
+        }
+        if (!confirm('Kya aap yeh backup restore karna chahte hain? Maujooda data replace ho jayega.')) return;
+        localStorage.setItem(KEY, JSON.stringify(parsed));
+        toast('✅ Backup Restore ho gaya! Reload ho raha hai...');
+        setTimeout(() => location.reload(), 700);
+      } catch { toast('❌ File read nahi ho saki'); }
+    };
+    r.readAsText(f);
+    inp.value = '';
+  };
+
+  function readDesignForm() {
+    const g = id => document.getElementById(id);
+    return {
+      mode: g('os_dMode').value, accent: g('os_dAcc').value, tickShow: g('os_dTShow').checked,
+      tickBg: g('os_dTBg').value, tickTxt: g('os_dTTxt').value, headBg: g('os_dHBg').value,
+      botBg: g('os_dBBg').value, chH: +g('os_dChH').value, fontSz: +g('os_dFnt').value,
+      upCol: g('os_dUp').value, dnCol: g('os_dDn').value
+    };
+  }
+
+  window._osSaveGen = function() {
+    const g = id => document.getElementById(id);
+    const nMkt = g('os_mkt').value, nTf = g('os_tf').value, nCh = g('os_chMode').value;
+    const needChart = (nMkt !== st.mkt || nTf !== st.tf);
+    st.mkt = nMkt; st.tf = nTf;
+    st.role = g('os_role').value;
+    st.appCfg = {
+      showAudit: g('os_aud').checked,
+      tickSpeed: +g('os_tSpd').value || 35,
+      autoMktMin: +g('os_aMkt').value || 0
+    };
+    save(); applyAppCfg(); renChat();
+    document.querySelectorAll('.tf-btn').forEach(x => x.classList.toggle('active', x.textContent === st.tf));
+    if (nCh !== st.chartMode) setChMode(nCh);
+    if (needChart) loadChart();
+    toast('✅ General Settings Saved!');
+  };
+
+  window._osPrevDes = () => { prevTheme = readDesignForm(); applyVisualAndPatches(); toast('👁️ Preview ON! Save ya Cancel kar sakte hain.'); };
+  window._osSaveDes = () => { st.theme = readDesignForm(); prevTheme = null; save(); applyVisualAndPatches(); toast('💾 Design Saved!'); };
+  window._osRstDes = () => { st.theme = {...DEF_TH}; prevTheme = null; save(); applyVisualAndPatches(); renderOverallSettings(); toast('🔄 Design Reset!'); };
+
+  window._osSaveIndQuick = function() {
+    const g = id => document.getElementById(id);
+    st.vol.en = g('os_vEn').checked;
+    st.adv.st = g('os_stEn').checked;
+    st.adv.sar = g('os_sarEn').checked;
+    st.adv.boll = g('os_bEn').checked;
+    st.rsi.p = +g('os_rP').value || 14;
+    save(); buildCharts();
+    toast('✅ Indicator Settings Applied!');
+  };
+
+  window._osSaveSec = function() {
+    const g = id => document.getElementById(id);
+    st.admin.name = g('os_pName').value.trim() || 'Mahi Mastani';
+    st.admin.rem = g('os_rem').checked;
+    st.admin.secretPin = g('os_sPin').value.trim() || '7860';
+    save(); syncAdm();
+    toast('✅ Profile & Privacy Saved!');
+  };
+
+  window._swSetTab = function(tab) { sTab = tab; renderOverallSettings(); };
+
+  function renderOverallSettings() {
+    togDraw(false);
+    document.getElementById('fTit').textContent = '⚙️ Overall App Settings';
+    const b = document.getElementById('fBody');
+    opMod('featModal');
+
+    const th = prevTheme || st.theme || DEF_TH;
+    const cfg = st.appCfg || { showAudit: true, tickSpeed: 35, autoMktMin: 0 };
+    const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
+
+    const tabsHtml = `<div class="tabs">
+      <button class="tab-btn ${sTab==='gen'?'active':''}" onclick="window._swSetTab('gen')">⚙️ General</button>
+      <button class="tab-btn ${sTab==='des'?'active':''}" onclick="window._swSetTab('des')">🎨 Design</button>
+      <button class="tab-btn ${sTab==='alr'?'active':''}" onclick="window._swSetTab('alr')">🔔 Alerts</button>
+      <button class="tab-btn ${sTab==='ind'?'active':''}" onclick="window._swSetTab('ind')">📈 Chart</button>
+      <button class="tab-btn ${sTab==='sec'?'active':''}" onclick="window._swSetTab('sec')">🔒 Security</button>
+      <button class="tab-btn ${sTab==='bak'?'active':''}" onclick="window._swSetTab('bak')">💾 Backup</button>
+      <button class="tab-btn ${sTab==='abt'?'active':''}" onclick="window._swSetTab('abt')">ℹ️ About</button>
+    </div>`;
+
+    let content = '';
+    if (sTab === 'gen') {
+      content = `<div class="f-grid">
+        <div class="field"><label>Chart Mode</label><select id="os_chMode"><option value="tv" ${st.chartMode==='tv'?'selected':''}>TradingView Pro</option><option value="custom" ${st.chartMode==='custom'?'selected':''}>Custom MAs Chart</option></select></div>
+        <div class="field"><label>Default Market</label><select id="os_mkt"><option value="SPOT" ${st.mkt==='SPOT'?'selected':''}>SPOT</option><option value="PERP" ${st.mkt==='PERP'?'selected':''}>PERP (Futures)</option></select></div>
+        <div class="field"><label>Default Timeframe</label><select id="os_tf">${TFS.map(t=>`<option value="${t}" ${st.tf===t?'selected':''}>${t}</option>`).join('')}</select></div>
+        <div class="field"><label>Chat Mode</label><select id="os_role"><option value="admin" ${st.role==='admin'?'selected':''}>Admin</option><option value="user" ${st.role==='user'?'selected':''}>User Preview</option></select></div>
+        <div class="field"><label>Ticker Speed</label><select id="os_tSpd"><option value="20" ${cfg.tickSpeed==20?'selected':''}>Fast (20s)</option><option value="35" ${cfg.tickSpeed==35?'selected':''}>Normal (35s)</option><option value="55" ${cfg.tickSpeed==55?'selected':''}>Slow (55s)</option></select></div>
+        <div class="field"><label>Auto Market Refresh</label><select id="os_aMkt"><option value="0" ${cfg.autoMktMin==0?'selected':''}>Off (Manual)</option><option value="1" ${cfg.autoMktMin==1?'selected':''}>Every 1 Min</option><option value="3" ${cfg.autoMktMin==3?'selected':''}>Every 3 Min</option><option value="5" ${cfg.autoMktMin==5?'selected':''}>Every 5 Min</option></select></div>
+        <div class="field"><label>Floating Audit Button</label><input type="checkbox" id="os_aud" style="width:auto;" ${cfg.showAudit!==false?'checked':''}/></div>
+      </div>
+      <button class="btn primary" onclick="window._osSaveGen()">💾 Save General Settings</button>`;
+    } else if (sTab === 'des') {
+      content = `<div class="f-grid">
+        <div class="field"><label>App Theme</label><select id="os_dMode" onchange="if(this.value==='dark'){document.getElementById('os_dHBg').value='#0f172a';document.getElementById('os_dBBg').value='#0f172a';}else{document.getElementById('os_dHBg').value='#ffffff';document.getElementById('os_dBBg').value='#ffffff';}"><option value="light" ${th.mode==='light'?'selected':''}>Light</option><option value="dark" ${th.mode==='dark'?'selected':''}>Dark</option></select></div>
+        <div class="field"><label>Accent Color</label><input type="color" id="os_dAcc" value="${th.accent}"/></div>
+        <div class="field"><label>Ticker Show</label><input type="checkbox" id="os_dTShow" style="width:auto;" ${th.tickShow?'checked':''}/></div>
+        <div class="field"><label>Ticker BG</label><input type="color" id="os_dTBg" value="${th.tickBg}"/></div>
+        <div class="field"><label>Ticker Text</label><input type="color" id="os_dTTxt" value="${th.tickTxt}"/></div>
+        <div class="field"><label>Header BG</label><input type="color" id="os_dHBg" value="${th.headBg}"/></div>
+        <div class="field"><label>Bottom Nav BG</label><input type="color" id="os_dBBg" value="${th.botBg}"/></div>
+        <div class="field"><label>Chart Height</label><select id="os_dChH"><option value="260" ${th.chH==260?'selected':''}>Chota</option><option value="380" ${th.chH==380?'selected':''}>Medium</option><option value="480" ${th.chH==480?'selected':''}>Bara</option></select></div>
+        <div class="field"><label>Font Size</label><select id="os_dFnt"><option value="11" ${th.fontSz==11?'selected':''}>Chota</option><option value="12" ${th.fontSz==12?'selected':''}>Medium</option><option value="14" ${th.fontSz==14?'selected':''}>Bara</option></select></div>
+        <div class="field"><label>Up Candle</label><input type="color" id="os_dUp" value="${th.upCol}"/></div>
+        <div class="field"><label>Down Candle</label><input type="color" id="os_dDn" value="${th.dnCol}"/></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn" style="border-color:#f59e0b;color:#b45309;" onclick="window._osPrevDes()">👁️ Preview (Test)</button>
+        <button class="btn primary" onclick="window._osSaveDes()">💾 Save Design</button>
+        <button class="btn danger" onclick="window._osRstDes()">🔄 Reset</button>
+      </div>`;
+    } else if (sTab === 'alr') {
+      content = `<div style="background:var(--soft);padding:10px;border-radius:8px;border:1px solid var(--bdr);display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <b>🔔 Signal Alerts</b>
+          <button class="btn sm ${st.notif?'primary':''}" onclick="togNotif().then(()=>renderOverallSettings())">${st.notif?'ON':'OFF'}</button>
+        </div>
+        <div style="font-size:11px;color:var(--mut);">Browser Notification Permission: <b>${notifPerm}</b></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${notifPerm!=='granted'&&'Notification' in window?`<button class="btn sm primary" onclick="Notification.requestPermission().then(()=>renderOverallSettings())">🔓 Allow Browser Alerts</button>`:''}
+          <button class="btn sm" onclick="window._testBeep()">🔊 Test Alert Sound</button>
+          <button class="btn sm" onclick="openFeat('audit')">📊 Open Signal Audit (${(st.sigAudit||[]).length})</button>
+          <button class="btn sm" onclick="openFeat('whales')">🐋 Live Whales</button>
+        </div>
+      </div>`;
+    } else if (sTab === 'ind') {
+      content = `<div class="f-grid">
+        <div class="field"><label>Show Volume</label><input type="checkbox" id="os_vEn" style="width:auto;" ${st.vol.en?'checked':''}/></div>
+        <div class="field"><label>Supertrend</label><input type="checkbox" id="os_stEn" style="width:auto;" ${st.adv.st?'checked':''}/></div>
+        <div class="field"><label>Parabolic SAR</label><input type="checkbox" id="os_sarEn" style="width:auto;" ${st.adv.sar?'checked':''}/></div>
+        <div class="field"><label>Bollinger Bands</label><input type="checkbox" id="os_bEn" style="width:auto;" ${st.adv.boll?'checked':''}/></div>
+        <div class="field"><label>Signal RSI Period</label><input type="number" id="os_rP" value="${st.rsi.p}"/></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn primary" onclick="window._osSaveIndQuick()">💾 Apply to Chart</button>
+        <button class="btn" onclick="clMod('featModal');openInd('ma')">⚙️ 10 MAs & Full Indicators</button>
+        <button class="btn" onclick="clMod('featModal');openDraw()">✏️ Manage S/R Lines</button>
+      </div>`;
+    } else if (sTab === 'sec') {
+      content = `<div class="f-grid">
+        <div class="field"><label>Display Name</label><input type="text" id="os_pName" value="${esc(st.admin.name)}"/></div>
+        <div class="field"><label>Secret Update PIN</label><input type="text" id="os_sPin" value="${esc(st.admin.secretPin||'7860')}"/></div>
+        <div class="field"><label>Remember Admin ID</label><input type="checkbox" id="os_rem" style="width:auto;" ${st.admin.rem?'checked':''}/></div>
+        <div class="field"><label>Current Admin ID</label><input type="text" value="${esc(st.admin.email||'Not Set')}" disabled/></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn primary" onclick="window._osSaveSec()">💾 Save Profile & PIN</button>
+        <button class="btn" onclick="dpFile.click()">📷 Change DP</button>
+        <button class="btn" onclick="openFeat('privacy')">🔑 Change / Reset Password</button>
+        <button class="btn" onclick="openFeat('secret')">🔗 Secret Update Links (${(st.patchList||[]).length})</button>
+        <button class="btn danger" onclick="logoutAdmin();clMod('featModal');">🚪 Logout</button>
+      </div>`;
+    } else if (sTab === 'bak') {
+      const drCnt = Object.values(st.draws||{}).reduce((a,d)=>a+(d.h?.length||0)+(d.t?.length||0),0);
+      content = `<div style="background:var(--soft);padding:10px;border-radius:8px;border:1px solid var(--bdr);display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:11.5px;"><b>Storage Used:</b> ${getStorageKB()} KB • <b>Signals:</b> ${(st.sigAudit||[]).length} • <b>Drawings:</b> ${drCnt} • <b>Chats:</b> ${(st.chats||[]).length}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn primary" onclick="window._expSetBackup()">📥 Export Full Backup (.json)</button>
+          <button class="btn" onclick="document.getElementById('os_impFile').click()">📤 Restore Backup (.json)</button>
+          <input type="file" id="os_impFile" accept=".json,application/json" style="display:none;" onchange="window._impSetBackup(this)"/>
+        </div>
+      </div>
+      <div style="background:var(--soft);padding:10px;border-radius:8px;border:1px solid var(--bdr);display:flex;flex-direction:column;gap:6px;">
+        <b style="color:var(--red);">🧹 Clean & Reset Options</b>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn sm" onclick="localStorage.removeItem(CACHE_K);toast('🧹 Fast Cache Cleared!');">Clear Price Cache</button>
+          <button class="btn sm danger" onclick="if(confirm('Signal Audit history clear karein?')){st.sigAudit=[];save();renderOverallSettings();toast('Cleared!');}">Clear Audit (${(st.sigAudit||[]).length})</button>
+          <button class="btn sm danger" onclick="if(confirm('Tamam S/R Drawings delete karein?')){st.draws={};save();renDraws();renderOverallSettings();toast('Cleared!');}">Clear Drawings (${drCnt})</button>
+          <button class="btn sm danger" onclick="if(confirm('Chat history reset karein?')){st.chats=[DEF.chats[0]];save();renChat();renderOverallSettings();toast('Cleared!');}">Clear Chats</button>
+          <button class="btn sm danger" onclick="if(confirm('⚠️ WARNING: Poori app ka data, password aur settings reset ho jayengi! Confirm?')){localStorage.removeItem(KEY);localStorage.removeItem(CACHE_K);location.reload();}">⚠️ Factory Reset App</button>
+        </div>
+      </div>`;
+    } else if (sTab === 'abt') {
+      const pwaMode = window.matchMedia('(display-mode: standalone)').matches ? 'Installed (PWA)' : 'Browser';
+      content = `<div style="background:var(--soft);padding:10px;border-radius:8px;border:1px solid var(--bdr);display:flex;flex-direction:column;gap:6px;line-height:1.6;">
+        <div><b>App:</b> Mahi Mastani Trading Signal</div>
+        <div><b>Engine:</b> v13 + Overall Settings Hub</div>
+        <div><b>Mode:</b> ${pwaMode}</div>
+        <div><b>Current Time:</b> ${pkt(Date.now())}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <button class="btn primary sm" onclick="location.href=location.pathname+'?v='+Date.now()">🔄 Refresh App</button>
+          <button class="btn sm" onclick="location.href=location.pathname+'?safemode=1'">🛡️ Safe Mode</button>
+        </div>
+      </div>`;
+    }
+
+    b.innerHTML = tabsHtml + content;
+  }
+
+  const prevOF = window.openFeat;
+  window.openFeat = async function(f, extra) {
+    if (f === 'settings') { renderOverallSettings(); return; }
+    return prevOF(f, extra);
+  };
+
+  applyAppCfg();
 })();
 </script>
 </body>
