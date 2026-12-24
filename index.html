@@ -846,6 +846,7 @@ window.setChMode = m => {
   if(isTv) renderTvMain(); else setTimeout(rsz, 50);
 };
 // === PART 1 END ===
+// === PART 2 START ===
 html
 // MATH INDICATORS
 const sma=(d,p,k='close')=>{let o=[],s=0;for(let i=0;i<d.length;i++){s+=d[i][k];if(i>=p)s-=d[i-p][k];o.push(i>=p-1?{time:d[i].time,value:s/p}:{time:d[i].time});}return o;};
