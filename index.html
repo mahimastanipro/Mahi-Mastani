@@ -845,14 +845,8 @@ window.setChMode = m => {
   document.getElementById('btnCusMode').classList.toggle('active', !isTv);
   if(isTv) renderTvMain(); else setTimeout(rsz, 50);
 };
-// === PART 1 END (COPY PART 2 DIRECTLY BELOW THIS LINE) ===
-```
-
----
-
-### PART 2 (`// === PART 2 START ===` se aakhir tak):
-```html
-// === PART 2 START ===
+// === PART 1 END ===
+html
 // MATH INDICATORS
 const sma=(d,p,k='close')=>{let o=[],s=0;for(let i=0;i<d.length;i++){s+=d[i][k];if(i>=p)s-=d[i-p][k];o.push(i>=p-1?{time:d[i].time,value:s/p}:{time:d[i].time});}return o;};
 const ema=(d,p,k='close')=>{if(d.length<p)return d.map(x=>({time:x.time}));let o=[],m=2/(p+1),s=0;for(let i=0;i<p-1;i++){s+=d[i][k];o.push({time:d[i].time});}s+=d[p-1][k];let pr=s/p;o.push({time:d[p-1].time,value:pr});for(let i=p;i<d.length;i++){pr=d[i][k]*m+pr*(1-m);o.push({time:d[i].time,value:pr});}return o;};
@@ -1664,3 +1658,150 @@ window.openFeat = async (f, extra) => {
       if (!box) return;
       sym = (sym||'').toUpperCase().trim();
       if (sym) {
+        const s = sym.endsWith('USDT') ? sym : sym+'USDT';
+        box.textContent = `Checking ${s} whale orders...`;
+        const w = await fetchW(s, mkt);
+        if (!w) { box.textContent = 'Data nahi mila.'; return; }
+        box.innerHTML = `<div class="sig-grid"><div class="sig-cell"><span>WHALE BUY ($10K+)</span><b style="color:var(--g2);">${fmtUsd(w.wBuy)}</b></div><div class="sig-cell"><span>WHALE SELL ($10K+)</span><b style="color:var(--red);">${fmtUsd(w.wSell)}</b></div><div class="sig-cell"><span>NET FLOW</span><b style="color:${w.netWhale>=0?'var(--g2)':'var(--red)'};">${fmtUsd(w.netWhale)}</b></div><div class="sig-cell"><span>ORDERS</span><b>${w.wCnt}</b></div></div><button class="btn primary sm" onclick="openCoin('${s}','${mkt}')">Open ${s} Chart →</button> <button class="btn sm" onclick="wCoinInp.value='';window._chkWhale('');">Show Overall List</button>`;
+        return;
+      }
+      const list = ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','SUIUSDT','ADAUSDT','1000PEPEUSDT','ZECUSDT'];
+      const rows = await Promise.all(list.map(async s => {
+        const w = await fetchW(s, 'PERP'); if (!w) return '';
+        return `<div class="coin-row" onclick="openCoin('${s}','PERP')"><div><b>${s}</b> <span class="badge b-perp">PERP</span><div style="font-size:10px;color:var(--mut);">Buy: ${fmtUsd(w.wBuy)} | Sell: ${fmtUsd(w.wSell)} (${w.wCnt} orders)</div></div><div style="text-align:right;"><span class="badge ${w.netWhale>=0?'b-long':'b-short'}">Net: ${fmtUsd(w.netWhale)}</span></div></div>`;
+      }));
+      box.innerHTML = rows.join('') || 'Whales data load nahi hua.';
+    };
+    window._chkWhale('');
+  } else if (f === 'settings') {
+    t.textContent = '⚙️ Overall App Settings';
+    const th = prevTheme || st.theme || DEF_TH, cfg = st.appCfg || DEF.appCfg;
+    const tabsH = `<div class="tabs">${[['gen','⚙️ General'],['des','🎨 Design'],['alr','🔔 Alerts'],['ind','📈 Chart'],['sec','🔒 Security'],['bak','💾 Backup']].map(([k,l])=>`<button class="tab-btn ${sTab===k?'active':''}" onclick="sTab='${k}';openFeat('settings');">${l}</button>`).join('')}</div>`;
+    let bodyH = '';
+    if (sTab==='gen') {
+      bodyH = `<div class="f-grid">
+        <div class="field"><label>Chart Mode</label><select id="os_ch"><option value="tv" ${st.chartMode==='tv'?'selected':''}>TradingView Pro</option><option value="custom" ${st.chartMode==='custom'?'selected':''}>Custom MAs</option></select></div>
+        <div class="field"><label>Default Market</label><select id="os_mk"><option value="SPOT" ${st.mkt==='SPOT'?'selected':''}>SPOT</option><option value="PERP" ${st.mkt==='PERP'?'selected':''}>PERP</option></select></div>
+        <div class="field"><label>Timeframe</label><select id="os_tf">${TFS.map(x=>`<option ${st.tf===x?'selected':''}>${x}</option>`).join('')}</select></div>
+        <div class="field"><label>Account / Paper ($)</label><input type="number" id="os_usd" value="${cfg.paperUsd||100}"/></div>
+        <div class="field"><label>Risk per Trade (%)</label><input type="number" step="0.5" id="os_rsk" value="${cfg.riskPct||1}"/></div>
+        <div class="field"><label>Pause Paper Trading</label><input type="checkbox" id="os_pp" style="width:auto;" ${cfg.paperPaused?'checked':''}/></div>
+        <div class="field"><label>News Auto-Scan</label><select id="os_ns">${scanOptsHtml(cfg.newsScanInt)}</select></div>
+        <div class="field"><label>Signal Auto-Scan</label><select id="os_ss">${scanOptsHtml(cfg.sigScanInt)}</select></div>
+        <div class="field"><label>Ticker Speed</label><select id="os_ts"><option value="20" ${cfg.tickSpeed==20?'selected':''}>Fast</option><option value="35" ${cfg.tickSpeed==35?'selected':''}>Normal</option><option value="55" ${cfg.tickSpeed==55?'selected':''}>Slow</option></select></div>
+        <div class="field"><label>Audit Button (Home)</label><input type="checkbox" id="os_au" style="width:auto;" ${cfg.showAudit!==false?'checked':''}/></div>
+        <div class="field"><label>Alerts Button (Home)</label><input type="checkbox" id="os_nf" style="width:auto;" ${cfg.showNotifBtn!==false?'checked':''}/></div>
+      </div><button class="btn primary" onclick="st.mkt=os_mk.value;st.tf=os_tf.value;st.appCfg={...st.appCfg,paperUsd:+os_usd.value||100,riskPct:+os_rsk.value||1,paperPaused:os_pp.checked,newsScanInt:os_ns.value,sigScanInt:os_ss.value,tickSpeed:+os_ts.value,showAudit:os_au.checked,showNotifBtn:os_nf.checked};save();applyAppCfg();setChMode(os_ch.value);loadChart();toast('✅ Settings Saved!');">💾 Save General</button>`;
+    } else if (sTab==='des') {
+      const rf=()=>({mode:dMode.value,accent:dAcc.value,tickShow:dTShow.checked,tickBg:dTBg.value,tickTxt:dTTxt.value,headBg:dHBg.value,botBg:dBBg.value,chH:+dChH.value,fontSz:+dFnt.value,upCol:dUp.value,dnCol:dDn.value});
+      window._pd=()=>{prevTheme=rf();applyVisualAndPatches();toast('👁️ Preview ON');};
+      window._sd=()=>{st.theme=rf();prevTheme=null;save();applyVisualAndPatches();toast('💾 Design Saved!');};
+      bodyH = `<div class="f-grid">
+        <div class="field"><label>Theme</label><select id="dMode" onchange="if(this.value==='dark'){dHBg.value='#0f172a';dBBg.value='#0f172a';}else{dHBg.value='#ffffff';dBBg.value='#ffffff';}"><option value="light" ${th.mode==='light'?'selected':''}>Light</option><option value="dark" ${th.mode==='dark'?'selected':''}>Dark</option></select></div>
+        <div class="field"><label>Accent</label><input type="color" id="dAcc" value="${th.accent}"/></div>
+        <div class="field"><label>Ticker Show</label><input type="checkbox" id="dTShow" style="width:auto;" ${th.tickShow?'checked':''}/></div>
+        <div class="field"><label>Ticker BG</label><input type="color" id="dTBg" value="${th.tickBg}"/></div>
+        <div class="field"><label>Ticker Text</label><input type="color" id="dTTxt" value="${th.tickTxt}"/></div>
+        <div class="field"><label>Header BG</label><input type="color" id="dHBg" value="${th.headBg}"/></div>
+        <div class="field"><label>Bottom BG</label><input type="color" id="dBBg" value="${th.botBg}"/></div>
+        <div class="field"><label>Chart Height</label><select id="dChH"><option value="260" ${th.chH==260?'selected':''}>Chota</option><option value="380" ${th.chH==380?'selected':''}>Medium</option><option value="480" ${th.chH==480?'selected':''}>Bara</option></select></div>
+        <div class="field"><label>Font Size</label><select id="dFnt"><option value="11" ${th.fontSz==11?'selected':''}>Chota</option><option value="12" ${th.fontSz==12?'selected':''}>Medium</option><option value="14" ${th.fontSz==14?'selected':''}>Bara</option></select></div>
+        <div class="field"><label>Up Candle</label><input type="color" id="dUp" value="${th.upCol}"/></div>
+        <div class="field"><label>Down Candle</label><input type="color" id="dDn" value="${th.dnCol}"/></div>
+      </div><div style="display:flex;gap:6px;"><button class="btn" onclick="window._pd()">👁️ Preview</button><button class="btn primary" onclick="window._sd()">💾 Save</button><button class="btn danger" onclick="st.theme={...DEF_TH};prevTheme=null;save();applyVisualAndPatches();openFeat('settings');">🔄 Reset</button></div>`;
+    } else if (sTab==='alr') {
+      bodyH = `<div class="f-grid"><div class="field"><label>Signal Alerts</label><button class="btn sm ${st.notif?'primary':''}" onclick="togNotif().then(()=>openFeat('settings'))">${st.notif?'ON':'OFF'}</button></div><div class="field"><label>News Alerts</label><button class="btn sm ${cfg.newsAlert?'primary':''}" onclick="st.appCfg.newsAlert=!st.appCfg.newsAlert;save();openFeat('settings');">${cfg.newsAlert?'ON':'OFF'}</button></div><div class="field"><label>Sound Beep</label><input type="checkbox" style="width:auto;" ${cfg.soundAlert?'checked':''} onchange="st.appCfg.soundAlert=this.checked;save();"/></div></div><button class="btn sm" onclick="playBeep();toast('🔊 Sound Tested!');">🔊 Test Sound</button>`;
+    } else if (sTab==='ind') {
+      bodyH = `<button class="btn primary" onclick="clMod('featModal');openInd('ma')">⚙️ Edit 10 MAs / Vol / Signal RSI</button> <button class="btn" onclick="clMod('featModal');openDraw()">✏️ Manage S/R Lines</button>`;
+    } else if (sTab==='sec') {
+      bodyH = `<div class="f-grid"><div class="field"><label>Admin Name</label><input type="text" id="os_pn" value="${esc(st.admin.name)}"/></div><div class="field"><label>Secret PIN</label><input type="text" id="os_sp" value="${esc(st.admin.secretPin||'7860')}"/></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn primary" onclick="st.admin.name=os_pn.value;st.admin.secretPin=os_sp.value;save();syncAdm();toast('Saved!');">💾 Save</button><button class="btn" onclick="openFeat('privacy')">🔑 Change Password</button></div>`;
+    } else if (sTab==='bak') {
+      bodyH = `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn primary" onclick="const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)]));a.download='mahi-backup.json';a.click();">📥 Export Backup</button><button class="btn" onclick="os_imp.click()">📤 Restore Backup</button><input type="file" id="os_imp" accept=".json" style="display:none;" onchange="const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);if(p.admin){localStorage.setItem(KEY,JSON.stringify(p));location.reload();}}catch{toast('Invalid file');}};r.readAsText(this.files[0]);"/><button class="btn danger" onclick="if(confirm('Audit clear karein?')){st.sigAudit=[];save();toast('Audit Cleared');}">Clear Audit</button></div>`;
+    }
+    b.innerHTML = tabsH + bodyH;
+  } else if (f === 'design') { sTab='des'; openFeat('settings'); }
+  else if (f === 'secret_confirm' && extra) {
+    t.textContent='✨ Nayi Secret Update Mili Hai!'; window._lkUpd=extra;
+    b.innerHTML=`<div style="background:var(--soft);padding:10px;border-radius:8px;"><b>Update:</b> ${esc(extra.lbl)}</div><div style="display:flex;gap:6px;"><button class="btn" onclick="prevPatch={...window._lkUpd,jsRan:false};if(prevPatch.js){new Function(prevPatch.js)();prevPatch.jsRan=true;}applyVisualAndPatches();clMod('featModal');">👁️ Test</button><button class="btn primary" onclick="prevPatch=window._lkUpd;saveActivePreview();clMod('featModal');">💾 Save</button><button class="btn danger" onclick="clMod('featModal');">❌ Cancel</button></div>`;
+  } else if (f === 'secret') {
+    t.textContent='🔗 Secret Update Links & Saved';
+    const items=(st.patchList||[]).map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:6px 8px;border:1px solid var(--bdr);border-radius:7px;"><span>✅ ${i+1}. ${esc(x.label)}</span><button class="btn danger sm" onclick="st.patchList.splice(${i},1);save();applyVisualAndPatches();openFeat('secret');">🗑️ Clear</button></div>`).join('')||'<div style="color:var(--mut);">Koi saved update nahi.</div>';
+    b.innerHTML=`<div class="field"><label>Secret Update Link Paste Karein</label><div style="display:flex;gap:5px;"><input type="text" id="secInp" placeholder="https://.../#upd=1&pin=..."/><button class="btn primary sm" onclick="if(!handleSecretUrl(secInp.value))toast('Sahi link nahi hai');">Open</button></div></div><div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:7px 9px;border-radius:8px;"><b>📌 Saved Updates (${(st.patchList||[]).length})</b><div style="display:flex;gap:4px;"><button class="btn sm" onclick="savedOpen=!savedOpen;openFeat('secret');">${savedOpen?'▲ Minimize':'▼ Show'}</button>${(st.patchList||[]).length?`<button class="btn danger sm" onclick="st.patchList=[];save();applyVisualAndPatches();openFeat('secret');">Clear All</button>`:''}</div></div>${savedOpen?`<div style="display:flex;flex-direction:column;gap:5px;max-height:180px;overflow-y:auto;">${items}</div>`:''}`;
+  } else if (f === 'aichat') {
+    t.textContent='🤖 AI Chat (Hamari History)';
+    b.innerHTML=`<div class="chat-msgs" style="max-height:280px;">${(st.aiChat||[]).map(m=>`<div class="msg-bubble ${m.role==='user'?'admin':''}"><div class="msg-meta"><span>${m.role==='user'?'Aap':'🤖 AI'}</span><span>${pkt(m.tm||Date.now())}</span></div><div>${esc(m.t).replace(/\n/g,'<br>')}</div></div>`).join('')}</div><div style="display:flex;gap:5px;"><input type="text" id="aiMInp" placeholder="Note likhein..."/><button class="btn primary sm" onclick="const v=aiMInp.value.trim();if(!v)return;st.aiChat.push({role:'user',t:v,tm:Date.now()});save();openFeat('aichat');">Save</button><a class="btn sm" href="https://gemini.google.com" target="_blank">🌐 Live AI</a></div>`;
+  } else if (f === 'profile') {
+    t.textContent='👤 Profile'; b.innerHTML=`<div class="field"><label>Name</label><input type="text" id="pN" value="${esc(st.admin.name)}"/></div><button class="btn" onclick="dpFile.click()">📷 Change DP</button><button class="btn primary" onclick="st.admin.name=pN.value;save();syncAdm();clMod('featModal');toast('Saved!');">Save</button>`;
+  } else if (f === 'privacy') {
+    t.textContent='🔒 Privacy & Passcode';
+    b.innerHTML=`<div class="field"><label>Secret Update PIN</label><div style="display:flex;gap:5px;"><input type="text" id="sPin" value="${esc(st.admin.secretPin||'7860')}"/><button class="btn primary sm" onclick="st.admin.secretPin=sPin.value.trim()||'7860';save();toast('PIN Saved!');">Save PIN</button></div></div>
+    <button class="btn primary" onclick="pwBox.style.display='flex'">🔑 Change Password</button>
+    <div id="pwBox" style="display:none;flex-direction:column;gap:7px;background:var(--soft);padding:10px;border-radius:8px;border:1px solid var(--bdr);">
+      <div class="field"><label>Old Password</label><input type="password" id="oldPw" placeholder="Purana password"/></div>
+      <div class="field"><label>New Password</label><input type="password" id="newPw1" placeholder="Naya password"/></div>
+      <div class="field"><label>Confirm Password</label><input type="password" id="newPw2" placeholder="Dobara likhein"/></div>
+      <button class="btn primary sm" onclick="if(oldPw.value!==st.admin.pass){fgBox.style.display='flex';return toast('❌ Purana password ghalat hai!');}if(newPw1.value.length<4||newPw1.value!==newPw2.value)return toast('❌ Match nahi kar raha');st.admin.pass=newPw1.value;save();toast('✅ Password Changed!');clMod('featModal');">Confirm Change</button>
+      <button class="btn sm danger" onclick="fgBox.style.display='flex'">❓ Forgot Password (Admin Reset)</button>
+      <div id="fgBox" style="display:none;flex-direction:column;gap:6px;background:#fff;padding:8px;border-radius:7px;border:1px solid var(--red);">
+        <input type="text" id="admEm" placeholder="Admin ID"/><input type="text" id="admPin" placeholder="Secret PIN"/><input type="password" id="admNewP" placeholder="Naya password"/>
+        <button class="btn danger sm" onclick="if(admEm.value.trim()!==st.admin.email||admPin.value.trim()!==st.admin.secretPin)return toast('❌ Verification ghalat');if(admNewP.value.length<4)return toast('Min 4 chars');st.admin.pass=admNewP.value;save();toast('✅ Reset Done!');clMod('featModal');">Admin Reset</button>
+      </div>
+    </div><div style="background:var(--soft);padding:8px;border-radius:8px;">Admin ID: ${esc(st.admin.email)}</div><button class="btn danger" onclick="if(confirm('Clear all?')){localStorage.removeItem(KEY);location.reload();}">Clear All Data</button>`;
+  } else if (f === 'alpha') {
+    t.textContent='⚡ Binance Alpha Coins';
+    b.innerHTML=['KMNOUSDT','VIRTUALUSDT','AI16ZUSDT','GRIFFAINUSDT','ARCUSDT','COOKIEUSDT','CGPTUSDT','SWARMSUSDT','FARTCOINUSDT','SPXUSDT','BMTUSDT','TUTUSDT'].map(s=>`<div class="coin-row" onclick="openCoin('${s}','PERP')"><b>${s.replace('USDT','')} (Alpha)</b><span class="badge b-perp">Chart &amp; Signal →</span></div>`).join('');
+  } else if (f === 'btcd') {
+    t.textContent='📊 BTC Dominance'; b.innerHTML='<div style="height:340px;width:100%;" id="tvD"></div>';
+    const sc=document.createElement('script'); sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'; sc.async=true;
+    sc.innerHTML=JSON.stringify({autosize:true,symbol:'CRYPTOCAP:BTC.D',interval:'240',theme:'light',style:'1',locale:'en'});
+    const dv=document.createElement('div'); dv.className='tradingview-widget-container'; dv.style.cssText='height:100%;width:100%;';
+    const w=document.createElement('div'); w.className='tradingview-widget-container__widget'; w.style.cssText='height:100%;width:100%;';
+    dv.appendChild(w); dv.appendChild(sc); document.getElementById('tvD').appendChild(dv);
+  }
+};
+
+async function loadChart(){
+  if(st.chartMode==='tv') renderTvMain();
+  try{
+    const c=tfCfg(st.tf), ep=st.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines';
+    const raw=(await fetch(`${ep}?symbol=${st.sym}&interval=${c.api}&limit=600`).then(r=>r.json())).map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));
+    if(c.m==='dir') bars=raw; else{const mp=new Map();for(const b of raw){const k=c.m==='2m'?Math.floor(b.time/120)*120:(()=>{const d=new Date(b.time*1000),ym=d.getUTCFullYear()*12+d.getUTCMonth(),sp=c.m==='2M'?2:3,sy=Math.floor(ym/sp)*sp;return Math.floor(Date.UTC(Math.floor(sy/12),sy%12,1)/1000);})();if(!mp.has(k))mp.set(k,{...b,time:k});else{const u=mp.get(k);u.high=Math.max(u.high,b.high);u.low=Math.min(u.low,b.low);u.close=b.close;u.volume+=b.volume;u.qv+=b.qv;u.tbq+=b.tbq;}}bars=[...mp.values()];}
+    if(bars.length) buildCharts();
+  }catch{toast('Chart load error');}
+  if(ws)ws.close();
+  const c=tfCfg(st.tf), wb=st.mkt==='PERP'?'wss://fstream.binance.com/ws':'wss://data-stream.binance.vision/ws';
+  ws=new WebSocket(`${wb}/${st.sym.toLowerCase()}@kline_${c.api}`);
+  ws.onmessage=e=>{
+    const k=JSON.parse(e.data).k; if(!k||!bars.length) return;
+    const rt=Math.floor(k.t/1000); let bt=rt;
+    if(c.m==='2m') bt=Math.floor(rt/120)*120;
+    else if(c.m==='2M'||c.m==='3M'){const d=new Date(rt*1000),ym=d.getUTCFullYear()*12+d.getUTCMonth(),sp=c.m==='2M'?2:3,sy=Math.floor(ym/sp)*sp;bt=Math.floor(Date.UTC(Math.floor(sy/12),sy%12,1)/1000);}
+    const l=bars[bars.length-1];
+    if(bt===l.time){l.high=Math.max(l.high,+k.h);l.low=Math.min(l.low,+k.l);l.close=+k.c;if(c.m==='dir'){l.open=+k.o;l.volume=+k.v;l.qv=+k.q||l.qv;l.tbq=+k.Q||l.tbq;}if(cSr)cSr.update(l);if(vSr)vSr.update(st.vol.ty==='line'?{time:l.time,value:l.volume}:{time:l.time,value:l.volume,color:l.close>=l.open?'rgba(22,163,74,.45)':'rgba(220,38,38,.42)'});}
+    else if(bt>l.time){bars.push({time:bt,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v,qv:+k.q||0,tbq:+k.Q||0});updData();}
+  };
+}
+
+// Mount Auto-Scan selector in Signals Scanner bar
+const sWrap = document.getElementById('sigAutoWrap');
+if (sWrap && !document.getElementById('sigAutoSel')) {
+  const sel = document.createElement('select');
+  sel.id = 'sigAutoSel'; sel.style.cssText = 'width:auto;padding:3px 6px;font-size:10.5px;';
+  sel.innerHTML = scanOptsHtml(st.appCfg.sigScanInt);
+  sel.onchange = () => {
+    st.appCfg.sigScanInt = sel.value; save(); applyAutoScans();
+    if (sel.value !== 'off') { toast('🤖 Auto-Scan ON: ' + sel.value); deepScanSignals(true); }
+    else toast('🤖 Auto-Scan OFF');
+  };
+  sWrap.appendChild(sel);
+}
+
+document.getElementById('tfStrip').innerHTML=TFS.map(t=>`<button class="tf-btn ${st.tf===t?'active':''}" onclick="st.tf='${t}';save();document.querySelectorAll('.tf-btn').forEach(x=>x.classList.toggle('active',x.textContent==='${t}'));loadChart();">${t}</button>`).join('');
+window.addEventListener('resize',rsz);
+syncAdm(); renChat(); initPTR();
+makeDraggable(document.getElementById('auditBtn'), 'auditPos', () => openFeat('audit'));
+makeDraggable(document.getElementById('notifFloatBtn'), 'notifPos', () => openFeat('notifs'));
+updateNotifBadge(); setChMode(st.chartMode||'tv'); applyAppCfg(); getNews(); loadMkt(); loadChart(); applyVisualAndPatches(); handleSecretUrl(location.href);
+</script>
+</body>
+</html>
