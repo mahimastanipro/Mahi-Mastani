@@ -1453,5 +1453,372 @@ makeDraggable(document.getElementById('auditBtn'), 'auditPos', () => openFeat('a
 makeDraggable(document.getElementById('notifFloatBtn'), 'notifPos', () => openFeat('notifs'));
 updateNotifBadge(); setChMode(st.chartMode||'tv'); applyAppCfg(); loadMkt(); loadChart(); applyVisualAndPatches(); handleSecretUrl(location.href);
 </script>
+<script id="ge-v15">
+(function(){
+  if (st.appCfg.newsAlert === undefined) st.appCfg.newsAlert = true;
+  if (!Array.isArray(st.readNewsIds)) st.readNewsIds = [];
+  let lastTopNewsUrl = '';
+
+  // 1. Pullback Entry + Ready -> Active Paper Trading Trigger
+  const origAnalyze = analyzeBarsSignal;
+  window.analyzeBarsSignal = function(bArr, sym, mkt, tf) {
+    const res = origAnalyze(bArr, sym, mkt, tf);
+    if (res.dir !== 'WAIT' && bArr.length >= 15) {
+      const atr = bArr.slice(-14).reduce((a,b)=>a+(b.high-b.low),0)/14;
+      const cur = bArr[bArr.length-1].close;
+      const en = res.dir==='LONG' ? cur - atr*0.25 : cur + atr*0.25;
+      const risk = Math.max(Math.abs(en - res.sl), atr*1.3);
+      res.en = +res.f(en);
+      res.sl = +(res.dir==='LONG' ? en-risk : en+risk).toFixed(pfFor(en).precision);
+      res.tp1 = +(res.dir==='LONG' ? en+risk*1.2 : en-risk*1.2).toFixed(pfFor(en).precision);
+      res.tp2 = +(res.dir==='LONG' ? en+risk*2.2 : en-risk*2.2).toFixed(pfFor(en).precision);
+    }
+    return res;
+  };
+
+  window.evalSig = function() {
+    const res = window.analyzeBarsSignal(bars, st.sym, st.mkt, st.tf);
+    const { dir, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, barT } = res;
+    const trapTag = bearTrap ? '<span class="badge b-long">BEAR TRAP</span>' : (bullTrap ? '<span class="badge b-short">BULL TRAP</span>' : '');
+    document.getElementById('dualBadge').innerHTML = (dir==='LONG'?'<span class="badge b-long">LONG</span>':dir==='SHORT'?'<span class="badge b-short">SHORT</span>':'<span class="badge">WAIT</span>') + ' ' + trapTag;
+
+    const whaleHtml = wData ? `Whale Orders ($10K+): <b style="color:var(--g2);">Buy ${fmtUsd(wData.wBuy)}</b> | <b style="color:var(--red);">Sell ${fmtUsd(wData.wSell)}</b>` : `Buyer Volume: <b>${tBuyPct.toFixed(1)}%</b>`;
+    sigTxt = `MAHI MASTANI SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nSignal: ${dir}\nEntry Target: ${f?f(en):en}\nTP1: ${f?f(tp1):tp1}\nTP2: ${f?f(tp2):tp2}\nSL: ${f?f(sl):sl}\nReason (Urdu):\n${ur.join('\n')}`;
+
+    document.getElementById('sigBox').innerHTML = dir==='WAIT'
+      ? `<div style="padding:9px;background:var(--wbg);border-radius:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><b>⏳ WAIT (No Clear Setup) — ${st.sym}</b> ${trapTag}</div>
+          <div style="font-size:11px;margin:4px 0;">ADX: ${adx.toFixed(1)} • ${whaleHtml}</div>
+          <div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;background:var(--bg);padding:6px;border-radius:7px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div>
+        </div>`
+      : `<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+            <b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt} ${st.tf}) ${trapTag}</b>
+            <button class="btn primary sm" onclick="copyOneSig(sigTxt)">📋 Copy</button>
+          </div>
+          <div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);">${whaleHtml} • ⏳ Ready for Entry</div>
+          <div class="sig-grid">
+            <div class="sig-cell"><span>ENTRY TARGET</span><b>${f(en)}</b></div>
+            <div class="sig-cell"><span>TP 1 / TP 2</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div>
+            <div class="sig-cell"><span>STOP LOSS</span><b style="color:var(--red);">${f(sl)}</b></div>
+          </div>
+          <div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;margin-top:4px;background:var(--bg);padding:6px;border-radius:7px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div>
+        </div>`;
+
+    if (dir !== 'WAIT' && !st.sigAudit.find(x=>x.sym===st.sym&&x.mkt===st.mkt&&x.tf===st.tf&&x.dir===dir&&x.barT===barT)) {
+      st.sigAudit.unshift({ id:Date.now(), sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:en, tp1, tp2, sl, barT, tm:Date.now(), status:'READY', pnl:0, rs:ur.join(' | ') });
+      st.sigAudit = st.sigAudit.slice(0, 1000); save();
+      pushSignalNotif({ sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:en, tp1, tp2, sl, why:ur.join(' | ') });
+    }
+  };
+
+  window.deepScanSignals = async function() {
+    const btn = document.getElementById('deepScanBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Scanning...'; }
+    const minVol = +(document.getElementById('sigVolFlt')?.value ?? 5000000);
+    const cands = [
+      ...spT.filter(t=>+t.quoteVolume>=minVol).slice(0,18).map(t=>({sym:t.symbol,mkt:'SPOT',qv:+t.quoteVolume,chg:+t.priceChangePercent})),
+      ...prT.filter(t=>+t.quoteVolume>=minVol).slice(0,18).map(t=>({sym:t.symbol,mkt:'PERP',qv:+t.quoteVolume,chg:+t.priceChangePercent}))
+    ];
+    const found = [];
+    await Promise.all(cands.map(async c => {
+      try {
+        const ep = c.mkt==='PERP' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://data-api.binance.vision/api/v3/klines';
+        const raw = await fetch(`${ep}?symbol=${c.sym}&interval=${tfCfg(st.tf).api}&limit=150`).then(r=>r.json());
+        if (!Array.isArray(raw) || raw.length<60) return;
+        const bArr = raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));
+        const res = window.analyzeBarsSignal(bArr, c.sym, c.mkt, st.tf);
+        if (res.dir !== 'WAIT') {
+          found.push({ ...res, qv:c.qv, chg:c.chg });
+          if (!st.sigAudit.find(x=>x.sym===res.sym&&x.mkt===res.mkt&&x.tf===res.tf&&x.dir===res.dir&&x.barT===res.barT)) {
+            st.sigAudit.unshift({ id:Date.now()+Math.random(), sym:res.sym, mkt:res.mkt, tf:res.tf, dir:res.dir, entry:res.en, tp1:res.tp1, tp2:res.tp2, sl:res.sl, barT:res.barT, tm:Date.now(), status:'READY', pnl:0, rs:res.ur.join(' | ') });
+            pushSignalNotif({ sym:res.sym, mkt:res.mkt, tf:res.tf, dir:res.dir, entry:res.en, tp1:res.tp1, tp2:res.tp2, sl:res.sl, why:res.ur.join(' | ') });
+          }
+        }
+      } catch {}
+    }));
+    st.sigAudit = st.sigAudit.slice(0, 1000); save();
+    deepSigList = found.sort((a,b)=>b.qv-a.qv);
+    if (btn) { btn.disabled = false; btn.textContent = '⚡ Deep Scan Bullish/Bearish'; }
+    renderSigList();
+    toast(`✅ Deep Scan: ${found.length} Signals added to Ready list!`);
+  };
+
+  async function processReadyAndActive() {
+    let changed = false;
+    for (const s of st.sigAudit) {
+      if (s.status !== 'READY' && s.status !== 'ACTIVE' && s.status !== 'OPEN') continue;
+      const tk = (s.mkt==='PERP'?prT:spT).find(x=>x.symbol===s.sym);
+      const cur = tk ? +tk.lastPrice : 0;
+      if (cur > 0) {
+        s.curP = cur;
+        if (s.status === 'READY') {
+          const hit = s.dir==='LONG' ? cur <= s.entry : cur >= s.entry;
+          if (hit) { s.status = 'ACTIVE'; s.enteredAt = Date.now(); changed = true; }
+        }
+      }
+      if (s.barT) {
+        try {
+          const ep = s.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines';
+          const kl = await fetch(`${ep}?symbol=${s.sym}&interval=${tfCfg(s.tf||st.tf).api}&startTime=${s.barT*1000}&limit=45`).then(r=>r.json());
+          if (Array.isArray(kl) && kl.length) {
+            s.curP = +kl[kl.length-1][4];
+            for (const k of kl) {
+              const hi=+k[2], lo=+k[3];
+              if (s.status === 'READY') {
+                const hit = s.dir==='LONG' ? lo <= s.entry : hi >= s.entry;
+                if (!hit) continue;
+                s.status = 'ACTIVE'; s.enteredAt = +k[0]; changed = true;
+              }
+              if (s.status==='ACTIVE' || s.status==='OPEN' || s.status==='TP1 HIT') {
+                if (s.dir==='LONG') {
+                  if(lo<=s.sl){s.status=s.status==='TP1 HIT'?'TP1 HIT':'SL HIT';s.pnl=((s.status==='TP1 HIT'?s.tp1:s.sl)-s.entry)/s.entry*100;changed=true;break;}
+                  if(hi>=s.tp2){s.status='TP2 HIT';s.pnl=(s.tp2-s.entry)/s.entry*100;changed=true;break;}
+                  if(hi>=s.tp1){s.status='TP1 HIT';s.pnl=(s.tp1-s.entry)/s.entry*100;changed=true;}
+                } else {
+                  if(hi>=s.sl){s.status=s.status==='TP1 HIT'?'TP1 HIT':'SL HIT';s.pnl=(s.entry-(s.status==='TP1 HIT'?s.tp1:s.sl))/s.entry*100;changed=true;break;}
+                  if(lo<=s.tp2){s.status='TP2 HIT';s.pnl=(s.entry-s.tp2)/s.entry*100;changed=true;break;}
+                  if(lo<=s.tp1){s.status='TP1 HIT';s.pnl=(s.entry-s.tp1)/s.entry*100;changed=true;}
+                }
+              }
+            }
+            if (s.status==='ACTIVE' || s.status==='OPEN') {
+              s.pnl = s.dir==='LONG' ? ((s.curP-s.entry)/s.entry)*100 : ((s.entry-s.curP)/s.entry)*100;
+            }
+          }
+        } catch {}
+      }
+    }
+    if (changed) save();
+  }
+  setInterval(processReadyAndActive, 35000);
+
+  // 2. Upgraded Audit UI with READY Filter Chip Next to ALL
+  window.renderAuditResults = function() {
+    const resBox = document.getElementById('audResultsBox');
+    if (!resBox) return;
+    const q = audQuery.trim().toUpperCase(), usd = +(st.appCfg?.paperUsd || 100);
+    const baseLive = st.sigAudit || [], baseBt = audBtAll.length ? audBtAll : btTp12();
+    const srcList = aTab === 'bt' ? baseBt : baseLive;
+
+    const coinCounts = {};
+    srcList.forEach(x => { const s=(x.sym||st.sym||'').toUpperCase(); if(s) coinCounts[s]=(coinCounts[s]||0)+1; });
+    const topCoins = Object.entries(coinCounts).sort((a,b)=>b[1]-a[1]);
+
+    const filtered = srcList.filter(x => {
+      const hay = `${x.sym||''} ${x.mkt||''} ${x.tf||''} ${x.dir||''}`.toUpperCase();
+      if (q && !hay.includes(q)) return false;
+      if (audStFilter==='READY') return x.status === 'READY';
+      if (audStFilter==='ACTIVE') return x.status === 'ACTIVE' || x.status === 'OPEN';
+      if (audStFilter==='TP1') return String(x.status||'').includes('TP1');
+      if (audStFilter==='TP2') return String(x.status||'').includes('TP2');
+      if (audStFilter==='SL') return String(x.status||'').includes('SL');
+      return true;
+    });
+
+    const statBase = srcList.filter(x => !q || `${x.sym||''} ${x.mkt||''} ${x.tf||''} ${x.dir||''}`.toUpperCase().includes(q));
+    const rdyC = statBase.filter(x => x.status === 'READY').length;
+    const actList = statBase.filter(x => x.status === 'ACTIVE' || x.status === 'OPEN');
+    const tp1C = statBase.filter(x => String(x.status||'').includes('TP1')).length;
+    const tp2C = statBase.filter(x => String(x.status||'').includes('TP2')).length;
+    const slC  = statBase.filter(x => String(x.status||'').includes('SL')).length;
+    const cls = tp1C + tp2C + slC, wr = cls ? (((tp1C+tp2C)/cls)*100).toFixed(1) : '0.0';
+    const liveUsd = actList.reduce((a,x)=>a+usd*((x.pnl||0)/100), 0);
+    const closedUsd = statBase.filter(x=>x.status!=='READY'&&x.status!=='ACTIVE'&&x.status!=='OPEN').reduce((a,x)=>a+usd*((x.pnl||0)/100), 0);
+
+    const tabsEl = document.getElementById('audTabsBox');
+    if (tabsEl) {
+      tabsEl.innerHTML = `<button class="tab-btn ${aTab==='live'?'active':''}" onclick="aTab='live';window._ra();">📡 Live Paper (${baseLive.length})</button>`
+        + `<button class="tab-btn ${aTab==='bt'?'active':''}" onclick="aTab='bt';window._ra();">📈 Backtest (${baseBt.length})</button>`;
+    }
+
+    const chipsHtml = topCoins.length ? `<div class="aud-chips"><button class="aud-chip ${!q?'active':''}" onclick="window._audClrSearch()">All (${srcList.length})</button>${topCoins.map(([c,n])=>`<button class="aud-chip ${q===c?'active':''}" onclick="window._audPickCoin('${esc(c)}')">${esc(c.replace('USDT',''))} (${n})</button>`).join('')}</div>` : '';
+    const stFilters = `<div style="display:flex;gap:4px;flex-wrap:wrap;">${[['ALL','All'],['READY',`⏳ Ready (${rdyC})`],['ACTIVE',`📈 Active (${actList.length})`],['TP1',`TP1 (${tp1C})`],['TP2',`TP2 (${tp2C})`],['SL',`SL (${slC})`]].map(([k,lbl])=>`<button class="btn sm ${audStFilter===k?'active':''}" onclick="window._audSetSt('${k}')">${lbl}</button>`).join('')}</div>`;
+
+    const fmtP = v => { const n=+v; return !Number.isFinite(n)?'--':n>=1000?n.toFixed(2):n>=1?n.toFixed(4):n>=0.01?n.toFixed(5):n.toFixed(8); };
+    const rows = filtered.map(x => {
+      const isRdy = x.status==='READY', isAct = x.status==='ACTIVE'||x.status==='OPEN', pd = usd*((x.pnl||0)/100);
+      const stTxt = isRdy ? '⏳ WAITING ENTRY' : isAct ? `📈 PAPER LIVE (${(x.pnl||0)>=0?'+':''}${(x.pnl||0).toFixed(2)}% / ${pd>=0?'+':''}$${pd.toFixed(2)})` : `${esc(x.status)} (${(x.pnl||0)>=0?'+':''}${(x.pnl||0).toFixed(2)}% / ${pd>=0?'+':''}$${pd.toFixed(2)})`;
+      const stCol = isRdy ? '#0284c7' : String(x.status).includes('TP') ? 'var(--g2)' : String(x.status).includes('SL') ? 'var(--red)' : 'var(--warn)';
+      return `<div style="border:1px solid ${isAct?'var(--g2)':isRdy?'#38bdf8':'var(--bdr)'};border-radius:8px;padding:7px;font-size:11px;background:var(--bg);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;font-weight:800;">
+          <span>${esc(x.sym||st.sym)} <span class="badge ${(x.mkt||st.mkt)==='PERP'?'b-perp':'b-spot'}">${esc(x.mkt||st.mkt)}</span> <span class="badge ${x.dir==='LONG'?'b-long':'b-short'}">${esc(x.dir)}</span></span>
+          <span style="color:${stCol};">${stTxt}</span>
+        </div>
+        <div style="color:var(--mut);margin-top:2px;">Entry: ${fmtP(x.entry)} ${x.curP?`• Now: <b>${fmtP(x.curP)}</b>`:''} • TP1: ${fmtP(x.tp1)} • TP2: ${fmtP(x.tp2||x.tp1)} • SL: ${fmtP(x.sl)}</div>
+        <div style="font-size:10px;color:var(--mut);margin-top:2px;">${x.tm?pkt(x.tm):'--'}</div>
+      </div>`;
+    }).join('') || '<div style="padding:10px;color:var(--mut);text-align:center;">Is list mein koi trade nahi hai.</div>';
+
+    resBox.innerHTML = `${aTab==='bt'?`<div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn primary sm" onclick="window._audRunMultiBt()" ${audBtLoading?'disabled':''}>${audBtLoading?'⏳ Scanning...':'🌐 Overall Top Coins Scan'}</button></div>`:''}
+      ${chipsHtml} ${stFilters}
+      <div class="sig-grid">
+        <div class="sig-cell"><span>WIN RATE</span><b style="color:var(--g2);font-size:13px;">${wr}%</b></div>
+        <div class="sig-cell"><span>READY / ACTIVE</span><b>${rdyC} / ${actList.length}</b></div>
+        <div class="sig-cell"><span>LIVE PAPER P&amp;L</span><b style="color:${liveUsd>=0?'var(--g2)':'var(--red)'};">${liveUsd>=0?'+':''}$${liveUsd.toFixed(2)}</b></div>
+        <div class="sig-cell"><span>TP1 / TP2 / SL</span><b>${tp1C} / ${tp2C} / <span style="color:var(--red);">${slC}</span></b></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:245px;overflow-y:auto;">${rows}</div>`;
+  };
+  window._ra = window.renderAuditResults;
+
+  // 3. News Unread Count inside 3-Dots Menu + Alerts ON/OFF + Top Impact Banner
+  function syncNewsBadge() {
+    const un = newsArr.filter(n => !st.readNewsIds.includes(n.url || n.title)).length;
+    const btn = Array.from(document.querySelectorAll('.drawer-menu .d-item')).find(b => b.textContent.includes('News'));
+    if (btn) btn.innerHTML = `📰 News &amp; Updates ${un > 0 ? `<span class="badge b-long" style="margin-left:auto;">${un}</span>` : ''}`;
+  }
+
+  const origGetNews = window.getNews;
+  window.getNews = async function() {
+    await origGetNews();
+    syncNewsBadge();
+    if (newsArr.length) {
+      const top = newsArr[0], key = top.url || top.title;
+      if (lastTopNewsUrl && key !== lastTopNewsUrl && st.appCfg.newsAlert && top.cat !== 'Market') {
+        toast(`📰 Breaking ${top.cat}: ${top.title.slice(0,55)}...`, 4000);
+        if (st.appCfg.soundAlert) playBeep();
+        if ('Notification' in window && Notification.permission==='granted') new Notification(`Crypto News (${top.cat})`, { body: top.title });
+      }
+      lastTopNewsUrl = key;
+    }
+  };
+  syncNewsBadge();
+
+  // 4. Binance-Style Smart Money + Upgraded News View + Audit Hook
+  const prevOF = window.openFeat;
+  window.openFeat = async function(f, extra) {
+    if (f === 'audit') {
+      await prevOF('audit');
+      await processReadyAndActive();
+      window.renderAuditResults();
+      return;
+    }
+
+    if (f === 'news') {
+      togDraw(false); document.getElementById('fTit').textContent = '📰 Worldwide Crypto News (PKT)';
+      const b = document.getElementById('fBody'); opMod('featModal');
+      const renN = (q='') => {
+        const u = q.toUpperCase().trim();
+        const list = newsArr.filter(n => !u || (n.title+' '+(n.categories||'')).toUpperCase().includes(u));
+        const pos = list.filter(x=>x.imp.includes('Positive')).length, neg = list.filter(x=>x.imp.includes('Negative')).length, neu = list.length - pos - neg;
+        const un = list.filter(n=>!st.readNewsIds.includes(n.url||n.title)).length;
+        document.getElementById('nTopCtrl').innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;">
+            <div style="display:flex;gap:4px;"><span class="badge b-long">🟢 ${pos} Positive</span><span class="badge b-short">🔴 ${neg} Negative</span><span class="badge">🟡 ${neu} Neutral</span></div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn sm ${st.appCfg.newsAlert?'primary':''}" onclick="st.appCfg.newsAlert=!st.appCfg.newsAlert;save();window._rn(nFltInp.value);">🔔 Alerts: ${st.appCfg.newsAlert?'ON':'OFF'}</button>
+              <button class="btn sm" onclick="newsArr.forEach(n=>{const k=n.url||n.title;if(!st.readNewsIds.includes(k))st.readNewsIds.push(k);});st.readNewsIds=st.readNewsIds.slice(-120);save();syncNewsBadge();window._rn(nFltInp.value);">✓ Read All (${un})</button>
+            </div>
+          </div>`;
+        document.getElementById('nFeed').innerHTML = list.map((n, idx) => {
+          const k = n.url || n.title, isRead = st.readNewsIds.includes(k);
+          const bg = n.imp.includes('Positive') ? '#dcfce7' : n.imp.includes('Negative') ? '#fee2e2' : '#fef3c7';
+          const tc = n.imp.includes('Positive') ? '#15803d' : n.imp.includes('Negative') ? '#dc2626' : '#b45309';
+          return `<div class="news-item" onclick="window._markNR(${idx})" style="cursor:pointer;border:1.5px solid ${isRead?'var(--bdr)':tc};opacity:${isRead?'.78':'1'};">
+            <div style="background:${bg};color:${tc};padding:4px 7px;border-radius:6px;font-size:10.5px;font-weight:800;">
+              ${isRead?'':'🔵 NEW • '}Market Impact: ${n.imp} — ${n.why}
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:2px;"><b>${esc(n.source)} • ${n.cat}</b><span>${n.pkt}</span></div>
+            <b style="font-size:12px;">${esc(n.title)}</b>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;">
+              <a class="btn sm" href="${n.url}" target="_blank" onclick="event.stopPropagation();window._markNR(${idx});">Source</a>
+              <a class="btn sm" href="https://tokenomist.ai" target="_blank" onclick="event.stopPropagation();">Tokenomist</a>
+              <a class="btn sm" href="https://platform.arkhamintelligence.com" target="_blank" onclick="event.stopPropagation();">Arkham</a>
+            </div>
+          </div>`;
+        }).join('') || 'Koi news nahi mili.';
+      };
+      window._markNR = idx => {
+        const n = newsArr[idx]; if (!n) return;
+        const k = n.url || n.title;
+        if (!st.readNewsIds.includes(k)) { st.readNewsIds.push(k); st.readNewsIds = st.readNewsIds.slice(-120); save(); syncNewsBadge(); renN(document.getElementById('nFltInp')?.value||''); }
+      };
+      window._rn = renN;
+      b.innerHTML = `<div style="display:flex;gap:6px;"><input type="text" id="nFltInp" placeholder="Search coin e.g. BTC, ETH, SOL..." oninput="window._rn(this.value)"/><button class="btn primary sm" onclick="newsArr=[];window.getNews().then(()=>window._rn(nFltInp.value))">↻ Scan</button></div><div id="nTopCtrl"></div><div id="nFeed" style="display:flex;flex-direction:column;gap:7px;">Loading worldwide news...</div>`;
+      if (!newsArr.length) await window.getNews();
+      renN('');
+      return;
+    }
+
+    if (f === 'smart') {
+      togDraw(false); document.getElementById('fTit').textContent = '💎 Binance-Style Smart Money Data';
+      const b = document.getElementById('fBody'); opMod('featModal');
+      const barHtml = (lPct, sPct, lLbl, sLbl) => `
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:3px;">
+          <span style="color:var(--g2);">🟢 ${lLbl}: ${lPct.toFixed(1)}%</span>
+          <span style="color:var(--red);">${sPct.toFixed(1)}% :${sLbl} 🔴</span>
+        </div>
+        <div style="height:10px;border-radius:6px;background:#fee2e2;overflow:hidden;display:flex;">
+          <div style="width:${lPct}%;background:#16a34a;"></div>
+          <div style="width:${sPct}%;background:#dc2626;"></div>
+        </div>`;
+
+      b.innerHTML = `
+        <div style="display:flex;gap:5px;"><input type="text" id="smInp" value="${st.sym}" placeholder="Coin likhein e.g. BTC, ETH, SOL..." onkeydown="if(event.key==='Enter')window._loadBinSM(smInp.value)"/><button class="btn primary sm" onclick="window._loadBinSM(smInp.value)">Check</button></div>
+        <div class="aud-chips">${['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','SUIUSDT','ADAUSDT'].map(c=>`<button class="aud-chip" onclick="smInp.value='${c}';window._loadBinSM('${c}')">${c.replace('USDT','')}</button>`).join('')}</div>
+        <div id="smCardBox">Loading Binance Smart Money data...</div>`;
+
+      window._loadBinSM = async sym => {
+        const box = document.getElementById('smCardBox'); if (!box) return;
+        sym = (sym || st.sym).toUpperCase().trim();
+        if (!sym.endsWith('USDT')) sym += 'USDT';
+        box.textContent = `Loading ${sym} Smart Money...`;
+        try {
+          const [oi, posR, accR, glbR, tkR, frR, agg] = await Promise.all([
+            fetch(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${sym}`).then(r=>r.json()),
+            fetch(`https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=${sym}&period=1h&limit=1`).then(r=>r.json()),
+            fetch(`https://fapi.binance.com/futures/data/topLongShortAccountRatio?symbol=${sym}&period=1h&limit=1`).then(r=>r.json()),
+            fetch(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=1h&limit=1`).then(r=>r.json()),
+            fetch(`https://fapi.binance.com/futures/data/takerlongshortRatio?symbol=${sym}&period=1h&limit=1`).then(r=>r.json()),
+            fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${sym}&limit=1`).then(r=>r.json()),
+            fetch(`https://fapi.binance.com/fapi/v1/aggTrades?symbol=${sym}&limit=400`).then(r=>r.json())
+          ]);
+          const tkP = prT.find(x=>x.symbol===sym), price = tkP ? +tkP.lastPrice : 1;
+          const oiUsd = (+oi.openInterest || 0) * price;
+          const pL = posR[0] ? +posR[0].longAccount*100 : 50, pS = 100 - pL;
+          const aL = accR[0] ? +accR[0].longAccount*100 : 50, aS = 100 - aL;
+          const gL = glbR[0] ? +glbR[0].longAccount*100 : 50, gS = 100 - gL;
+          const tBuy = tkR[0] ? +tkR[0].buyVol*price : 0, tSell = tkR[0] ? +tkR[0].sellVol*price : 0;
+          const tTot = (tBuy+tSell)||1, tbPct = (tBuy/tTot)*100, tsPct = 100-tbPct;
+          const fnd = frR[0] ? (+frR[0].fundingRate*100).toFixed(4)+'%' : '--';
+          let wB=0, wS=0; for(const t of agg){ const u=(+t.p)*(+t.q); if(u>=10000){ if(!t.m)wB+=u; else wS+=u; } }
+          const wTot=(wB+wS)||1, wbPct=(wB/wTot)*100, wsPct=100-wbPct;
+          const bias = (pL + tbPct + wbPct)/3;
+          const biasTxt = bias >= 54 ? '🟢 SMART MONEY BULLISH (خریداری زیادہ)' : bias <= 46 ? '🔴 SMART MONEY BEARISH (فروخت زیادہ)' : '🟡 NEUTRAL / MIXED';
+
+          box.innerHTML = `
+            <div style="padding:8px;border-radius:8px;background:var(--soft);border:1.5px solid ${bias>=54?'var(--g2)':bias<=46?'var(--red)':'#f59e0b'};font-weight:800;text-align:center;margin-bottom:8px;">
+              ${sym} • ${biasTxt}
+            </div>
+            <div class="sig-grid">
+              <div class="sig-cell"><span>OPEN INTEREST</span><b>${fmtUsd(oiUsd)}</b></div>
+              <div class="sig-cell"><span>FUNDING RATE</span><b>${fnd}</b></div>
+              <div class="sig-cell"><span>TAKER DELTA (1H)</span><b style="color:${tBuy>=tSell?'var(--g2)':'var(--red)'};">${fmtUsd(tBuy-tSell)}</b></div>
+              <div class="sig-cell"><span>WHALE NET ($10K+)</span><b style="color:${wB>=wS?'var(--g2)':'var(--red)'};">${fmtUsd(wB-wS)}</b></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px;margin-top:6px;">
+              <div class="news-item"><b>1. Top Trader Long/Short (Positions)</b>${barHtml(pL,pS,'Long','Short')}</div>
+              <div class="news-item"><b>2. Top Trader Long/Short (Accounts)</b>${barHtml(aL,aS,'Long','Short')}</div>
+              <div class="news-item"><b>3. Taker Buy vs Sell Volume (1H)</b>${barHtml(tbPct,tsPct,`Buy ${fmtUsd(tBuy)}`,`Sell ${fmtUsd(tSell)}`)}</div>
+              <div class="news-item"><b>4. Live Whale Orders ($10K+ Flow)</b>${barHtml(wbPct,wsPct,`Whale Buy ${fmtUsd(wB)}`,`Whale Sell ${fmtUsd(wS)}`)}</div>
+              <div class="news-item"><b>5. All Traders Long/Short Ratio</b>${barHtml(gL,gS,'Long','Short')}</div>
+            </div>
+            <button class="btn primary" style="margin-top:8px;width:100%;" onclick="openCoin('${sym}','PERP')">Open ${sym} Futures Chart →</button>`;
+        } catch { box.textContent = 'Is coin ka Binance Futures Smart Money data nahi mila.'; }
+      };
+      window._loadBinSM(st.sym);
+      return;
+    }
+
+    return prevOF(f, extra);
+  };
+
+  if (bars.length) updData();
+  if (spT.length || prT.length) renderSigList();
+})();
+</script>
+</body>
+</html>
 </body>
 </html>
