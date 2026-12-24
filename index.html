@@ -846,7 +846,6 @@ window.setChMode = m => {
 };
 // === PART 1 END ===
 // === PART 2 START ===
-// MATH INDICATORS
 const sma=(d,p,k='close')=>{let o=[],s=0;for(let i=0;i<d.length;i++){s+=d[i][k];if(i>=p)s-=d[i-p][k];o.push(i>=p-1?{time:d[i].time,value:s/p}:{time:d[i].time});}return o;};
 const ema=(d,p,k='close')=>{if(d.length<p)return d.map(x=>({time:x.time}));let o=[],m=2/(p+1),s=0;for(let i=0;i<p-1;i++){s+=d[i][k];o.push({time:d[i].time});}s+=d[p-1][k];let pr=s/p;o.push({time:d[p-1].time,value:pr});for(let i=p;i<d.length;i++){pr=d[i][k]*m+pr*(1-m);o.push({time:d[i].time,value:pr});}return o;};
 function rsi(d,p){if(d.length<=p)return d.map(x=>({time:x.time}));let o=[],g=0,l=0;for(let i=0;i<p;i++)o.push({time:d[i].time});for(let i=1;i<=p;i++){const df=d[i].close-d[i-1].close;if(df>=0)g+=df;else l-=df;}let ag=g/p,al=l/p;o.push({time:d[p].time,value:al===0?100:100-100/(1+ag/al)});for(let i=p+1;i<d.length;i++){const df=d[i].close-d[i-1].close;ag=(ag*(p-1)+(df>0?df:0))/p;al=(al*(p-1)+(df<0?-df:0))/p;o.push({time:d[i].time,value:al===0?100:100-100/(1+ag/al)});}return o;}
