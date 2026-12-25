@@ -2387,3 +2387,900 @@ window._featReg.notifs = (t, b) => {
   window._renNf = renNf; renNf();
 };
 // === PART 5 END (PASTE PART 6 DIRECTLY BELOW THIS LINE) ===
+
+// === PART 6 START (SIGNAL ENGINE, LIQUIDATION, PUMP/DUMP, GUARDS, SCANNER & BOOT) ===
+const COIN_FULL_NAMES = {
+  BTC:'BITCOIN', ETH:'ETHEREUM', SOL:'SOLANA', BNB:'BINANCE COIN', XRP:'RIPPLE',
+  ADA:'CARDANO', DOGE:'DOGECOIN', AVAX:'AVALANCHE', LINK:'CHAINLINK', DOT:'POLKADOT',
+  TON:'TONCOIN', SUI:'SUI NETWORK', PEPE:'PEPE COIN', CATI:'CATIZEN', ARB:'ARBITRUM',
+  OP:'OPTIMISM', LTC:'LITECOIN', BCH:'BITCOIN CASH', UNI:'UNISWAP', NEAR:'NEAR PROTOCOL'
+};
+
+let vwapCache = {};
+if (!Array.isArray(st.zoneWatches)) st.zoneWatches = [];
+
+function planValidityInfo(tf) {
+  const m = {
+    '1m':[1800000,'30 min'],'2m':[2700000,'45 min'],'3m':[2700000,'45 min'],'5m':[5400000,'1.5 hr'],
+    '15m':[10800000,'3 hr'],'30m':[21600000,'6 hr'],'1h':[43200000,'12 hr'],'2h':[86400000,'24 hr'],
+    '4h':[86400000,'24 hr'],'6h':[172800000,'48 hr'],'12h':[172800000,'48 hr'],'1d':[259200000,'3 days']
+  };
+  const v = m[tf] || [14400000, '4 hr'];
+  return { ms: v[0], lbl: v[1] };
+}
+
+function calcKlinesVwap(raw) {
+  if (!Array.isArray(raw) || !raw.length) return null;
+  let pv = 0, v = 0;
+  for (const k of raw) {
+    const h=+k[2], l=+k[3], c=+k[4], vol=+k[5];
+    pv += ((h + l + c) / 3) * vol;
+    v += vol;
+  }
+  return v > 0 ? pv / v : null;
+}
+
+async function fetchMultiVwap(sym, mkt) {
+  const key = `${sym}_${mkt}`, now = Date.now();
+  if (vwapCache[key] && (now - vwapCache[key].tm) < 90000) return vwapCache[key].data;
+  try {
+    const ep = mkt === 'PERP' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://data-api.binance.vision/api/v3/klines';
+    const [k15, k1h, k4h, k1d] = await Promise.all([
+      fetch(`${ep}?symbol=${sym}&interval=15m&limit=96`).then(r=>r.json()),
+      fetch(`${ep}?symbol=${sym}&interval=1h&limit=24`).then(r=>r.json()),
+      fetch(`${ep}?symbol=${sym}&interval=4h&limit=18`).then(r=>r.json()),
+      fetch(`${ep}?symbol=${sym}&interval=1d&limit=7`).then(r=>r.json())
+    ]);
+    const data = { v15m: calcKlinesVwap(k15), v1h: calcKlinesVwap(k1h), v4h: calcKlinesVwap(k4h), v1d: calcKlinesVwap(k1d) };
+    vwapCache[key] = { tm: now, data };
+    return data;
+  } catch { return null; }
+}
+
+function formatVwapLine(curP, f, tf, vwapCur, mv) {
+  const tag = (lbl, val) => {
+    if (!val) return `<b>${lbl}:</b> --`;
+    const diff = ((curP - val) / Math.max(1e-12, val)) * 100;
+    const col = diff >= 0 ? 'var(--g2)' : 'var(--red)';
+    return `<b>${lbl}:</b> $${f(val)} <span style="color:${col};font-weight:700;">(${diff>=0?'+':''}${diff.toFixed(1)}%)</span>`;
+  };
+  if (!mv) return `${tag(tf, vwapCur)} | <span style="color:var(--mut);">15m / 1h / 4h / 1d loading...</span>`;
+  return [tag('15m', mv.v15m), tag('1h', mv.v1h), tag('4h', mv.v4h), tag('1d', mv.v1d)].join(' &nbsp;|&nbsp; ');
+}
+
+function upsertZoneWatch(res) {
+  if (!res || res.isStable || !res.pbLow || !res.pbHigh) return;
+  const now = Date.now(), valInfo = planValidityInfo(res.tf);
+  st.zoneWatches = (st.zoneWatches || []).filter(w => w.expiresAt > now);
+  const idx = st.zoneWatches.findIndex(w => w.sym === res.sym && w.mkt === res.mkt);
+  if (idx >= 0 && st.zoneWatches[idx].muted) return;
+  const inval = res.pbBias === 'BEAR' ? res.invalShort : res.invalLong;
+  const item = {
+    sym: res.sym, mkt: res.mkt, tf: res.tf, pbLow: res.pbLow, pbHigh: res.pbHigh,
+    pbBias: res.pbBias, inval, tp1: res.zoneTp1, tp2: res.zoneTp2,
+    expiresAt: now + valInfo.ms, triggered: idx >= 0 ? st.zoneWatches[idx].triggered : false, muted: false
+  };
+  if (idx >= 0) {
+    const old = st.zoneWatches[idx];
+    if (Math.abs(old.pbLow - item.pbLow) / Math.max(1e-12, item.pbLow) > 0.008) item.triggered = false;
+    st.zoneWatches[idx] = item;
+  } else {
+    st.zoneWatches.unshift(item);
+    st.zoneWatches = st.zoneWatches.slice(0, 15);
+  }
+  save();
+}
+
+window._togZoneWatch = (sym, mkt) => {
+  const idx = (st.zoneWatches || []).findIndex(w => w.sym === sym && w.mkt === mkt);
+  if (idx >= 0) {
+    st.zoneWatches[idx].muted = !st.zoneWatches[idx].muted;
+    if (!st.zoneWatches[idx].muted) st.zoneWatches[idx].triggered = false;
+    save();
+    if (bars.length) evalSig();
+    toast(st.zoneWatches[idx].muted ? `🔕 ${sym} Zone Alert OFF` : `🔔 ${sym} Zone Alert ON!`);
+  }
+};
+
+function checkZoneTouch(sym, mkt, price) {
+  if (!price || !Array.isArray(st.zoneWatches) || !st.zoneWatches.length) return;
+  const now = Date.now();
+  let changed = false;
+  for (const w of st.zoneWatches) {
+    if (w.sym !== sym || w.mkt !== mkt || w.muted || w.triggered || w.expiresAt < now) continue;
+    const hitInval = w.pbBias === 'BEAR' ? (price > w.inval) : (price < w.inval);
+    if (hitInval) { w.expiresAt = 0; changed = true; continue; }
+    if (price >= w.pbLow && price <= w.pbHigh) {
+      w.triggered = true; changed = true;
+      const pf = pfFor(price), pFmt = price.toFixed(pf.precision);
+      const actMsg = w.pbBias === 'BEAR' ? 'Bearish rejection / engulfing ka intezar karen!' : 'Bullish engulfing / bounce ka intezar karen!';
+      toast(`🎯 ZONE TOUCH: ${w.sym} (${w.mkt} ${w.tf}) zone par aa gaya hai! ${actMsg}`, 5000);
+      st.sigNotifs.unshift({
+        id: now + Math.random(), sym: w.sym, mkt: w.mkt, tf: w.tf, dir: 'ZONE TOUCH',
+        isZone: true, entry: pFmt, tp1: w.tp1, tp2: w.tp2, sl: w.inval,
+        why: `${w.sym} Pullback Zone ($${w.pbLow} - $${w.pbHigh}) par aa gaya hai — ${actMsg}`,
+        tm: now, read: false
+      });
+      st.sigNotifs = st.sigNotifs.slice(0, 80);
+      updateNotifBadge();
+      if (st.appCfg?.soundAlert) playBeep();
+      if (st.notif && 'Notification' in window && Notification.permission === 'granted') {
+        new Notification(`🎯 Zone Touch: ${w.sym} (${w.tf})`, { body: `Price $${pFmt} zone mein aa gaya hai! ${actMsg}` });
+      }
+    }
+  }
+  if (changed) {
+    st.zoneWatches = st.zoneWatches.filter(w => w.expiresAt > now);
+    save();
+  }
+}
+
+function connectLiqStream() {
+  if (liqWs && (liqWs.readyState === 0 || liqWs.readyState === 1)) return;
+  try {
+    liqWs = new WebSocket('wss://fstream.binance.com/ws/!forceOrder@arr');
+    liqWs.onmessage = e => {
+      try {
+        const msg = JSON.parse(e.data);
+        const list = Array.isArray(msg) ? msg : [msg];
+        const now = Date.now();
+        for (const item of list) {
+          const o = item?.o; if (!o || !o.s) continue;
+          const usd = (+o.q || 0) * (+o.ap || +o.p || 0);
+          if (usd <= 0) continue;
+          const ev = { side: o.S, usd, tm: now };
+          (liqEvents[o.s] = liqEvents[o.s] || []).push(ev);
+          (liqEvents.__ALL__ = liqEvents.__ALL__ || []).push(ev);
+        }
+        for (const k of Object.keys(liqEvents)) {
+          liqEvents[k] = liqEvents[k].filter(x => now - x.tm <= 300000);
+          if (!liqEvents[k].length) delete liqEvents[k];
+        }
+      } catch {}
+    };
+    liqWs.onclose = () => { liqWs = null; setTimeout(connectLiqStream, 6000); };
+    liqWs.onerror = () => { try { liqWs.close(); } catch {} };
+  } catch {}
+}
+
+function getLiqStats(sym) {
+  const now = Date.now();
+  const sum = arr => {
+    let lUsd = 0, sUsd = 0, lCnt = 0, sCnt = 0;
+    for (const x of (arr || [])) {
+      if (now - x.tm > 300000) continue;
+      if (x.side === 'SELL') { lUsd += x.usd; lCnt++; }
+      else if (x.side === 'BUY') { sUsd += x.usd; sCnt++; }
+    }
+    return { lUsd, sUsd, lCnt, sCnt };
+  };
+  return { coin: sum(liqEvents[sym]), mkt: sum(liqEvents.__ALL__) };
+}
+
+function triggerPumpAlert(sym, mkt, tf, type, pct, price, srcLabel='Live') {
+  if (isStableCoin(sym) || st.appCfg.pumpAlert === false) return;
+  const key = `${sym}_${mkt}_${type}`, now = Date.now();
+  if (pumpCool[key] && (now - pumpCool[key]) < 900000) return;
+  pumpCool[key] = now;
+  const pNum = +price || 0;
+  const pFmt = pNum >= 1000 ? pNum.toFixed(2) : pNum >= 1 ? pNum.toFixed(4) : pNum >= 0.01 ? pNum.toFixed(5) : pNum.toFixed(8);
+  const tfTxt = srcLabel || tf || st.tf;
+  const msg = `${type==='PUMP'?'🚀 LIVE PUMP':'📉 LIVE DUMP'}: ${sym} (${mkt}) ${pct>=0?'+':''}${pct.toFixed(2)}% (${tfTxt}) @ $${pFmt}`;
+  toast(msg, 4200);
+  st.sigNotifs.unshift({
+    id: now + Math.random(), sym, mkt, tf: tfTxt, dir: type, isPump: true, chgPct: pct,
+    entry: pFmt, why: `${tfTxt}: ${type==='PUMP'?'Tez kharidari (Pump) dekhi gayi hai':'Tez farokht (Dump) dekhi gayi hai'}`,
+    tm: now, read: false
+  });
+  st.sigNotifs = st.sigNotifs.slice(0, 80);
+  save(); updateNotifBadge();
+  if (st.appCfg?.soundAlert) playBeep();
+  if (st.notif && 'Notification' in window && Notification.permission === 'granted') {
+    new Notification(`${type==='PUMP'?'🚀 Live Pump':'📉 Live Dump'}: ${sym}`, { body: `${mkt} ${pct>=0?'+':''}${pct.toFixed(2)}% (${tfTxt}) • $${pFmt}` });
+  }
+}
+
+async function checkLivePumpDump() {
+  try {
+    const [rS, rP] = await Promise.all([
+      fetch('https://data-api.binance.vision/api/v3/ticker/24hr').then(r=>r.json()).catch(()=>[]),
+      fetch('https://fapi.binance.com/fapi/v1/ticker/24hr').then(r=>r.json()).catch(()=>[])
+    ]);
+    const now = Date.now(), sec = lastSnapAt ? Math.max(10, Math.round((now - lastSnapAt)/1000)) : 25;
+    const durLbl = sec >= 60 ? `${Math.round(sec/60)} min Live` : `${sec}s Live`;
+    const list = [
+      ...(Array.isArray(rS)?rS.filter(x=>x.symbol.endsWith('USDT')).map(x=>({s:x.symbol,m:'SPOT',p:+x.lastPrice,qv:+x.quoteVolume})):[]),
+      ...(Array.isArray(rP)?rP.filter(x=>x.symbol.endsWith('USDT')).map(x=>({s:x.symbol,m:'PERP',p:+x.lastPrice,qv:+x.quoteVolume})):[])
+    ];
+    for (const item of list) {
+      if (!item.p || isStableCoin(item.s)) continue;
+      checkZoneTouch(item.s, item.m, item.p);
+      if (st.appCfg.pumpAlert !== false && item.qv >= 5e6) {
+        const k = `${item.s}_${item.m}`, prev = livePriceSnap[k];
+        if (prev && prev > 0) {
+          const chg = ((item.p - prev) / prev) * 100;
+          if (chg >= 1.8) triggerPumpAlert(item.s, item.m, durLbl, 'PUMP', chg, item.p, durLbl);
+          else if (chg <= -1.8) triggerPumpAlert(item.s, item.m, durLbl, 'DUMP', chg, item.p, durLbl);
+        }
+        livePriceSnap[k] = item.p;
+      }
+    }
+    lastSnapAt = now;
+  } catch {}
+}
+
+function detectPumpDump(bArr, tf='15m') {
+  if (!bArr || bArr.length < 25) return null;
+  const l = bArr[bArr.length - 1], b3 = bArr[bArr.length - 4];
+  const avgV = bArr.slice(-24, -3).reduce((a,b) => a + b.volume, 0) / 21;
+  const vm = l.volume / Math.max(1e-9, avgV);
+  const cPct = ((l.close - l.open) / Math.max(1e-12, l.open)) * 100;
+  const bPct = ((l.close - b3.open) / Math.max(1e-12, b3.open)) * 100;
+  const use1 = Math.abs(cPct) >= Math.abs(bPct);
+  const pct = use1 ? cPct : bPct;
+  const dur = tfHumanDur(tf, use1 ? 1 : 3);
+  const qt = bArr.slice(-2).reduce((a,b) => a + (b.qv||0), 0);
+  const tb = bArr.slice(-2).reduce((a,b) => a + (b.tbq||0), 0);
+  const bp = qt > 0 ? (tb / qt) * 100 : 50;
+  if (vm >= 2.2 && pct >= 1.5 && bp >= 54) return { type:'PUMP', pct, volMult: vm, price: l.close, dur, tf };
+  if (vm >= 2.2 && pct <= -1.5 && bp <= 46) return { type:'DUMP', pct, volMult: vm, price: l.close, dur, tf };
+  return null;
+}
+
+function checkNewsCaution(sym) {
+  if (!newsArr.length) return { warn: false, reasons: [] };
+  const base = (sym||'').replace(/USDT$/i,'').replace(/^1000/,'').toUpperCase();
+  if (!base) return { warn: false, reasons: [] };
+  const fullName = COIN_FULL_NAMES[base];
+  const baseRe = new RegExp(`\\b${base}\\b`, 'i');
+  const fullRe = fullName ? new RegExp(`\\b${fullName}\\b`, 'i') : null;
+  const macroRe = /\b(fomc|cpi|federal reserve|powell|interest rate|rate hike|inflation|nfp|sec lawsuit|exchange hack|market crash)\b/i;
+  const now = Date.now(), hits = [];
+  for (const n of newsArr.slice(0, 40)) {
+    if (isNoisyNews(n)) continue;
+    const age = n.pubMs ? (now - n.pubMs) : 0;
+    const isNeg = n.imp?.includes('Negative') || n.cat === 'Token Unlock' || n.cat === 'Risk/SEC';
+    if (!isNeg) continue;
+    const txt = `${n.title || ''} ${n.categories || ''}`;
+    const hasCoin = baseRe.test(txt) || (fullRe && fullRe.test(txt));
+    const hasMacro = age <= 6 * 3600 * 1000 && macroRe.test(txt);
+    if ((hasCoin && age <= 24 * 3600 * 1000) || hasMacro) {
+      hits.push(`${n.cat}: ${n.title}`);
+    }
+  }
+  return { warn: hits.length > 0, reasons: hits.slice(0, 2) };
+}
+
+function trendFromKlines(raw) {
+  if (!Array.isArray(raw) || raw.length < 52) return 'MIXED';
+  const b = raw.map(k => ({ time: Math.floor(k[0]/1000), close: +k[4] }));
+  const e21 = ema(b, 21), e50 = ema(b, 50), i = b.length - 1;
+  const c = b[i].close, v21 = e21[i]?.value || c, v50 = e50[i]?.value || c;
+  if (c > v21 && v21 > v50) return 'BULLISH';
+  if (c < v21 && v21 < v50) return 'BEARISH';
+  return 'MIXED';
+}
+
+async function fetchMtfTrend(sym, mkt) {
+  const k = `${sym}_${mkt}`, now = Date.now();
+  if (mtfCache[k] && (now - mtfCache[k].tm) < 120000) return mtfCache[k].data;
+  try {
+    const ep = mkt === 'PERP' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://data-api.binance.vision/api/v3/klines';
+    const [k1, k4] = await Promise.all([
+      fetch(`${ep}?symbol=${sym}&interval=1h&limit=65`).then(r=>r.json()),
+      fetch(`${ep}?symbol=${sym}&interval=4h&limit=65`).then(r=>r.json())
+    ]);
+    const data = { t1h: trendFromKlines(k1), t4h: trendFromKlines(k4) };
+    mtfCache[k] = { tm: now, data };
+    return data;
+  } catch { return null; }
+}
+
+async function fetchBtcGuard() {
+  const now = Date.now();
+  if (btcGuardCache.data && (now - btcGuardCache.tm) < 120000) return btcGuardCache.data;
+  try {
+    const kl = await fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=220').then(r=>r.json());
+    const t1h = trendFromKlines(kl);
+    let btcP = 0, ema200 = 0, above200 = true, dist200 = 0;
+    if (Array.isArray(kl) && kl.length >= 200) {
+      const b = kl.map(k => ({ time: Math.floor(k[0]/1000), close: +k[4] }));
+      const e200 = ema(b, 200);
+      btcP = b[b.length - 1].close;
+      ema200 = e200[e200.length - 1]?.value || btcP;
+      above200 = btcP >= ema200;
+      dist200 = ((btcP - ema200) / Math.max(1e-9, ema200)) * 100;
+    }
+    await updateBtcDomInfo();
+    const btcTk = spT.find(x => x.symbol === 'BTCUSDT');
+    const data = { t1h, btcP, ema200, above200, dist200, chg24: btcTk ? +btcTk.priceChangePercent : 0, btcd: btcDomPct, domDir: btcDomDir };
+    btcGuardCache = { tm: now, data };
+    return data;
+  } catch { return null; }
+}
+
+function renderProGuardsHtml(sym, dir, tfTrend, rsiVal, mtf, btc) {
+  const pill = tr => tr==='BULLISH' ? '<b style="color:var(--g2);">🟢 BULLISH</b>' : tr==='BEARISH' ? '<b style="color:var(--red);">🔴 BEARISH</b>' : '<b style="color:var(--warn);">🟡 MIXED</b>';
+  const rOb = rsiVal >= 68, rOs = rsiVal <= 32;
+  const tfSuffix = (tfTrend==='BULLISH' && rOb) ? ` <span style="color:var(--warn);">(⚠️ RSI ${rsiVal.toFixed(1)} Overbought)</span>` : ((tfTrend==='BEARISH' && rOs) ? ` <span style="color:var(--warn);">(⚠️ RSI ${rsiVal.toFixed(1)} Oversold)</span>` : '');
+
+  let mtfLine = `<div><b>1. Multi-Timeframe Check (${st.tf} vs 1H / 4H):</b> ${st.tf}: ${pill(tfTrend||'MIXED')}${tfSuffix} | ⏳ 1H &amp; 4H loading...</div>`;
+  if (mtf) {
+    let note = 'Market mixed hai — sabr se confirmation dekhein.';
+    if (dir === 'LONG') {
+      if (tfTrend==='BULLISH' && mtf.t1h==='BULLISH' && mtf.t4h==='BULLISH') note = `✅ Strong Alignment: ${st.tf}, 1H aur 4H teeno LONG ke haq mein hain!`;
+      else if (mtf.t1h==='BEARISH' || mtf.t4h==='BEARISH') note = '🚨 Counter-Trend Warning: Bara timeframe abhi Bearish hai (chota size rakhein).';
+      else note = '⚠️ Partial Alignment: Ek timeframe mixed hai — confirmation level par entry len.';
+    } else if (dir === 'SHORT') {
+      if (tfTrend==='BEARISH' && mtf.t1h==='BEARISH' && mtf.t4h==='BEARISH') note = `✅ Strong Alignment: ${st.tf}, 1H aur 4H teeno SHORT ke haq mein hain!`;
+      else if (mtf.t1h==='BULLISH' || mtf.t4h==='BULLISH') note = '🚨 Counter-Trend Warning: Bara timeframe abhi Bullish hai (risk zyada hai).';
+      else note = '⚠️ Partial Alignment: Ek timeframe mixed hai.';
+    } else {
+      if (tfTrend==='BULLISH' && rOb) note = `⚠️ Trend BULLISH hai, lekin ${st.tf} RSI (${rsiVal.toFixed(1)}) Overbought hai — breakout mat pakren, sirf Pullback Zone par bounce confirmation ka intezar karen.`;
+      else if (tfTrend==='BEARISH' && rOs) note = `⚠️ Trend BEARISH hai, lekin ${st.tf} RSI (${rsiVal.toFixed(1)}) Oversold hai — sirf Pullback Zone par rejection ka intezar karen.`;
+      else if (tfTrend===mtf.t1h && mtf.t1h===mtf.t4h && tfTrend!=='MIXED') note = `${st.tf}, 1H aur 4H teeno ${tfTrend} hain — Pullback Zone ya breakout confirmation ka intezar hai.`;
+      else note = `${st.tf} abhi ${tfTrend||'MIXED'} hai jabke 1H ${mtf.t1h} aur 4H ${mtf.t4h} hai — is liye WAIT.`;
+    }
+    mtfLine = `<div><b>1. Multi-Timeframe Check (${st.tf} vs 1H / 4H):</b> ${st.tf}: ${pill(tfTrend||'MIXED')}${tfSuffix} | 1H: ${pill(mtf.t1h)} | 4H: ${pill(mtf.t4h)}</div><div style="color:var(--mut);">${note}</div>`;
+  }
+
+  let btcLine = '⏳ BTC Trend (1H EMA200) &amp; BTC.D Guard check ho raha hai...';
+  if (btc) {
+    const domTxt = btc.btcd !== null ? `${btc.btcd.toFixed(2)}%` : '--';
+    const dDir = btc.domDir || btcDomDir || 'FLAT';
+    const dLbl = dDir==='UP' ? '<b style="color:var(--g2);">▲ Barh raha hai</b>' : dDir==='DOWN' ? '<b style="color:var(--red);">▼ Ghat raha hai</b>' : '<b style="color:var(--warn);">▬ Stable</b>';
+    const btcEmaHtml = btc.ema200 ? `<b style="color:${btc.above200?'var(--g2)':'var(--red)'};">${btc.above200?'🟢 BTC ABOVE 1H EMA200':'🔴 BTC BELOW 1H EMA200'} (${btc.dist200>=0?'+':''}${btc.dist200.toFixed(2)}%)</b>` : '';
+    const btcPx = btc.btcP ? `$${Math.round(btc.btcP).toLocaleString()}` : '--';
+    let bNote = 'BTC direction normal hai.';
+    if (sym !== 'BTCUSDT') {
+      if (dir === 'LONG' && (!btc.above200 || btc.t1h === 'BEARISH')) bNote = '🚨 Warning: BTC 1H EMA200 se neeche / Bearish hai — Altcoin LONG risky hai!';
+      else if (dir === 'LONG' && btc.above200 && btc.t1h === 'BULLISH' && dDir !== 'UP') bNote = '✅ Support: BTC 1H EMA200 ke upar Bullish hai aur BTC.D altcoins ko allow kar raha hai.';
+      else if (dir === 'LONG' && (dDir === 'UP' || btc.btcd >= 60)) bNote = `⚠️ Caution: BTC.D (${domTxt}) barh raha hai — altcoins slow move kar sakte hain.`;
+      else if (dir === 'SHORT' && (btc.above200 && btc.t1h === 'BULLISH')) bNote = '🚨 Warning: BTC 1H EMA200 ke upar Bullish hai — Altcoin SHORT risky hai!';
+      else if (dir === 'SHORT' && !btc.above200) bNote = '✅ Support: BTC 1H EMA200 se neeche hai — SHORT ko support mil rahi hai.';
+      else bNote = `${btc.above200?'BTC 1H EMA200 ke upar hai':'BTC 1H EMA200 se neeche hai'} • ${dDir==='UP'?'BTC.D barh raha hai (paisa BTC mein ja raha hai).':dDir==='DOWN'?'BTC.D ghat raha hai (Altcoins mein liquidity aa rahi hai).':'BTC.D stable hai.'}`;
+    } else {
+      bNote = `BTC (${btcPx}) 24h: ${btc.chg24>=0?'+':''}${btc.chg24.toFixed(2)}%.`;
+    }
+    btcLine = `<div><b>2. BTC &amp; BTC.D Guard:</b> ${btcEmaHtml} | BTC 1H: ${pill(btc.t1h)} | BTC.D: <b>${domTxt}</b> (${dLbl})</div><div style="color:var(--mut);">${bNote}</div>`;
+  }
+  return `<div class="learn-box">${mtfLine}<hr style="border:none;border-top:1px dashed var(--bdr);">${btcLine}</div>`;
+}
+
+async function updateProGuards(sym, mkt, dir, tfTrend, rsiVal, curP, f, tf, vwapCur) {
+  const box = document.getElementById('sigProGuards');
+  if (box) {
+    const k = `${sym}_${mkt}`;
+    box.innerHTML = renderProGuardsHtml(sym, dir, tfTrend, rsiVal, mtfCache[k]?.data || null, btcGuardCache.data || null);
+  }
+  const [mtf, btc, mv] = await Promise.all([fetchMtfTrend(sym, mkt), fetchBtcGuard(), fetchMultiVwap(sym, mkt)]);
+  const curBox = document.getElementById('sigProGuards');
+  if (curBox && st.sym === sym && st.mkt === mkt) {
+    curBox.innerHTML = renderProGuardsHtml(sym, dir, tfTrend, rsiVal, mtf, btc);
+  }
+  const vwEl = document.getElementById('sigVwapRow');
+  if (vwEl && st.sym === sym && st.mkt === mkt && curP && f) {
+    vwEl.innerHTML = formatVwapLine(curP, f, tf, vwapCur, mv);
+  }
+}
+
+window._updRiskCalc = function(en, sl, tp1, tp2) {
+  const balEl = document.getElementById('rcBal'), rskEl = document.getElementById('rcRisk'), out = document.getElementById('rcOut');
+  if (!balEl || !rskEl || !out) return;
+  const bal = Math.max(1, +balEl.value || 100), rsk = Math.max(0.1, Math.min(20, +rskEl.value || 1));
+  st.appCfg.paperUsd = bal; st.appCfg.riskPct = rsk; save();
+  const riskUsd = bal * (rsk / 100);
+  const slDist = Math.abs(en - sl) / Math.max(1e-12, en);
+  const slPct = slDist * 100;
+  const posUsd = slDist > 0 ? (riskUsd / slDist) : bal;
+  const qty = posUsd / Math.max(1e-12, en);
+  const safeLev = Math.max(1, Math.ceil(posUsd / bal));
+  const tp1Profit = posUsd * (Math.abs(tp1 - en) / Math.max(1e-12, en));
+  const tp2Profit = posUsd * (Math.abs(tp2 - en) / Math.max(1e-12, en));
+  const levWarn = safeLev > 5 ? `<span style="color:var(--red);">(${safeLev}x High — ${Math.min(5,safeLev)}x safe rakhein!)</span>` : `<span style="color:var(--g2);">(${safeLev}x Safe)</span>`;
+  out.innerHTML = `<div>Max Loss agar SL hit ho: <b style="color:var(--red);">-$${riskUsd.toFixed(2)} (${rsk}%)</b> • SL Distance: <b>${slPct.toFixed(2)}%</b></div>
+    <div>Recommended Trade Size: <b style="color:var(--g1);">$${posUsd.toFixed(2)}</b> (~${qty >= 1 ? qty.toFixed(2) : qty.toFixed(5)} coins)</div>
+    <div>Safe Leverage: <b>${safeLev === 1 ? '1x (Spot / No Leverage)' : safeLev + 'x'}</b> ${levWarn}</div>
+    <div>Expected Profit: <b style="color:var(--g2);">TP1: +$${tp1Profit.toFixed(2)}</b> | <b style="color:var(--g2);">TP2: +$${tp2Profit.toFixed(2)}</b> (TP1 hit par SL→Entry 🛡️)</div>`;
+};
+
+function renderUrduBullets(arr) {
+  return `<div style="direction:ltr;text-align:left;font-size:11.5px;line-height:1.65;background:var(--bg);padding:7px 9px;border-radius:7px;margin-top:6px;border:1px solid var(--bdr);">
+    <b style="display:block;margin-bottom:3px;color:var(--g1);">Reason (Roman Urdu):</b>
+    ${arr.map(u => `<div style="display:flex;gap:6px;align-items:flex-start;direction:ltr;text-align:left;margin-bottom:2px;"><span style="color:var(--g1);font-weight:900;flex-shrink:0;">•</span><span style="flex:1;">${esc(toWestDigits(u.replace(/^•\s*/, '')))}</span></div>`).join('')}
+  </div>`;
+}
+
+function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
+  if (isStableCoin(sym)) {
+    return { sym, mkt, tf, dir:'WAIT', isStable:true, stopKey:'OVEREXT', stopReason:'Stablecoin blocked', ur:['Stablecoin par signals band hain.'], adx:0, rsiVal:50, vwapDist:0, chg24:0, bearTrap:false, bullTrap:false, pump:null };
+  }
+  if (!bArr || bArr.length < 60) return { dir:'WAIT', stopKey:'SCORE', stopReason:'Data loading', ur:['Data abhi load ho raha hai.'], adx:0, rsiVal:50, vwapDist:0, chg24:0, bearTrap:false, bullTrap:false, pump:null };
+  const i = bArr.length - 1, l = bArr[i], prev = bArr[i-1], pf = pfFor(l.close), f = v => Math.max(0,v).toFixed(pf.precision);
+  const rD = rsi(bArr, +st.rsi.p), mD = macd(bArr, +st.macd.f, +st.macd.s, +st.macd.sg), su = supertrend(bArr, +st.adv.stP, +st.adv.stM);
+  const e21 = ema(bArr, 21), e50 = ema(bArr, 50), e200 = ema(bArr, 200), adxA = calcADX(bArr, 14);
+  const v21 = e21[i]?.value||l.close, v50 = e50[i]?.value||v21, v200 = e200[i]?.value||v50, adx = adxA[i]||0;
+  const vwap = calcVWAP(bArr);
+  const vwapDist = ((l.close - vwap) / Math.max(1e-12, vwap)) * 100;
+  const tfTrend = (l.close > v21 && v21 > v50) ? 'BULLISH' : (l.close < v21 && v21 < v50) ? 'BEARISH' : 'MIXED';
+  const rV = rD[i]?.value??50, mV = mD.mL[i]?.value??0, sV = mD.sL[i]?.value??0, hV = mD.h[i]?.value??0, hP = mD.h[i-1]?.value??0;
+  const avgVol = bArr.slice(-21,-1).reduce((a,b)=>a+b.volume,0)/20;
+  const atr = bArr.slice(-14).reduce((a,b)=>a+(b.high-b.low),0)/14;
+  const swL = Math.min(...bArr.slice(-21,-1).map(b=>b.low)), swH = Math.max(...bArr.slice(-21,-1).map(b=>b.high));
+
+  const last3 = bArr.slice(-3), qTot = last3.reduce((a,b)=>a+(b.qv||0),0), tbTot = last3.reduce((a,b)=>a+(b.tbq||0),0);
+  const tBuyPct = qTot>0 ? (tbTot/qTot)*100 : 50;
+  const wData = whaleCache[`${sym}_${mkt}`];
+  const pump = detectPumpDump(bArr, tf);
+  const rng = Math.max(1e-12, l.high - l.low), bodyPct = Math.abs(l.close - l.open) / rng, wickLow = (l.close - l.low) / rng;
+  const bullCandle = l.close > l.open && (bodyPct >= 0.45 || l.close > prev.high);
+  const bearCandle = l.close < l.open && (bodyPct >= 0.45 || l.close < prev.low);
+
+  const bearTrap = l.low<=swL && (tBuyPct>=54||(wData&&wData.netWhale>20000)) && wickLow>0.48;
+  const bullTrap = l.high>=swH && (tBuyPct<=46||(wData&&wData.netWhale<-20000)) && wickLow<0.52;
+
+  const tk = (mkt==='PERP'?prT:spT).find(x=>x.symbol===sym);
+  const chg24 = chg24Arg !== null ? +chg24Arg : (tk ? +tk.priceChangePercent : 0);
+  const b12 = bArr[Math.max(0, i-12)];
+  const imp12 = b12 ? ((l.close - b12.open) / Math.max(1e-12, b12.open)) * 100 : 0;
+  const b3 = bArr[Math.max(0, i-3)];
+  const move3 = b3 ? ((l.close - b3.open) / Math.max(1e-12, b3.open)) * 100 : 0;
+
+  const lq = getLiqStats(sym);
+  const liqThresh = sym==='BTCUSDT'||sym==='ETHUSDT' ? 250000 : 50000;
+  const longVelCasc = (move3 <= -2.0 || ((l.close-l.open)/Math.max(1e-12,l.open))*100 <= -1.35) && l.volume >= avgVol*1.8 && tBuyPct <= 38;
+  const shortVelCasc = (move3 >= 2.0 || ((l.close-l.open)/Math.max(1e-12,l.open))*100 >= 1.35) && l.volume >= avgVol*1.8 && tBuyPct >= 62;
+  const longLiqStream = (lq.coin.lUsd >= liqThresh && lq.coin.lUsd > lq.coin.sUsd * 2.2) || (lq.mkt.lUsd >= 3000000 && lq.mkt.lUsd > lq.mkt.sUsd * 2.5);
+  const shortLiqStream = (lq.coin.sUsd >= liqThresh && lq.coin.sUsd > lq.coin.lUsd * 2.2) || (lq.mkt.sUsd >= 3000000 && lq.mkt.sUsd > lq.mkt.lUsd * 2.5);
+  const longCascade = (longLiqStream && (l.close < l.open || move3 < -0.5)) || longVelCasc;
+  const shortCascade = (shortLiqStream && (l.close > l.open || move3 > 0.5)) || shortVelCasc;
+
+  let bp=0, sp=0, ur=[];
+  const ribbonBull = l.close > v21 && v21 > v50 && (bArr.length<200 || v50 >= v200*0.998);
+  const ribbonBear = l.close < v21 && v21 < v50 && (bArr.length<200 || v50 <= v200*1.002);
+
+  if (bearTrap) { bp+=2.5; ur.push(`${tf} mein neeche jhoota breakout (Bear Trap) hua aur bare buyers kharidari kar rahe hain.`); }
+  if (bullTrap) { sp+=2.5; ur.push(`${tf} mein upar jhoota breakout (Bull Trap) hua aur bare sellers bech rahe hain.`); }
+  if (ribbonBull) { bp+=2; ur.push(`${tf} ki teeno EMA (21, 50, 200) mukammal tezi ke rujhan mein hain.`); }
+  else if (ribbonBear) { sp+=2; ur.push(`${tf} ki teeno EMA (21, 50, 200) mukammal mandi ke rujhan mein hain.`); }
+
+  if (vwapDist >= 4.0) {
+    bp+=0.5;
+    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar hai — itna door ho to aksar price wapis VWAP ki taraf khinchta hai, top par entry risky hai.`);
+  } else if (l.close > vwap) {
+    bp+=1;
+    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar mazboot support par hai.`);
+  } else if (vwapDist <= -4.0) {
+    sp+=0.5;
+    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche hai — itna door ho to aksar price wapis VWAP ki taraf bounce kar sakta hai.`);
+  } else {
+    sp+=1;
+    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche dabao mein hai.`);
+  }
+
+  if (l.volume >= avgVol*1.25 && bullCandle && tBuyPct>=53) { bp+=1.5; ur.push(`${tf} mein average se 25%+ zyada volume aur mazboot kharidari (${tBuyPct.toFixed(0)}%) hai.`); }
+  else if (l.volume >= avgVol*1.25 && bearCandle && tBuyPct<=47) { sp+=1.5; ur.push(`${tf} mein average se 25%+ zyada farokht ka volume (${(100-tBuyPct).toFixed(0)}%) hai.`); }
+
+  if (rV>=45 && rV<=66 && ribbonBull) { bp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) pullback kharidari ke behtareen zone mein hai.`); }
+  else if (rV>=34 && rV<=55 && ribbonBear) { sp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) farokht ke behtareen zone mein hai.`); }
+  else if (rV<=30 && !longCascade) { bp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai oversold hai — breakdown chase mana hai, sirf Pullback Zone rejection ka intezar karen.`); }
+  else if (rV>=68) {
+    if (!shortCascade && rV>=72) sp+=1;
+    ur.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai overbought hai — breakout chase mana hai, sirf Pullback Zone bounce ka intezar karen.`);
+  }
+
+  if (mV>sV && hV>hP) { bp+=1; ur.push(`${tf} mein MACD upar ki taraf tezi se phail raha hai.`); }
+  else if (mV<sV && hV<hP) { sp+=1; ur.push(`${tf} mein MACD neeche ki taraf kamzori dikha raha hai.`); }
+  if (su.dir===1) bp+=0.5; else sp+=0.5;
+
+  let dir = 'WAIT', overext = null, liqBlock = null, stopKey = 'SCORE', stopReason = '';
+  const wantLong = bp >= 5.5 && bp > sp + 1.5;
+  const wantShort = sp >= 5.5 && sp > bp + 1.5;
+
+  if (adx < 20 && !bearTrap && !bullTrap) {
+    stopKey = 'ADX'; stopReason = `ADX ${adx.toFixed(1)} < 20 (Sideways market)`;
+    ur.unshift(`Market sideways hai (${tf} ADX: ${adx.toFixed(0)} < 20) — quality rules ke mutabiq intezar karen.`);
+  } else if (wantLong) {
+    if (rV >= 68) { stopKey='RSI'; stopReason=`RSI ${rV.toFixed(1)} >= 68 Overbought`; }
+    else if (!bullCandle) { stopKey='CANDLE'; stopReason='Strong bullish candle confirm nahi hui'; }
+    else dir = 'LONG';
+  } else if (wantShort) {
+    if (rV <= 32) { stopKey='RSI'; stopReason=`RSI ${rV.toFixed(1)} <= 32 Oversold`; }
+    else if (!bearCandle) { stopKey='CANDLE'; stopReason='Strong bearish candle confirm nahi hui'; }
+    else dir = 'SHORT';
+  } else {
+    stopKey = 'SCORE'; stopReason = `Score kam (Bull ${bp.toFixed(1)} / Bear ${sp.toFixed(1)} < 5.5)`;
+  }
+
+  if (mkt === 'SPOT' && (dir === 'SHORT' || (wantShort && !wantLong))) {
+    dir = 'WAIT'; stopKey = 'SPOT_SHORT'; stopReason = 'Spot market mein SHORT block hai';
+    ur.unshift('Spot market mein SHORT signal band hain — sirf LONG (kharidari) ke signals diye jate hain.');
+  }
+
+  const overUp = chg24 >= 15 || imp12 >= 12 || (l.close - v21) > atr * 3.0;
+  const overDn = chg24 <= -15 || imp12 <= -12 || (v21 - l.close) > atr * 3.0;
+  if (dir === 'LONG' && overUp) {
+    dir = 'WAIT'; overext = 'UP'; stopKey = 'OVEREXT';
+    const pctStrU = chg24 >= 15 ? `+${chg24.toFixed(1)}%` : `+${imp12.toFixed(1)}%`;
+    stopReason = `Overextended ${pctStrU} — Top chase block`;
+    ur.unshift(`Price pehle hi ${pctStrU} upar ja chuki hai — top par kharidari khatarnak hai, Pullback Zone tak intezar karen.`);
+  } else if (dir === 'SHORT' && overDn) {
+    dir = 'WAIT'; overext = 'DOWN'; stopKey = 'OVEREXT';
+    const pctStrD = chg24 <= -15 ? `${chg24.toFixed(1)}%` : `${imp12.toFixed(1)}%`;
+    stopReason = `Overextended ${pctStrD} — Bottom chase block`;
+    ur.unshift(`Price pehle hi ${pctStrD} gir chuki hai — neeche ja kar short khatarnak hai, pullback ka intezar karen.`);
+  }
+
+  if (longCascade && (dir === 'LONG' || rV <= 35)) {
+    if (dir === 'LONG') dir = 'WAIT';
+    liqBlock = 'LONG_CASCADE'; stopKey = 'LIQ';
+    stopReason = 'Long Liquidation Cascade (RSI oversold par bhi LONG block)';
+    ur.unshift('Long Liquidation Cascade chal raha hai aur price gir raha hai — RSI oversold hone ke bawajood LONG hargiz na len.');
+  } else if (shortCascade && (dir === 'SHORT' || rV >= 65)) {
+    if (dir === 'SHORT') dir = 'WAIT';
+    liqBlock = 'SHORT_CASCADE'; stopKey = 'LIQ';
+    stopReason = 'Short Liquidation Cascade / Squeeze (SHORT block)';
+    ur.unshift('Short Liquidation Cascade (Squeeze) chal raha hai aur price tezi se barh raha hai — RSI overbought hone ke bawajood SHORT hargiz na len.');
+  }
+
+  if (dir !== 'WAIT') {
+    stopKey = 'PASSED';
+    stopReason = `${dir} Signal Passed (Score ${Math.max(bp,sp).toFixed(1)}, ADX ${adx.toFixed(0)}, RSI ${rV.toFixed(1)})`;
+  }
+
+  const curP = l.close;
+  const halfW = Math.min(curP * 0.0065, Math.max(curP * 0.0025, atr * 0.4));
+  const bullAnchor = (v21 <= curP && v21 >= curP * 0.96) ? v21 : ((vwap <= curP && vwap >= curP * 0.96) ? vwap : curP * 0.992);
+  const bullPbHigh = Math.min(curP * 0.997, bullAnchor + halfW);
+  const bullPbLow = Math.max(bullPbHigh * 0.986, bullAnchor - halfW);
+  const bullInval = Math.min(bullPbLow - Math.max(atr * 0.45, curP * 0.004), Math.max(bullPbLow * 0.975, swL - atr * 0.2));
+
+  const bearAnchor = (v21 >= curP && v21 <= curP * 1.04) ? v21 : ((vwap >= curP && vwap <= curP * 1.04) ? vwap : curP * 1.008);
+  const bearPbLow = Math.max(curP * 1.003, bearAnchor - halfW);
+  const bearPbHigh = Math.min(bearPbLow * 1.014, bearAnchor + halfW);
+  const bearInval = Math.max(bearPbHigh + Math.max(atr * 0.45, curP * 0.004), Math.min(bearPbHigh * 1.025, swH + atr * 0.2));
+
+  const biasShort = (mkt === 'PERP') && (dir === 'SHORT' || (dir === 'WAIT' && sp > bp + 0.5 && !overDn && !shortCascade));
+  const pbLow = biasShort ? bearPbLow : bullPbLow;
+  const pbHigh = biasShort ? bearPbHigh : bullPbHigh;
+  const confirmLong = Math.max(l.high + atr * 0.15, curP * 1.004);
+  const confirmShort = Math.min(l.low - atr * 0.15, curP * 0.996);
+
+  // Zone Bounce Entry -> TP1 & TP2 (so WAIT plan also has exact profit targets!)
+  const zoneEn = biasShort ? pbLow : pbHigh;
+  const zoneInval = biasShort ? bearInval : bullInval;
+  const zoneRisk = Math.max(atr * 1.0, Math.abs(zoneEn - zoneInval));
+  const zoneTp1 = biasShort ? zoneEn - zoneRisk * 1.2 : zoneEn + zoneRisk * 1.2;
+  const zoneTp2 = biasShort ? zoneEn - zoneRisk * 2.2 : zoneEn + zoneRisk * 2.2;
+
+  const en = dir==='LONG' ? curP - atr*0.2 : (dir==='SHORT' ? curP + atr*0.2 : curP);
+  const sl = dir==='SHORT' ? Math.max(bearInval, en + atr*1.4) : Math.min(bullInval, en - atr*1.4);
+  const risk = Math.max(atr*1.2, Math.abs(en - sl));
+  const tp1 = dir==='SHORT' ? en - risk*1.2 : en + risk*1.2;
+  const tp2 = dir==='SHORT' ? en - risk*2.2 : en + risk*2.2;
+
+  return {
+    sym, mkt, tf, dir, curP, vwap, vwapDist, rsiVal: rV, tfTrend, chg24, overext, liqBlock, liqStats: lq,
+    stopKey, stopReason,
+    pbLow:+f(pbLow), pbHigh:+f(pbHigh), pbBias: biasShort?'BEAR':'BULL',
+    invalLong:+f(bullInval), invalShort:+f(bearInval),
+    zoneTp1:+f(zoneTp1), zoneTp2:+f(zoneTp2),
+    confirmLong:+f(confirmLong), confirmShort:+f(confirmShort),
+    en:+f(en), tp1:+f(tp1), tp2:+f(tp2), sl:+f(sl), f, ur: ur.map(toWestDigits),
+    adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT:l.time
+  };
+}
+
+function canLogSignal(res) {
+  if (!res || res.dir === 'WAIT' || isStableCoin(res.sym) || res.overext || res.liqBlock) return false;
+  if (res.mkt === 'SPOT' && res.dir === 'SHORT') return false;
+  const activeSame = st.sigAudit.find(x => x.sym===res.sym && x.mkt===res.mkt && x.dir===res.dir && (x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'||x.status==='TP1 HIT'));
+  if (activeSame) return false;
+  const nearRecent = st.sigAudit.find(x => x.sym===res.sym && x.mkt===res.mkt && x.dir===res.dir && (Math.abs(x.entry-res.en)/Math.max(1e-9,res.en)<0.012 || (Date.now()-(x.tm||0))<1800000));
+  return !nearRecent;
+}
+
+window.copyOneSig = async function(txt) {
+  try { await navigator.clipboard.writeText(txt); toast('✅ Signal Copied!'); }
+  catch { const a=document.createElement('textarea'); a.value=txt; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('✅ Signal Copied!'); }
+};
+
+function evalSig() {
+  if (isStableCoin(st.sym)) {
+    document.getElementById('dualBadge').innerHTML = '<span class="badge b-caut">🚫 Stablecoin Blocked</span>';
+    sigTxt = `${st.sym}: Stablecoin signals blocked.`;
+    document.getElementById('sigBox').innerHTML = `<div class="pause-banner"><span>🚫 <b>${st.sym}</b> ek Stablecoin hai — Stablecoins par signals aur paper trades block hain.</span></div>`;
+    return;
+  }
+  const res = analyzeBarsSignal(bars, st.sym, st.mkt, st.tf);
+  const { dir, curP, vwap, vwapDist, rsiVal, tfTrend, chg24, overext, liqBlock, liqStats, pbLow, pbHigh, pbBias, invalLong, invalShort, zoneTp1, zoneTp2, confirmLong, confirmShort, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT } = res;
+  if (pump) triggerPumpAlert(st.sym, st.mkt, st.tf, pump.type, pump.pct, pump.price, `${pump.dur} (${st.tf}) ${pump.volMult.toFixed(1)}x Vol`);
+  if (curP && dir === 'WAIT') { upsertZoneWatch(res); checkZoneTouch(st.sym, st.mkt, curP); }
+
+  const nw = checkNewsCaution(st.sym);
+  const newsBadge = nw.warn ? `<span class="badge b-caut" title="${esc(nw.reasons.join(' | '))}">⚠️ News Caution</span>` : '';
+  const newsBox = nw.warn ? `<div style="background:var(--wbg);color:var(--warn);border:1px solid #f59e0b;border-radius:7px;padding:5px 7px;font-size:10.5px;margin-top:5px;"><b>⚠️ Coin/Market News Caution:</b> ${esc(nw.reasons[0])}</div>` : '';
+  const pumpBadge = pump ? `<span class="badge b-pump">${pump.type==='PUMP'?'🚀 LIVE PUMP':'📉 LIVE DUMP'} (${pump.pct>=0?'+':''}${pump.pct.toFixed(1)}% in ${pump.dur} / ${st.tf})</span>` : '';
+  const overBadge = overext ? `<span class="badge b-caut">⚠️ Overextended (${chg24>=0?'+':''}${chg24.toFixed(1)}% 24h)</span>` : '';
+  const trapTag = bearTrap ? '<span class="badge b-long">BEAR TRAP</span>' : (bullTrap ? '<span class="badge b-short">BULL TRAP</span>' : '');
+  document.getElementById('dualBadge').innerHTML = (dir==='LONG'?'<span class="badge b-long">LONG</span>':dir==='SHORT'?'<span class="badge b-short">SHORT</span>':'<span class="badge">WAIT</span>') + ' ' + overBadge + ' ' + pumpBadge + ' ' + trapTag + ' ' + newsBadge;
+
+  const liqBanner = liqBlock === 'LONG_CASCADE'
+    ? `<div style="background:var(--rbg);color:var(--red);border:1.5px solid var(--red);border-radius:7px;padding:6px 8px;font-size:11px;font-weight:800;margin-top:5px;">🚨 LIQUIDATION CASCADE CHAL RAHA HAI: Long Liquidations (${fmtUsd(liqStats?.coin.lUsd||0)} 5m coin / ${fmtUsd(liqStats?.mkt.lUsd||0)} market) barh gayi hain aur price gir raha hai — RSI oversold hone ke bawajood LONG mat len!</div>`
+    : liqBlock === 'SHORT_CASCADE'
+    ? `<div style="background:var(--wbg);color:var(--warn);border:1.5px solid #f59e0b;border-radius:7px;padding:6px 8px;font-size:11px;font-weight:800;margin-top:5px;">🚨 SHORT LIQUIDATION CASCADE (SQUEEZE): Short Liquidations (${fmtUsd(liqStats?.coin.sUsd||0)} 5m coin / ${fmtUsd(liqStats?.mkt.sUsd||0)} market) barh gayi hain aur price pump ho raha hai — RSI overbought hone ke bawajood SHORT mat len!</div>` : '';
+
+  const overBanner = overext ? `<div class="pause-banner" style="margin-top:5px;"><span>⚠️ Overextended Move (${chg24>=0?'+':''}${chg24.toFixed(1)}% 24h): Top/Bottom par chase mat karen — Pullback Zone ($${f(pbLow)} - $${f(pbHigh)}) tak intezar karen.</span></div>` : '';
+
+  const livePFmt = curP && f ? `$${f(curP)}` : '--';
+  const whaleHtml = wData ? `Whale Orders ($10K+ recent 500 trades): <b style="color:var(--g2);">Buy ${fmtUsd(wData.wBuy)}</b> | <b style="color:var(--red);">Sell ${fmtUsd(wData.wSell)}</b>` : `Buyer Volume (${st.tf} last 3 candles): <b>${tBuyPct.toFixed(1)}%</b>`;
+  const pbWidthPct = curP ? (((pbHigh - pbLow) / Math.max(1e-12, pbLow)) * 100).toFixed(2) : '0';
+  const valInfo = planValidityInfo(st.tf);
+  const zw = (st.zoneWatches || []).find(w => w.sym === st.sym && w.mkt === st.mkt);
+  const zwOn = zw && !zw.muted;
+
+  let confHtml = '', confTxt = '';
+  if (pbBias === 'BEAR') {
+    if (rsiVal <= 32) {
+      confHtml = `🔴 Sirf Zone ($${f(pbLow)} - $${f(pbHigh)}) pullback rejection par SHORT`;
+      confTxt = `Zone ($${f?f(pbLow):pbLow} - $${f?f(pbHigh):pbHigh}) rejection only`;
+    } else {
+      confHtml = `🔴 Close &lt; $${f(confirmShort)} breakdown ya Zone ($${f(pbLow)}) rejection`;
+      confTxt = `Short < $${f?f(confirmShort):confirmShort} ya Zone rejection`;
+    }
+  } else {
+    if (rsiVal >= 68) {
+      confHtml = `🟢 Sirf Zone ($${f(pbLow)} - $${f(pbHigh)}) pullback bounce par LONG`;
+      confTxt = `Zone ($${f?f(pbLow):pbLow} - $${f?f(pbHigh):pbHigh}) bounce only`;
+    } else {
+      confHtml = `🟢 Close &gt; $${f(confirmLong)} breakout ya Zone ($${f(pbHigh)}) bounce`;
+      confTxt = `Long > $${f?f(confirmLong):confirmLong} ya Zone bounce`;
+    }
+  }
+
+  const invalHtml = pbBias === 'BEAR'
+    ? `<span style="color:var(--red);font-weight:800;">Close &gt; $${f(invalShort)}</span> (Sirf is level par Bearish setup khatam)`
+    : `<span style="color:var(--red);font-weight:800;">Close &lt; $${f(invalLong)}</span> (Sirf is level par Bullish setup khatam)`;
+
+  const cachedMv = vwapCache[`${st.sym}_${st.mkt}`]?.data || null;
+  const lineSt = 'padding:5px 0;border-bottom:1px dashed var(--bdr);font-size:11.5px;line-height:1.45;';
+  const levelsBox = curP ? `<div class="learn-box" style="padding:7px 9px;gap:0;">
+    <div style="${lineSt}"><b>📍 Pullback Zone (${st.tf} • ${pbWidthPct}%):</b> <b>$${f(pbLow)} - $${f(pbHigh)}</b></div>
+    <div style="${lineSt}"><b>✅ Confirmation (${st.tf}):</b> ${confHtml}</div>
+    <div style="${lineSt}"><b>❌ Invalidation (${st.tf}):</b> ${invalHtml}</div>
+    <div style="${lineSt}"><b>🎯 Zone Bounce Target:</b> <b style="color:var(--g2);">TP1: $${f(zoneTp1)}</b> &nbsp;|&nbsp; <b style="color:var(--g2);">TP2: $${f(zoneTp2)}</b></div>
+    <div style="${lineSt}"><b>📊 VWAP:</b> <span id="sigVwapRow">${formatVwapLine(curP, f, st.tf, vwap, cachedMv)}</span></div>
+    <div style="padding-top:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
+      <span>⏳ <b>Muddat:</b> Yeh plan aglay <b>${valInfo.lbl}</b> tak valid hai (ya zone touch par alert aayega).</span>
+      <button class="btn sm ${zwOn?'primary':''}" onclick="window._togZoneWatch('${st.sym}','${st.mkt}')">${zwOn?'🔔 Zone Alert: ON':'🔕 Zone Alert: OFF'}</button>
+    </div>
+  </div>` : '';
+
+  sigTxt = toWestDigits(`MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nLive Price: ${livePFmt}\nSignal: ${dir}\nPullback Zone (${st.tf}): $${f?f(pbLow):pbLow} - $${f?f(pbHigh):pbHigh}\nConfirmation (${st.tf}): ${confTxt}\nInvalidation: $${pbBias==='BEAR'?(f?f(invalShort):invalShort):(f?f(invalLong):invalLong)}\nZone Bounce Target: TP1 $${f?f(zoneTp1):zoneTp1} | TP2 $${f?f(zoneTp2):zoneTp2}\nEntry Target: $${f?f(en):en}\nTP1: $${f?f(tp1):tp1}\nTP2: $${f?f(tp2):tp2}\nSL: $${f?f(sl):sl}\nValidity: ${valInfo.lbl}${nw.warn?'\n⚠️ Caution: '+nw.reasons[0]:''}\nReason (Roman Urdu):\n• ${ur.join('\n• ')}`);
+
+  const pauseNote = st.appCfg.paperPaused ? `<div class="pause-banner" style="margin-bottom:6px;"><span>⏸️ Paper Trading PAUSED hai (naye signals trade nahi kholenge)</span><button class="btn primary sm" onclick="window._togPaperPause()">▶️ Resume</button></div>` : '';
+  const riskCalcHtml = dir === 'WAIT' ? '' : `<div class="learn-box">
+    <b>3. Position Size &amp; Risk Calculator (Learning Tool):</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <div class="field"><label>Account Balance ($)</label><input type="number" id="rcBal" value="${st.appCfg.paperUsd||100}" oninput="window._updRiskCalc(${en},${sl},${tp1},${tp2})"/></div>
+      <div class="field"><label>Risk per Trade (%)</label><input type="number" step="0.5" id="rcRisk" value="${st.appCfg.riskPct||1}" oninput="window._updRiskCalc(${en},${sl},${tp1},${tp2})"/></div>
+    </div>
+    <div id="rcOut" style="background:var(--soft);padding:6px;border-radius:6px;line-height:1.5;"></div>
+  </div>`;
+
+  const liveBadgeRight = `<span style="display:inline-flex;align-items:center;gap:5px;"><span class="badge b-long" style="font-size:11.5px;">Live: <b id="sigLiveP">${livePFmt}</b></span>${dir!=='WAIT'?`<button class="btn primary sm" onclick="copyOneSig(sigTxt)">📋 Copy</button>`:''}</span>`;
+
+  document.getElementById('sigBox').innerHTML = pauseNote + (dir==='WAIT'
+    ? `<div style="padding:9px;background:var(--wbg);border-radius:8px;border:1.5px solid #f59e0b;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><b>⏳ WAIT — ${st.sym} (${st.mkt} ${st.tf})</b> ${liveBadgeRight}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${overBadge} ${pumpBadge} ${trapTag} ${newsBadge}</div>
+        <div style="font-size:11px;margin:4px 0;">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${whaleHtml}</div>
+        ${liqBanner}${overBanner}${levelsBox}${newsBox}
+        <div id="sigProGuards"></div>
+        ${renderUrduBullets(ur)}
+      </div>`
+    : `<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt} ${st.tf})</b> ${liveBadgeRight}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${pumpBadge} ${trapTag} ${newsBadge}</div>
+        <div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${whaleHtml} • 🛡️ TP1 → Breakeven</div>
+        ${liqBanner}${levelsBox}${newsBox}
+        <div class="sig-grid">
+          <div class="sig-cell"><span>ENTRY TARGET</span><b>${f(en)}</b></div>
+          <div class="sig-cell"><span>TP 1 / TP 2</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div>
+          <div class="sig-cell"><span>STOP LOSS</span><b style="color:var(--red);">${f(sl)}</b></div>
+        </div>
+        <div id="sigProGuards"></div>
+        ${riskCalcHtml}
+        ${renderUrduBullets(ur)}
+      </div>`);
+
+  updateProGuards(st.sym, st.mkt, dir, tfTrend, rsiVal, curP, f, st.tf, vwap);
+  if (dir !== 'WAIT') window._updRiskCalc(en, sl, tp1, tp2);
+
+  if (!st.appCfg.paperPaused && canLogSignal(res)) {
+    st.sigAudit.unshift({ id:Date.now()+Math.random(), sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:en, tp1, tp2, sl, origSl:sl, beMoved:false, barT, tm:Date.now(), status:'READY', pnl:0, rs:ur.join(' | ') });
+    st.sigAudit = st.sigAudit.slice(0, 1000); save();
+    pushSignalNotif({ sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:en, tp1, tp2, sl, why:ur.join(' | ') });
+    if (st.notif && 'Notification' in window && Notification.permission==='granted') new Notification(`Pro Signal: ${st.sym}`,{body:`${dir} Entry ${f(en)} (Live ${livePFmt})`});
+  }
+}
+
+window.togNotif=async()=>{st.notif=!st.notif;if(st.notif&&'Notification'in window&&Notification.permission==='default')await Notification.requestPermission();save();document.getElementById('notifBtn').textContent=`🔔 Alerts: ${st.notif?'ON':'OFF'}`;};
+
+function syncScanControls() {
+  const intV = st.appCfg.sigScanInt || 'off', isOn = intV !== 'off';
+  const ab = document.getElementById('autoScanBtn');
+  if (ab) {
+    ab.textContent = isOn ? `🤖 Auto: ${intV.toUpperCase()}` : '🤖 Auto: OFF';
+    ab.classList.toggle('primary', isOn);
+  }
+  const stEl = document.getElementById('sigScanStatus');
+  if (stEl) {
+    const tmTxt = lastSigScanAt ? ` • Last: ${pkt(lastSigScanAt)}` : '';
+    stEl.textContent = isOn ? `🟢 Auto-Scan ON (${intV})${tmTxt}` : `🤖 Auto-Scan: OFF (Manual)${tmTxt}`;
+    stEl.style.color = isOn ? 'var(--g1)' : 'var(--mut)';
+  }
+  const sel = document.getElementById('sigAutoSel');
+  if (sel && sel.value !== intV) sel.value = intV;
+  const pb = document.getElementById('paperPauseTopBtn');
+  if (pb) {
+    const p = !!st.appCfg.paperPaused;
+    pb.textContent = p ? '▶️ Paper: PAUSED' : '⏸️ Paper: ON';
+    pb.classList.toggle('warn', p);
+  }
+}
+
+window._togAutoScan = () => {
+  const isOff = (st.appCfg.sigScanInt || 'off') === 'off';
+  st.appCfg.sigScanInt = isOff ? '5m' : 'off';
+  save(); applyAutoScans(); syncScanControls();
+  if (isOff) { toast('🤖 Auto-Scan ON (5m) — Scanning now...'); deepScanSignals(true); }
+  else toast('🤖 Auto-Scan OFF');
+};
+
+window._togPaperPause = () => {
+  st.appCfg.paperPaused = !st.appCfg.paperPaused;
+  save(); syncScanControls();
+  if (document.getElementById('audResultsBox')) renderAuditResults();
+  if (bars.length) evalSig();
+  toast(st.appCfg.paperPaused ? '⏸️ Paper Trading PAUSED!' : '▶️ Paper Trading RESUMED!');
+};
+
+window.renderSigList = function() {
+  syncScanControls();
+  const q = (document.getElementById('sigSearchInp')?.value || '').trim().toUpperCase();
+  const minVol = +(document.getElementById('sigVolFlt')?.value ?? 5000000);
+  const mktFlt = document.getElementById('sigMktFlt')?.value || 'ALL';
+  const dirFlt = document.getElementById('sigDirFlt')?.value || 'ALL';
+
+  const base = deepSigList.length ? deepSigList : [
+    ...spT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol&&+t.priceChangePercent>=0).map(t=>({ sym:t.symbol, mkt:'SPOT', chg:+t.priceChangePercent, p:+t.lastPrice, curP:+t.lastPrice, qv:+t.quoteVolume, tf:st.tf, overext:+t.priceChangePercent>=15?'UP':null })),
+    ...prT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).map(t=>({ sym:t.symbol, mkt:'PERP', chg:+t.priceChangePercent, p:+t.lastPrice, curP:+t.lastPrice, qv:+t.quoteVolume, tf:st.tf, overext:+t.priceChangePercent>=15?'UP':(+t.priceChangePercent<=-15?'DOWN':null) }))
+  ].sort((a,b) => Math.abs(b.chg) - Math.abs(a.chg));
+
+  window._s5map = {};
+  const filtered = base.filter(x => {
+    if (isStableCoin(x.sym)) return false;
+    if (q && !x.sym.includes(q)) return false;
+    if (mktFlt !== 'ALL' && x.mkt !== mktFlt) return false;
+    if (x.qv && x.qv < minVol) return false;
+    const isOver = !!x.overext || Math.abs(x.chg || 0) >= 15;
+    const dir = x.dir || (isOver ? 'WAIT' : (x.chg >= 0 ? 'LONG' : 'SHORT'));
+    if (x.mkt === 'SPOT' && dir === 'SHORT' && dirFlt !== 'PUMP') return false;
+    if (dirFlt === 'PUMP') return !!x.pump || Math.abs(x.chg || 0) >= 6;
+    if (dirFlt !== 'ALL' && dir !== dirFlt) return false;
+    return true;
+  }).slice(0, 100);
+
+  document.getElementById('list5m').innerHTML = filtered.map((x, idx) => {
+    const tk = (x.mkt==='PERP'?prT:spT).find(t=>t.symbol===x.sym);
+    const liveP = tk ? +tk.lastPrice : (x.curP || x.en || x.p);
+    const chg24 = x.chg !== undefined ? x.chg : (tk ? +tk.priceChangePercent : 0);
+    const isOver = !!x.overext || Math.abs(chg24) >= 15;
+    const p = x.en || liveP, pf = pfFor(liveP || p), f = v => Math.max(0,v).toFixed(pf.precision);
+    const dir = x.dir || (isOver ? 'WAIT' : (chg24 >= 0 ? 'LONG' : 'SHORT'));
+    const tp1 = x.tp1 || (dir==='LONG' ? p*1.022 : p*0.978), tp2 = x.tp2 || (dir==='LONG' ? p*1.042 : p*0.958), sl = x.sl || (dir==='LONG' ? p*0.982 : p*1.018);
+    const nw = checkNewsCaution(x.sym);
+    const pumpB = x.pump ? `<span class="badge b-pump">${x.pump.type==='PUMP'?'🚀 PUMP':'📉 DUMP'} (${x.pump.pct>=0?'+':''}${x.pump.pct.toFixed(1)}% in ${x.pump.dur})</span>` : '';
+    const overB = isOver ? `<span class="badge b-caut">⚠️ Overextended (WAIT)</span>` : '';
+    const why = toWestDigits(x.ur ? x.ur[0].replace(/^•\s*/,'') : (isOver ? `24h mein price pehle hi ${chg24>=0?'+':''}${chg24.toFixed(1)}% move kar chuki hai — top par chase karne ke bajaye pullback ka intezar karen.` : chg24>=2.5?'24h mein buyers ka mazboot volume aur wazeh tezi hai.':chg24>=0?'24h mein buyers ka rujhan musbat (positive) hai.':chg24<=-2.5?'24h mein shadeed farokht ka dabao aur mandi ka rujhan hai.':'24h mein price par farokht ka dabao maujood hai.'));
+    window._s5map[idx] = toWestDigits(`MAHI MASTANI SIGNAL\nCoin: ${x.sym} (${x.mkt} ${x.tf||st.tf})\nLive Price: $${f(liveP)}\nSignal: ${dir}\nEntry: ${f(p)}\nTP1: ${f(tp1)}\nTP2: ${f(tp2)}\nSL: ${f(sl)}\nReason (Roman Urdu): ${why}`);
+    return `<div style="border-bottom:1px solid var(--soft);padding:8px 10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div onclick="openCoin('${x.sym}','${x.mkt}')" style="cursor:pointer;">
+          <b>${x.sym}</b> <span class="badge ${x.mkt==='PERP'?'b-perp':'b-spot'}">${x.mkt}</span> ${dir!=='WAIT'?`<span class="badge ${dir==='LONG'?'b-long':'b-short'}">${dir}</span>`:overB} ${pumpB}
+          ${nw.warn?'<span class="badge b-caut">⚠️ Caution</span>':''}
+          <span style="font-size:10.5px;font-weight:700;color:${chg24>=0?'var(--g2)':'var(--red)'}">${chg24>=0?'+':''}${chg24.toFixed(2)}% (24h)</span>
+          <div style="font-size:10.5px;color:var(--g1);font-weight:800;margin-top:2px;">Live: $${f(liveP)} ${dir!=='WAIT'?`<span style="color:var(--mut);font-weight:600;">| Entry: $${f(p)} | TP1: $${f(tp1)} | TP2: $${f(tp2)} | SL: $${f(sl)}</span>`:`<span style="color:var(--warn);font-weight:700;">| Chase Block — Chart khol kar Pullback Zone dekhein</span>`}</div>
+        </div>
+        <button class="btn primary sm" onclick="copyOneSig(window._s5map[${idx}])">📋 Copy</button>
+      </div>
+      <div style="display:flex;gap:5px;align-items:flex-start;direction:ltr;text-align:left;font-size:11px;color:var(--mut);margin-top:3px;"><span>•</span><span>${esc(why)}</span></div>
+    </div>`;
+  }).join('') || '<div style="padding:10px;color:var(--mut);">No matching coins — filter badlein ya Deep Scan dabayein.</div>';
+};
+
+window.deepScanSignals = async function(silent=false) {
+  const btn = document.getElementById('deepScanBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Scanning...'; }
+  const minVol = +(document.getElementById('sigVolFlt')?.value ?? 5000000);
+  const cands = [
+    ...spT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'SPOT',qv:+t.quoteVolume,chg:+t.priceChangePercent})),
+    ...prT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'PERP',qv:+t.quoteVolume,chg:+t.priceChangePercent}))
+  ];
+  const found = [], repItems = [], repCounts = {};
+  let passedCnt = 0, stoppedCnt = 0;
+
+  await Promise.all(cands.map(async c => {
+    try {
+      const ep = c.mkt==='PERP' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://data-api.binance.vision/api/v3/klines';
+      const raw = await fetch(`${ep}?symbol=${c.sym}&interval=${tfCfg(st.tf).api}&limit=220`).then(r=>r.json());
+      if (!Array.isArray(raw) || raw.length<60) return;
+      const bArr = raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));
+      const res = analyzeBarsSignal(bArr, c.sym, c.mkt, st.tf, c.chg);
+
+      if (res.dir !== 'WAIT') passedCnt++;
+      else {
+        stoppedCnt++;
+        const rk = res.stopKey || 'SCORE';
+        repCounts[rk] = (repCounts[rk] || 0) + 1;
+      }
+      repItems.push({
+        sym: c.sym, mkt: c.mkt, dir: res.dir,
+        reasonKey: res.dir !== 'WAIT' ? 'PASSED' : (res.stopKey || 'SCORE'),
+        reasonTxt: res.stopReason || (res.ur[0] || ''),
+        adx: res.adx || 0, rsi: res.rsiVal || 50, chg24: c.chg || 0
+      });
+
+      if (res.pump) triggerPumpAlert(c.sym, c.mkt, st.tf, res.pump.type, res.pump.pct, res.pump.price, `${res.pump.dur} (${st.tf}) ${res.pump.volMult.toFixed(1)}x Vol`);
+      if (res.dir !== 'WAIT' || res.pump) {
+        found.push({ ...res, qv:c.qv, chg:c.chg });
+        if (res.dir !== 'WAIT' && !st.appCfg.paperPaused && canLogSignal(res)) {
+          st.sigAudit.unshift({ id:Date.now()+Math.random(), sym:res.sym, mkt:res.mkt, tf:res.tf, dir:res.dir, entry:res.en, tp1:res.tp1, tp2:res.tp2, sl:res.sl, origSl:res.sl, beMoved:false, barT:res.barT, tm:Date.now(), status:'READY', pnl:0, rs:res.ur.join(' | ') });
+          pushSignalNotif({ sym:res.sym, mkt:res.mkt, tf:res.tf, dir:res.dir, entry:res.en, tp1:res.tp1, tp2:res.tp2, sl:res.sl, why:res.ur.join(' | ') });
+        }
+      }
+    } catch {}
+  }));
+
+  lastSigScanAt = Date.now();
+  st.sigAudit = st.sigAudit.slice(0, 1000); save();
+  if (repItems.length && typeof recordScanReport === 'function') {
+    repItems.sort((a,b) => (a.dir!=='WAIT'?-1:1) - (b.dir!=='WAIT'?-1:1));
+    recordScanReport({ id: Date.now(), tm: Date.now(), tf: st.tf, total: repItems.length, passed: passedCnt, stopped: stoppedCnt, counts: repCounts, items: repItems });
+  }
+  deepSigList = found.sort((a,b)=>b.qv-a.qv);
+  if (btn) { btn.disabled = false; btn.textContent = '⚡ Deep Scan'; }
+  renderSigList();
+  if (!silent) toast(`✅ Scan Done: ${passedCnt} Signals / ${stoppedCnt} Stopped (Report Saved!)`);
+};
+
+// Live Zone Touch Watcher (checks open chart every 3s)
+setInterval(() => {
+  if (bars.length) checkZoneTouch(st.sym, st.mkt, bars[bars.length-1].close);
+}, 3000);
+
+// Mount Auto-Scan selector & Boot App
+const sWrap = document.getElementById('sigAutoWrap');
+if (sWrap && !document.getElementById('sigAutoSel')) {
+  const sel = document.createElement('select');
+  sel.id = 'sigAutoSel'; sel.style.cssText = 'width:auto;padding:3px 6px;font-size:10.5px;';
+  sel.innerHTML = scanOptsHtml(st.appCfg.sigScanInt);
+  sel.onchange = () => {
+    st.appCfg.sigScanInt = sel.value; save(); applyAutoScans();
+    if (sel.value !== 'off') { toast('🤖 Auto-Scan ON: ' + sel.value); deepScanSignals(true); }
+    else toast('🤖 Auto-Scan OFF');
+  };
+  sWrap.appendChild(sel);
+}
+const nBtn = document.getElementById('notifBtn');
+if (nBtn) nBtn.textContent = `🔔 Alerts: ${st.notif?'ON':'OFF'}`;
+
+syncAdm(); renChat(); initPTR();
+makeDraggable(document.getElementById('auditBtn'), 'auditPos', () => openFeat('audit'));
+makeDraggable(document.getElementById('notifFloatBtn'), 'notifPos', () => openFeat('notifs'));
+updateNotifBadge(); setChMode(st.chartMode||'tv'); applyAppCfg(); connectLiqStream(); getNews(); loadMkt(); loadChart(); applyVisualAndPatches(); handleSecretUrl(location.href);
+// === PART 6 END ===
+</script>
+</body>
+</html>
