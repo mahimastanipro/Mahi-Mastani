@@ -1996,7 +1996,7 @@ window._featReg.notifs = (t, b) => {
   window._renNf = renNf; renNf();
 };
 <!-- === PART 5 END (PASTE PART 6 DIRECTLY BELOW THIS LINE) === -->
-  <!-- === PART 6 START (REAL S/R TP1/TP2, SINGLE LOCATION, DIRECTION LOCK, ZONE ALERT & BOOT) === -->
+<!-- === PART 6 START (REAL STRUCTURE TP1/TP2 WITHOUT 1.5X BLOCK, SINGLE LOCATION, DIRECTION LOCK & BOOT) === -->
 const COIN_FULL_NAMES = {
   BTC:'BITCOIN', ETH:'ETHEREUM', SOL:'SOLANA', BNB:'BINANCE COIN', XRP:'RIPPLE',
   ADA:'CARDANO', DOGE:'DOGECOIN', AVAX:'AVALANCHE', LINK:'CHAINLINK', DOT:'POLKADOT',
@@ -2077,7 +2077,7 @@ function clearZoneWatch(sym, mkt) {
 }
 
 function upsertZoneWatch(res) {
-  if (!res || res.isStable || res.noPlan || res.spotBearBlock || !res.pbLow || !res.pbHigh) {
+  if (!res || res.isStable || res.spotBearBlock || !res.pbLow || !res.pbHigh) {
     if (res && res.sym) clearZoneWatch(res.sym, res.mkt);
     return;
   }
@@ -2335,28 +2335,28 @@ async function fetchBtcGuard() {
   } catch { return null; }
 }
 
-// === REAL STRUCTURE TARGETS FINDER (TP1 = Qareebi S/R / Swing, TP2 = Agli S/R / Major Swing) ===
+// === REAL STRUCTURE TARGETS FINDER (TP1 = Qareebi S/R / Swing, TP2 = Agli S/R / Bara Swing) ===
 function findStructureTargets(bArr, curP, biasShort, atr) {
   const end = bArr.length - 1;
-  const minGap = curP * 0.0015;
+  const minGap = curP * 0.0025;
   const clusterLevels = (arr, asc) => {
     const sorted = [...arr].sort((a, b) => asc ? a - b : b - a);
     const out = [];
     for (const v of sorted) {
-      if (!out.length || Math.abs(v - out[out.length - 1]) / out[out.length - 1] >= 0.0035) out.push(v);
+      if (!out.length || Math.abs(v - out[out.length - 1]) / out[out.length - 1] >= 0.004) out.push(v);
     }
     return out;
   };
 
   if (!biasShort) {
     const rawH = [];
-    for (let k = 3; k <= end - 4; k++) {
+    for (let k = 2; k <= end - 3; k++) {
       const h = bArr[k].high;
-      if (h > curP + minGap && h >= bArr[k-1].high && h >= bArr[k-2].high && h >= bArr[k-3].high && h >= bArr[k+1].high && h >= bArr[k+2].high && h >= bArr[k+3].high) {
+      if (h > curP + minGap && h >= bArr[k-1].high && h >= bArr[k-2].high && h >= bArr[k+1].high && h >= bArr[k+2].high) {
         rawH.push(h);
       }
     }
-    for (const win of [20, 60, 180, 500]) {
+    for (const win of [10, 20, 60, 180, 500]) {
       const sl = bArr.slice(Math.max(0, end - win), end);
       if (sl.length) {
         const mx = Math.max(...sl.map(x => x.high));
@@ -2366,7 +2366,7 @@ function findStructureTargets(bArr, curP, biasShort, atr) {
     const levels = clusterLevels(rawH, true);
     if (levels.length >= 2) {
       const tp1 = levels[0];
-      const tp2 = levels.find(x => x >= tp1 * 1.006) || levels[1];
+      const tp2 = levels.find(x => x >= tp1 * 1.007) || levels[1];
       return { tp1, tp2, src: 'Swing Resistance' };
     }
     if (levels.length === 1) {
@@ -2383,13 +2383,13 @@ function findStructureTargets(bArr, curP, biasShort, atr) {
     };
   } else {
     const rawL = [];
-    for (let k = 3; k <= end - 4; k++) {
+    for (let k = 2; k <= end - 3; k++) {
       const lo = bArr[k].low;
-      if (lo < curP - minGap && lo <= bArr[k-1].low && lo <= bArr[k-2].low && lo <= bArr[k-3].low && lo <= bArr[k+1].low && lo <= bArr[k+2].low && lo <= bArr[k+3].low) {
+      if (lo < curP - minGap && lo <= bArr[k-1].low && lo <= bArr[k-2].low && lo <= bArr[k+1].low && lo <= bArr[k+2].low) {
         rawL.push(lo);
       }
     }
-    for (const win of [20, 60, 180, 500]) {
+    for (const win of [10, 20, 60, 180, 500]) {
       const sl = bArr.slice(Math.max(0, end - win), end);
       if (sl.length) {
         const mn = Math.min(...sl.map(x => x.low));
@@ -2399,7 +2399,7 @@ function findStructureTargets(bArr, curP, biasShort, atr) {
     const levels = clusterLevels(rawL, false);
     if (levels.length >= 2) {
       const tp1 = levels[0];
-      const tp2 = levels.find(x => x <= tp1 * 0.994) || levels[1];
+      const tp2 = levels.find(x => x <= tp1 * 0.993) || levels[1];
       return { tp1, tp2, src: 'Swing Support' };
     }
     if (levels.length === 1) {
@@ -2527,10 +2527,10 @@ function renderUrduBullets(arr) {
 
 function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
   if (isStableCoin(sym)) {
-    return { sym, mkt, tf, dir:'WAIT', isStable:true, noPlan:true, stopKey:'OVEREXT', stopReason:'Stablecoin blocked', ur:['Stablecoin par signals band hain.'], adx:0, rsiVal:50, vwapDist:0, chg24:0, bearTrap:false, bullTrap:false, pump:null, lockedDir:null };
+    return { sym, mkt, tf, dir:'WAIT', isStable:true, spotBearBlock:false, stopKey:'OVEREXT', stopReason:'Stablecoin blocked', ur:['Stablecoin par signals band hain.'], adx:0, rsiVal:50, vwapDist:0, chg24:0, bearTrap:false, bullTrap:false, pump:null, lockedDir:null };
   }
   if (!bArr || bArr.length < 60) {
-    return { dir:'WAIT', noPlan:true, stopKey:'SCORE', stopReason:'Data loading', ur:['Data abhi load ho raha hai.'], adx:0, rsiVal:50, vwapDist:0, chg24:0, bearTrap:false, bullTrap:false, pump:null, lockedDir:null };
+    return { dir:'WAIT', spotBearBlock:false, stopKey:'SCORE', stopReason:'Data loading', ur:['Data abhi load ho raha hai.'], adx:0, rsiVal:50, vwapDist:0, chg24:0, bearTrap:false, bullTrap:false, pump:null, lockedDir:null };
   }
 
   const i = bArr.length - 1, l = bArr[i], prev = bArr[i-1], pf = pfFor(l.close), f = v => Math.max(0,v).toFixed(pf.precision);
@@ -2599,7 +2599,7 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
   const longCascade = (longLiqStream && (l.close < l.open || move3 < -0.5)) || longVelCasc;
   const shortCascade = (shortLiqStream && (l.close > l.open || move3 > 0.5)) || shortVelCasc;
 
-  // === STEP 2: SCORE CALCULATION (STRICTLY SEPARATED BULL / BEAR / WARNINGS) ===
+  // === STEP 2: SCORE CALCULATION ===
   let bp = 0, sp = 0;
   const bullUr = [], bearUr = [], warnUr = [];
 
@@ -2615,7 +2615,7 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
   if (ribbonBull) { bp += 2.0; bullUr.push(`${tf} ki teeno EMA (21, 50, 200) mukammal tezi ke rujhan mein hain.`); }
   else if (ribbonBear) { sp += 2.0; bearUr.push(`${tf} ki teeno EMA (21, 50, 200) mukammal mandi ke rujhan mein hain.`); }
 
-  // === RULE 2 & FIX #3: MUTUALLY EXCLUSIVE SINGLE LOCATION LINE (ONLY TREND SIDE, NEVER BOTH!) ===
+  // === MUTUALLY EXCLUSIVE SINGLE LOCATION LINE ===
   const distBullZone = curP <= bullPbHigh ? 0 : (curP - bullPbHigh) / Math.max(1e-12, curP);
   const distBearZone = curP >= bearPbLow ? 0 : (bearPbLow - curP) / Math.max(1e-12, curP);
   const distSup = Math.max(0, (curP - swL) / Math.max(1e-12, curP));
@@ -2775,45 +2775,30 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
   const confirmLong = Math.max(l.high + atr * 0.15, curP * 1.004);
   const confirmShort = Math.min(l.low - atr * 0.15, curP * 0.996);
 
-  // === STEP 5: REAL STRUCTURE TP1 & TP2 (UNIFIED SINGLE NUMBER IN BANNER & REASON) ===
+  // === STEP 5: REAL STRUCTURE TP1 & TP2 (NO 1.5x BLOCKING) ===
   const stTgt = findStructureTargets(bArr, curP, biasShort, atr);
   const realTp1 = stTgt.tp1, realTp2 = stTgt.tp2, tpSrc = stTgt.src;
 
-  const zoneEn = biasShort ? pbLow : pbHigh;
   const zoneInval = biasShort ? bearInval : bullInval;
-  const invalDistZone = Math.max(1e-12, Math.abs(zoneEn - zoneInval));
   const invalDistCur = Math.max(1e-12, Math.abs(curP - zoneInval));
   const curTp1Dist = Math.max(0, biasShort ? (curP - realTp1) : (realTp1 - curP));
   const curTp2Dist = Math.max(0, biasShort ? (curP - realTp2) : (realTp2 - curP));
-  const zoneTp1Dist = Math.max(0, biasShort ? (zoneEn - realTp1) : (realTp1 - zoneEn));
 
   const en = dir==='LONG' ? curP - atr*0.2 : (dir==='SHORT' ? curP + atr*0.2 : curP);
   const sl = dir==='SHORT' ? Math.max(bearInval, en + atr*1.4) : Math.min(bullInval, en - atr*1.4);
-  const actSlDist = Math.max(1e-12, Math.abs(en - sl));
-  const actTp1Dist = Math.max(0, dir==='SHORT' ? (en - realTp1) : (realTp1 - en));
 
   const invalPct = (invalDistCur / Math.max(1e-12, curP)) * 100;
   const tp1Pct = (curTp1Dist / Math.max(1e-12, curP)) * 100;
   const tp2Pct = (curTp2Dist / Math.max(1e-12, curP)) * 100;
   const rrRatio = curTp1Dist / invalDistCur;
 
-  const zoneTp1Ok = (zoneTp1Dist >= invalDistZone * 1.49) && (curTp1Dist >= invalDistCur * 1.49);
-  const activeTp1Ok = dir === 'WAIT' || (actTp1Dist >= actSlDist * 1.49 && curTp1Dist >= Math.abs(curP - sl) * 1.49);
-
-  let noPlan = false;
-  const srWord = biasShort ? 'support' : 'resistance';
   if (spotBearBlock) {
     dir = 'WAIT';
-    noPlan = true;
     stopKey = 'MTF_LOCK';
     stopReason = 'MTF Bearish Lock (Spot mein Bullish plan band)';
     warnUr.unshift('🔒 MTF trend (15m, 1H, 4H) BEARISH hai aur Spot mein SHORT allowed nahi — counter-trend LONG plan band hai, sirf WAIT karen.');
-  } else if (!zoneTp1Ok || !activeTp1Ok) {
-    dir = 'WAIT';
-    noPlan = true;
-    stopKey = 'RR';
-    stopReason = `Qareebi ${srWord} TP1 ($${f(realTp1)} / ${tp1Pct.toFixed(2)}%) 1.5x Invalidation (${invalPct.toFixed(2)}%) se kam hai`;
-    warnUr.unshift(`⏳ Sirf WAIT: Invalidation ka fasla ${invalPct.toFixed(2)}% hai, is liye TP1 kam az kam ${(invalPct*1.5).toFixed(2)}% (1.5x) door hona zaroori hai — lekin qareebi ${srWord} (TP1: $${f(realTp1)}) sirf ${tp1Pct.toFixed(2)}% door hai, is liye plan nahi dikhaya ja raha.`);
+  } else if (tp1Pct < invalPct) {
+    warnUr.push(`ℹ️ Note: Qareebi ${biasShort?'support':'resistance'} TP1 ($${f(realTp1)} / ${tp1Pct.toFixed(2)}%) invalidation (${invalPct.toFixed(2)}%) se qareeb hai — behtar R:R ke liye TP2 ($${f(realTp2)} / ${tp2Pct.toFixed(2)}%) par nazar rakhein.`);
   }
 
   if (dir !== 'WAIT') {
@@ -2829,7 +2814,7 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
 
   return {
     sym, mkt, tf, dir, curP, vwap, vwapDist, rsiVal: rV, tfTrend, lockedDir, chg24, overext, liqBlock, liqStats: lq,
-    bp, sp, stopKey, stopReason, noPlan, spotBearBlock, tpSrc,
+    bp, sp, stopKey, stopReason, spotBearBlock, tpSrc,
     invalPct, zoneTp1Pct: tp1Pct, zoneTp2Pct: tp2Pct, rrRatio,
     pbLow:+f(pbLow), pbHigh:+f(pbHigh), pbBias: biasShort?'BEAR':'BULL',
     invalLong:+f(bullInval), invalShort:+f(bearInval),
@@ -2841,7 +2826,7 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
 }
 
 function canLogSignal(res) {
-  if (!res || res.dir === 'WAIT' || res.noPlan || res.spotBearBlock || isStableCoin(res.sym) || res.overext || res.liqBlock) return false;
+  if (!res || res.dir === 'WAIT' || res.spotBearBlock || isStableCoin(res.sym) || res.overext || res.liqBlock) return false;
   if (res.mkt === 'SPOT' && res.dir === 'SHORT') return false;
   const activeSame = st.sigAudit.find(x => x.sym===res.sym && x.mkt===res.mkt && x.dir===res.dir && (x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'||x.status==='TP1 HIT'));
   if (activeSame) return false;
@@ -2864,10 +2849,10 @@ function evalSig() {
   }
   const cachedMtf = mtfCache[`${st.sym}_${st.mkt}`]?.data || null;
   const res = analyzeBarsSignal(bars, st.sym, st.mkt, st.tf, null, cachedMtf);
-  const { dir, curP, vwap, rsiVal, tfTrend, lockedDir, chg24, overext, liqBlock, liqStats, bp, sp, noPlan, spotBearBlock, tpSrc, invalPct, zoneTp1Pct, zoneTp2Pct, rrRatio, pbLow, pbHigh, pbBias, invalLong, invalShort, zoneTp1, zoneTp2, confirmLong, confirmShort, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT } = res;
+  const { dir, curP, vwap, rsiVal, tfTrend, lockedDir, chg24, overext, liqBlock, liqStats, bp, sp, spotBearBlock, tpSrc, invalPct, zoneTp1Pct, zoneTp2Pct, rrRatio, pbLow, pbHigh, pbBias, invalLong, invalShort, zoneTp1, zoneTp2, confirmLong, confirmShort, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT } = res;
   if (pump) triggerPumpAlert(st.sym, st.mkt, st.tf, pump.type, pump.pct, pump.price, `${pump.dur} (${st.tf}) ${pump.volMult.toFixed(1)}x Vol`);
   if (curP) {
-    if (dir === 'WAIT' && !noPlan && !spotBearBlock) { upsertZoneWatch(res); checkZoneTouch(st.sym, st.mkt, curP); }
+    if (dir === 'WAIT' && !spotBearBlock) { upsertZoneWatch(res); checkZoneTouch(st.sym, st.mkt, curP); }
     else clearZoneWatch(st.sym, st.mkt);
   }
 
@@ -2923,9 +2908,9 @@ function evalSig() {
 
   let levelsBox = '';
   if (curP) {
-    if (noPlan || spotBearBlock) {
+    if (spotBearBlock) {
       levelsBox = `<div class="pause-banner" style="margin-top:6px;">
-        <span>⏳ <b>Sirf WAIT — Koi Plan Nahi Banaya Gaya:</b> ${esc(res.stopReason || '1.5x TP1 / Trend Lock shart poori nahi hui.')}</span>
+        <span>🔒 <b>Sirf WAIT (Spot Market):</b> MTF trend (15m, 1H, 4H) BEARISH hai aur Spot mein SHORT allowed nahi — counter-trend LONG plan band hai.</span>
       </div>`;
     } else {
       const signTp = pbBias === 'BEAR' ? '-' : '+';
@@ -2943,8 +2928,8 @@ function evalSig() {
     }
   }
 
-  sigTxt = (noPlan || spotBearBlock)
-    ? toWestDigits(`MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nLive Price: ${livePFmt}\nSignal: WAIT (No Plan)\nReason (Roman Urdu):\n• ${ur.join('\n• ')}`)
+  sigTxt = spotBearBlock
+    ? toWestDigits(`MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nLive Price: ${livePFmt}\nSignal: WAIT (MTF Bearish Lock on Spot)\nReason (Roman Urdu):\n• ${ur.join('\n• ')}`)
     : toWestDigits(`MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nLive Price: ${livePFmt}\nSignal: ${dir}\nPullback Zone (${st.tf}): $${f?f(pbLow):pbLow} - $${f?f(pbHigh):pbHigh}\nConfirmation (${st.tf}): ${confTxt}\nInvalidation: $${pbBias==='BEAR'?(f?f(invalShort):invalShort):(f?f(invalLong):invalLong)}\nStructure Target (${tpSrc}): TP1 $${f?f(zoneTp1):zoneTp1} | TP2 $${f?f(zoneTp2):zoneTp2}\nEntry Target: $${f?f(en):en}\nTP1: $${f?f(tp1):tp1}\nTP2: $${f?f(tp2):tp2}\nSL: $${f?f(sl):sl}\nValidity: ${valInfo.lbl}${nw.warn?'\n⚠️ Caution: '+nw.reasons[0]:''}\nReason (Roman Urdu):\n• ${ur.join('\n• ')}`);
 
   const pauseNote = st.appCfg.paperPaused ? `<div class="pause-banner" style="margin-bottom:6px;"><span>⏸️ Paper Trading PAUSED hai (naye signals trade nahi kholenge)</span><button class="btn primary sm" onclick="window._togPaperPause()">▶️ Resume</button></div>` : '';
@@ -3068,7 +3053,7 @@ window.renderSigList = function() {
     const isOver = !!x.overext || Math.abs(chg24) >= 15;
     const p = x.en || liveP, pf = pfFor(liveP || p), f = v => Math.max(0,v).toFixed(pf.precision);
     const dir = x.dir || (isOver ? 'WAIT' : (chg24 >= 0 ? 'LONG' : 'SHORT'));
-    const tp1 = x.tp1 || (dir==='LONG' ? p*1.027 : p*0.973), tp2 = x.tp2 || (dir==='LONG' ? p*1.045 : p*0.955), sl = x.sl || (dir==='LONG' ? p*0.982 : p*1.018);
+    const tp1 = x.tp1 || (dir==='LONG' ? p*1.022 : p*0.978), tp2 = x.tp2 || (dir==='LONG' ? p*1.042 : p*0.958), sl = x.sl || (dir==='LONG' ? p*0.982 : p*1.018);
     const nw = checkNewsCaution(x.sym);
     const pumpB = x.pump ? `<span class="badge b-pump">${x.pump.type==='PUMP'?'🚀 PUMP':'📉 DUMP'} (${x.pump.pct>=0?'+':''}${x.pump.pct.toFixed(1)}% in ${x.pump.dur})</span>` : '';
     const overB = isOver ? `<span class="badge b-caut">⚠️ Overextended (WAIT)</span>` : '';
