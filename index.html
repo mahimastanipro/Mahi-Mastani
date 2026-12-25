@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2295,6 +2294,394 @@ syncAdm(); renChat(); initPTR();
 makeDraggable(document.getElementById('auditBtn'), 'auditPos', () => openFeat('audit'));
 makeDraggable(document.getElementById('notifFloatBtn'), 'notifPos', () => openFeat('notifs'));
 updateNotifBadge(); setChMode(st.chartMode||'tv'); applyAppCfg(); connectLiqStream(); getNews(); loadMkt(); loadChart(); applyVisualAndPatches(); handleSecretUrl(location.href);
+
+// === PART 3 START ===
+function triggerPumpAlert(sym, mkt, tf, type, pct, price, srcLabel='Live') {
+  if (isStableCoin(sym) || st.appCfg.pumpAlert === false) return;
+  var key = `${sym}_${mkt}_${type}`, now = Date.now();
+  if (pumpCool[key] && (now - pumpCool[key]) < 900000) return;
+  pumpCool[key] = now;
+  var pNum = +price || 0;
+  var pFmt = pNum >= 1000 ? pNum.toFixed(2) : pNum >= 1 ? pNum.toFixed(4) : pNum >= 0.01 ? pNum.toFixed(5) : pNum.toFixed(8);
+  var tfTxt = srcLabel || tf || st.tf;
+  var msg = `${type==='PUMP'?'🚀 LIVE PUMP':'📉 LIVE DUMP'}: ${sym} (${mkt}) ${pct>=0?'+':''}${pct.toFixed(2)}% (${tfTxt}) @ $${pFmt}`;
+  toast(msg, 4200);
+  st.sigNotifs.unshift({
+    id: now + Math.random(), sym, mkt, tf: tfTxt, dir: type, isPump: true, chgPct: pct,
+    entry: pFmt, why: `${tfTxt}: ${type==='PUMP'?'Tez kharidari (Pump) dekhi gayi hai':'Tez farokht (Dump) dekhi gayi hai'}`,
+    tm: now, read: false
+  });
+  st.sigNotifs = st.sigNotifs.slice(0, 80);
+  save(); updateNotifBadge();
+  if (st.appCfg?.soundAlert) playBeep();
+  if (st.notif && 'Notification' in window && Notification.permission === 'granted') {
+    new Notification(`${type==='PUMP'?'🚀 Live Pump':'📉 Live Dump'}: ${sym}`, { body: `${mkt} ${pct>=0?'+':''}${pct.toFixed(2)}% (${tfTxt}) • $${pFmt}` });
+  }
+}
+
+function renderUrduBullets(arr) {
+  return `<div style="direction:ltr;text-align:left;font-size:11.5px;line-height:1.65;background:var(--bg);padding:7px 9px;border-radius:7px;margin-top:6px;border:1px solid var(--bdr);">
+    <b style="display:block;margin-bottom:3px;color:var(--g1);">Reason (Roman Urdu):</b>
+    ${arr.map(u => `<div style="display:flex;gap:6px;align-items:flex-start;direction:ltr;text-align:left;margin-bottom:2px;"><span style="color:var(--g1);font-weight:900;flex-shrink:0;">•</span><span style="flex:1;">${esc(toWestDigits(u.replace(/^•\s*/, '')))}</span></div>`).join('')}
+  </div>`;
+}
+
+function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
+  if (isStableCoin(sym)) {
+    return { sym, mkt, tf, dir:'WAIT', isStable:true, ur:['Stablecoin par signals band hain.'], adx:0, rsiVal:50, vwapDist:0, bearTrap:false, bullTrap:false, pump:null };
+  }
+  if (!bArr || bArr.length < 60) return { dir:'WAIT', ur:['Data abhi load ho raha hai.'], adx:0, rsiVal:50, vwapDist:0, bearTrap:false, bullTrap:false, pump:null };
+  var i = bArr.length - 1, l = bArr[i], prev = bArr[i-1], pf = pfFor(l.close), f = v => Math.max(0,v).toFixed(pf.precision);
+  var rD = rsi(bArr, +st.rsi.p), mD = macd(bArr, +st.macd.f, +st.macd.s, +st.macd.sg), su = supertrend(bArr, +st.adv.stP, +st.adv.stM);
+  var e21 = ema(bArr, 21), e50 = ema(bArr, 50), e200 = ema(bArr, 200), adxA = calcADX(bArr, 14);
+  var v21 = e21[i]?.value||l.close, v50 = e50[i]?.value||v21, v200 = e200[i]?.value||v50, adx = adxA[i]||0;
+  var vwap = calcVWAP(bArr);
+  var vwapDist = ((l.close - vwap) / Math.max(1e-12, vwap)) * 100;
+  var tfTrend = (l.close > v21 && v21 > v50) ? 'BULLISH' : (l.close < v21 && v21 < v50) ? 'BEARISH' : 'MIXED';
+  var rV = rD[i]?.value??50, mV = mD.mL[i]?.value??0, sV = mD.sL[i]?.value??0, hV = mD.h[i]?.value??0, hP = mD.h[i-1]?.value??0;
+  var avgVol = bArr.slice(-21,-1).reduce((a,b)=>a+b.volume,0)/20;
+  var atr = bArr.slice(-14).reduce((a,b)=>a+(b.high-b.low),0)/14;
+  var swL = Math.min(...bArr.slice(-21,-1).map(b=>b.low)), swH = Math.max(...bArr.slice(-21,-1).map(b=>b.high));
+
+  var last3 = bArr.slice(-3), qTot = last3.reduce((a,b)=>a+(b.qv||0),0), tbTot = last3.reduce((a,b)=>a+(b.tbq||0),0);
+  var tBuyPct = qTot>0 ? (tbTot/qTot)*100 : 50;
+  var wData = whaleCache[`${sym}_${mkt}`];
+  var pump = detectPumpDump(bArr, tf);
+  var rng = Math.max(1e-12, l.high - l.low), bodyPct = Math.abs(l.close - l.open) / rng, wickLow = (l.close - l.low) / rng;
+  var bullCandle = l.close > l.open && (bodyPct >= 0.45 || l.close > prev.high);
+  var bearCandle = l.close < l.open && (bodyPct >= 0.45 || l.close < prev.low);
+
+  var bearTrap = l.low<=swL && (tBuyPct>=54||(wData&&wData.netWhale>20000)) && wickLow>0.48;
+  var bullTrap = l.high>=swH && (tBuyPct<=46||(wData&&wData.netWhale<-20000)) && wickLow<0.52;
+
+  var tk = (mkt==='PERP'?prT:spT).find(x=>x.symbol===sym);
+  var chg24 = chg24Arg !== null ? +chg24Arg : (tk ? +tk.priceChangePercent : 0);
+  var b12 = bArr[Math.max(0, i-12)];
+  var imp12 = b12 ? ((l.close - b12.open) / Math.max(1e-12, b12.open)) * 100 : 0;
+  var b3 = bArr[Math.max(0, i-3)];
+  var move3 = b3 ? ((l.close - b3.open) / Math.max(1e-12, b3.open)) * 100 : 0;
+
+  var lq = getLiqStats(sym);
+  var liqThresh = sym==='BTCUSDT'||sym==='ETHUSDT' ? 250000 : 50000;
+  var longVelCasc = (move3 <= -2.0 || ((l.close-l.open)/Math.max(1e-12,l.open))*100 <= -1.35) && l.volume >= avgVol*1.8 && tBuyPct <= 38;
+  var shortVelCasc = (move3 >= 2.0 || ((l.close-l.open)/Math.max(1e-12,l.open))*100 >= 1.35) && l.volume >= avgVol*1.8 && tBuyPct >= 62;
+  var longLiqStream = (lq.coin.lUsd >= liqThresh && lq.coin.lUsd > lq.coin.sUsd * 2.2) || (lq.mkt.lUsd >= 3000000 && lq.mkt.lUsd > lq.mkt.sUsd * 2.5);
+  var shortLiqStream = (lq.coin.sUsd >= liqThresh && lq.coin.sUsd > lq.coin.lUsd * 2.2) || (lq.mkt.sUsd >= 3000000 && lq.mkt.sUsd > lq.mkt.lUsd * 2.5);
+  var longCascade = (longLiqStream && (l.close < l.open || move3 < -0.5)) || longVelCasc;
+  var shortCascade = (shortLiqStream && (l.close > l.open || move3 > 0.5)) || shortVelCasc;
+
+  var bp=0, sp=0, ur=[];
+  var ribbonBull = l.close > v21 && v21 > v50 && (bArr.length<200 || v50 >= v200*0.998);
+  var ribbonBear = l.close < v21 && v21 < v50 && (bArr.length<200 || v50 <= v200*1.002);
+
+  if (bearTrap) { bp+=2.5; ur.push(`${tf} mein neeche jhoota breakout (Bear Trap) hua aur bare buyers kharidari kar rahe hain.`); }
+  if (bullTrap) { sp+=2.5; ur.push(`${tf} mein upar jhoota breakout (Bull Trap) hua aur bare sellers bech rahe hain.`); }
+  if (ribbonBull) { bp+=2; ur.push(`${tf} ki teeno EMA (21, 50, 200) mukammal tezi ke rujhan mein hain.`); }
+  else if (ribbonBear) { sp+=2; ur.push(`${tf} ki teeno EMA (21, 50, 200) mukammal mandi ke rujhan mein hain.`); }
+
+  if (vwapDist >= 4.0) {
+    bp+=0.5;
+    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar hai — itna door ho to aksar price wapis VWAP ki taraf khinchta hai, top par entry risky hai.`);
+  } else if (l.close > vwap) {
+    bp+=1;
+    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar mazboot support par hai.`);
+  } else if (vwapDist <= -4.0) {
+    sp+=0.5;
+    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche hai — itna door ho to aksar price wapis VWAP ki taraf bounce kar sakta hai.`);
+  } else {
+    sp+=1;
+    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche dabao mein hai.`);
+  }
+
+  if (l.volume >= avgVol*1.25 && bullCandle && tBuyPct>=53) { bp+=1.5; ur.push(`${tf} mein average se 25%+ zyada volume aur mazboot kharidari (${tBuyPct.toFixed(0)}%) hai.`); }
+  else if (l.volume >= avgVol*1.25 && bearCandle && tBuyPct<=47) { sp+=1.5; ur.push(`${tf} mein average se 25%+ zyada farokht ka volume (${(100-tBuyPct).toFixed(0)}%) hai.`); }
+
+  if (rV>=45 && rV<=66 && ribbonBull) { bp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) pullback kharidari ke behtareen zone mein hai.`); }
+  else if (rV>=34 && rV<=55 && ribbonBear) { sp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) farokht ke behtareen zone mein hai.`); }
+  else if (rV<=30 && !longCascade) { bp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai oversold hai.`); }
+  else if (rV>=68) {
+    if (!shortCascade && rV>=72) sp+=1;
+    ur.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai overbought hai — breakout chase mana hai, sirf Pullback Zone bounce ka intezar karen.`);
+  }
+
+  if (mV>sV && hV>hP) { bp+=1; ur.push(`${tf} mein MACD upar ki taraf tezi se phail raha hai.`); }
+  else if (mV<sV && hV<hP) { sp+=1; ur.push(`${tf} mein MACD neeche ki taraf kamzori dikha raha hai.`); }
+  if (su.dir===1) bp+=0.5; else sp+=0.5;
+
+  var dir = 'WAIT', overext = null, liqBlock = null;
+  if (adx < 20 && !bearTrap && !bullTrap) { ur.unshift(`Market sideways hai (${tf} ADX: ${adx.toFixed(0)} < 20) — quality rules ke mutabiq intezar karen.`); }
+  else if (bp >= 5.5 && bp > sp + 1.5 && rV < 68 && bullCandle) dir = 'LONG';
+  else if (sp >= 5.5 && sp > bp + 1.5 && rV > 32 && bearCandle) dir = 'SHORT';
+
+  if (mkt === 'SPOT' && dir === 'SHORT') {
+    dir = 'WAIT';
+    ur.unshift('Spot market mein SHORT signal band hain — sirf LONG (kharidari) ke signals diye jate hain.');
+  }
+
+  var overUp = chg24 >= 15 || imp12 >= 12 || (l.close - v21) > atr * 3.0;
+  var overDn = chg24 <= -15 || imp12 <= -12 || (v21 - l.close) > atr * 3.0;
+  if (dir === 'LONG' && overUp) {
+    dir = 'WAIT'; overext = 'UP';
+    var pctStrU = chg24 >= 15 ? `+${chg24.toFixed(1)}%` : `+${imp12.toFixed(1)}%`;
+    ur.unshift(`Price pehle hi ${pctStrU} upar ja chuki hai — top par kharidari khatarnak hai, Pullback Zone tak intezar karen.`);
+  } else if (dir === 'SHORT' && overDn) {
+    dir = 'WAIT'; overext = 'DOWN';
+    var pctStrD = chg24 <= -15 ? `${chg24.toFixed(1)}%` : `${imp12.toFixed(1)}%`;
+    ur.unshift(`Price pehle hi ${pctStrD} gir chuki hai — neeche ja kar short khatarnak hai, pullback ka intezar karen.`);
+  }
+
+  if (longCascade && (dir === 'LONG' || rV <= 35)) {
+    if (dir === 'LONG') dir = 'WAIT';
+    liqBlock = 'LONG_CASCADE';
+    ur.unshift('Long Liquidation Cascade chal raha hai aur price gir raha hai — RSI oversold hone ke bawajood LONG hargiz na len.');
+  } else if (shortCascade && (dir === 'SHORT' || rV >= 65)) {
+    if (dir === 'SHORT') dir = 'WAIT';
+    liqBlock = 'SHORT_CASCADE';
+    ur.unshift('Short Liquidation Cascade (Squeeze) chal raha hai aur price tezi se barh raha hai — RSI overbought hone ke bawajood SHORT hargiz na len.');
+  }
+
+  var curP = l.close;
+  var halfW = Math.min(curP * 0.0065, Math.max(curP * 0.0025, atr * 0.4));
+  var bullAnchor = (v21 <= curP && v21 >= curP * 0.96) ? v21 : ((vwap <= curP && vwap >= curP * 0.96) ? vwap : curP * 0.992);
+  var bullPbHigh = Math.min(curP * 0.997, bullAnchor + halfW);
+  var bullPbLow = Math.max(bullPbHigh * 0.986, bullAnchor - halfW);
+  var bullInval = Math.min(bullPbLow - Math.max(atr * 0.45, curP * 0.004), Math.max(bullPbLow * 0.975, swL - atr * 0.2));
+
+  var bearAnchor = (v21 >= curP && v21 <= curP * 1.04) ? v21 : ((vwap >= curP && vwap <= curP * 1.04) ? vwap : curP * 1.008);
+  var bearPbLow = Math.max(curP * 1.003, bearAnchor - halfW);
+  var bearPbHigh = Math.min(bearPbLow * 1.014, bearAnchor + halfW);
+  var bearInval = Math.max(bearPbHigh + Math.max(atr * 0.45, curP * 0.004), Math.min(bearPbHigh * 1.025, swH + atr * 0.2));
+
+  var biasShort = (mkt === 'PERP') && (dir === 'SHORT' || (dir === 'WAIT' && sp > bp + 0.5 && !overDn && !shortCascade));
+  var pbLow = biasShort ? bearPbLow : bullPbLow;
+  var pbHigh = biasShort ? bearPbHigh : bullPbHigh;
+  var confirmLong = Math.max(l.high + atr * 0.15, curP * 1.004);
+  var confirmShort = Math.min(l.low - atr * 0.15, curP * 0.996);
+
+  var en = dir==='LONG' ? curP - atr*0.2 : (dir==='SHORT' ? curP + atr*0.2 : curP);
+  var sl = dir==='SHORT' ? Math.max(bearInval, en + atr*1.4) : Math.min(bullInval, en - atr*1.4);
+  var risk = Math.max(atr*1.2, Math.abs(en - sl));
+  var tp1 = dir==='SHORT' ? en - risk*1.2 : en + risk*1.2;
+  var tp2 = dir==='SHORT' ? en - risk*2.2 : en + risk*2.2;
+
+  return {
+    sym, mkt, tf, dir, curP, vwap, vwapDist, rsiVal: rV, tfTrend, chg24, overext, liqBlock, liqStats: lq,
+    pbLow:+f(pbLow), pbHigh:+f(pbHigh), pbBias: biasShort?'BEAR':'BULL',
+    invalLong:+f(bullInval), invalShort:+f(bearInval),
+    confirmLong:+f(confirmLong), confirmShort:+f(confirmShort),
+    en:+f(en), tp1:+f(tp1), tp2:+f(tp2), sl:+f(sl), f, ur: ur.map(toWestDigits),
+    adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT:l.time
+  };
+}
+
+function evalSig() {
+  if (isStableCoin(st.sym)) {
+    document.getElementById('dualBadge').innerHTML = '<span class="badge b-caut">🚫 Stablecoin Blocked</span>';
+    sigTxt = `${st.sym}: Stablecoin signals blocked.`;
+    document.getElementById('sigBox').innerHTML = `<div class="pause-banner"><span>🚫 <b>${st.sym}</b> ek Stablecoin hai — Stablecoins par signals aur paper trades block hain.</span></div>`;
+    return;
+  }
+  var res = analyzeBarsSignal(bars, st.sym, st.mkt, st.tf);
+  var dir = res.dir, curP = res.curP, vwap = res.vwap, vwapDist = res.vwapDist || 0, rsiVal = res.rsiVal ?? 50;
+  var tfTrend = res.tfTrend, chg24 = res.chg24, overext = res.overext, liqBlock = res.liqBlock, liqStats = res.liqStats;
+  var pbLow = res.pbLow, pbHigh = res.pbHigh, pbBias = res.pbBias, invalLong = res.invalLong, invalShort = res.invalShort;
+  var confirmLong = res.confirmLong, confirmShort = res.confirmShort, en = res.en, tp1 = res.tp1, tp2 = res.tp2, sl = res.sl;
+  var f = res.f, ur = res.ur, adx = res.adx, tBuyPct = res.tBuyPct, wData = res.wData, bearTrap = res.bearTrap, bullTrap = res.bullTrap, pump = res.pump, barT = res.barT;
+
+  if (pump) triggerPumpAlert(st.sym, st.mkt, st.tf, pump.type, pump.pct, pump.price, `${pump.dur} (${st.tf}) ${pump.volMult.toFixed(1)}x Vol`);
+
+  var nw = checkNewsCaution(st.sym);
+  var newsBadge = nw.warn ? `<span class="badge b-caut" title="${esc(nw.reasons.join(' | '))}">⚠️ News Caution</span>` : '';
+  var newsBox = nw.warn ? `<div style="background:var(--wbg);color:var(--warn);border:1px solid #f59e0b;border-radius:7px;padding:5px 7px;font-size:10.5px;margin-top:5px;"><b>⚠️ Coin/Market News Caution:</b> ${esc(nw.reasons[0])}</div>` : '';
+  var pumpBadge = pump ? `<span class="badge b-pump">${pump.type==='PUMP'?'🚀 LIVE PUMP':'📉 LIVE DUMP'} (${pump.pct>=0?'+':''}${pump.pct.toFixed(1)}% in ${pump.dur} / ${st.tf})</span>` : '';
+  var overBadge = overext ? `<span class="badge b-caut">⚠️ Overextended (${chg24>=0?'+':''}${chg24.toFixed(1)}% 24h)</span>` : '';
+  var trapTag = bearTrap ? '<span class="badge b-long">BEAR TRAP</span>' : (bullTrap ? '<span class="badge b-short">BULL TRAP</span>' : '');
+  document.getElementById('dualBadge').innerHTML = (dir==='LONG'?'<span class="badge b-long">LONG</span>':dir==='SHORT'?'<span class="badge b-short">SHORT</span>':'<span class="badge">WAIT</span>') + ' ' + overBadge + ' ' + pumpBadge + ' ' + trapTag + ' ' + newsBadge;
+
+  var liqBanner = liqBlock === 'LONG_CASCADE'
+    ? `<div style="background:var(--rbg);color:var(--red);border:1.5px solid var(--red);border-radius:7px;padding:6px 8px;font-size:11px;font-weight:800;margin-top:5px;">🚨 LIQUIDATION CASCADE CHAL RAHA HAI: Long Liquidations (${fmtUsd(liqStats?.coin.lUsd||0)} 5m coin / ${fmtUsd(liqStats?.mkt.lUsd||0)} market) barh gayi hain aur price gir raha hai — RSI oversold hone ke bawajood LONG mat len!</div>`
+    : liqBlock === 'SHORT_CASCADE'
+    ? `<div style="background:var(--wbg);color:var(--warn);border:1.5px solid #f59e0b;border-radius:7px;padding:6px 8px;font-size:11px;font-weight:800;margin-top:5px;">🚨 SHORT LIQUIDATION CASCADE (SQUEEZE): Short Liquidations (${fmtUsd(liqStats?.coin.sUsd||0)} 5m coin / ${fmtUsd(liqStats?.mkt.sUsd||0)} market) barh gayi hain aur price pump ho raha hai — RSI overbought hone ke bawajood SHORT mat len!</div>` : '';
+
+  var overBanner = overext ? `<div class="pause-banner" style="margin-top:5px;"><span>⚠️ Overextended Move (${chg24>=0?'+':''}${chg24.toFixed(1)}% 24h): Top/Bottom par chase mat karen — Pullback Zone ($${f(pbLow)} - $${f(pbHigh)}) tak intezar karen.</span></div>` : '';
+
+  var livePFmt = curP && f ? `$${f(curP)}` : '--';
+  var vwapFmt = vwap && f ? `$${f(vwap)}` : '--';
+  var vwapPos = curP && vwap ? (curP >= vwap ? `<span style="color:${vwapDist>=4?'var(--warn)':'var(--g2)'};">(${vwapDist>=0?'+':''}${vwapDist.toFixed(1)}% Above ${st.tf} VWAP)</span>` : `<span style="color:var(--red);">(${vwapDist.toFixed(1)}% Below ${st.tf} VWAP)</span>`) : '';
+  var whaleHtml = wData ? `Whale Orders ($10K+ recent 500 trades): <b style="color:var(--g2);">Buy ${fmtUsd(wData.wBuy)}</b> | <b style="color:var(--red);">Sell ${fmtUsd(wData.wSell)}</b>` : `Buyer Volume (${st.tf} last 3 candles): <b>${tBuyPct.toFixed(1)}%</b>`;
+  var pbWidthPct = curP ? (((pbHigh - pbLow) / Math.max(1e-12, pbLow)) * 100).toFixed(2) : '0';
+
+  var confHtml = '', confTxt = '';
+  if (pbBias === 'BEAR') {
+    if (rsiVal <= 32) {
+      confHtml = `🔴 Sirf Zone (${f(pbLow)} - ${f(pbHigh)}) bounce rejection par SHORT<div style="font-size:9.5px;color:var(--warn);">RSI ${rsiVal.toFixed(1)} oversold hai (breakdown chase mana)</div>`;
+      confTxt = `Zone (${f?f(pbLow):pbLow} - ${f?f(pbHigh):pbHigh}) rejection (RSI oversold)`;
+    } else {
+      confHtml = `🔴 &lt; ${f(confirmShort)} breakdown ya Zone (${f(pbHigh)}) rejection`;
+      confTxt = `Short < ${f?f(confirmShort):confirmShort} ya Zone rejection`;
+    }
+  } else {
+    if (rsiVal >= 68) {
+      confHtml = `🟢 Sirf Zone (${f(pbLow)} - ${f(pbHigh)}) pullback bounce par LONG<div style="font-size:9.5px;color:var(--warn);">RSI ${rsiVal.toFixed(1)} overbought hai (breakout chase mana)</div>`;
+      confTxt = `Zone (${f?f(pbLow):pbLow} - ${f?f(pbHigh):pbHigh}) bounce only (RSI overbought)`;
+    } else {
+      confHtml = `🟢 &gt; ${f(confirmLong)} breakout ya Zone (${f(pbHigh)}) bounce`;
+      confTxt = `Long > ${f?f(confirmLong):confirmLong} ya Zone bounce`;
+    }
+  }
+
+  var invalHtml = pbBias === 'BEAR'
+    ? `<b style="color:var(--red);">Close &gt; ${f(invalShort)}</b><div style="font-size:9.5px;color:var(--mut);">Sirf is level par Bearish setup khatam</div>`
+    : `<b style="color:var(--red);">Close &lt; ${f(invalLong)}</b><div style="font-size:9.5px;color:var(--mut);">Sirf is level par Bullish setup khatam</div>`;
+
+  var levelsBox = curP ? `<div class="sig-grid">
+    <div class="sig-cell"><span>LIVE PRICE</span><b id="sigLiveP" style="color:var(--g1);">${livePFmt}</b></div>
+    <div class="sig-cell"><span>PULLBACK ZONE (${st.tf} • ${pbWidthPct}%)</span><b>${f(pbLow)} - ${f(pbHigh)}</b></div>
+    <div class="sig-cell"><span>CONFIRMATION (${st.tf})</span><b>${confHtml}</b></div>
+    <div class="sig-cell"><span>INVALIDATION (${st.tf})</span>${invalHtml}</div>
+    <div class="sig-cell"><span>${st.tf} VWAP (48 bars)</span><b>${vwapFmt} ${vwapPos}</b></div>
+  </div>` : '';
+
+  sigTxt = toWestDigits(`MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nLive Price: ${livePFmt}\nSignal: ${dir}\nPullback Zone (${st.tf}): ${f?f(pbLow):pbLow} - ${f?f(pbHigh):pbHigh}\nConfirmation (${st.tf}): ${confTxt}\nInvalidation: ${pbBias==='BEAR'?(f?f(invalShort):invalShort):(f?f(invalLong):invalLong)}\nEntry Target: ${f?f(en):en}\nTP1: ${f?f(tp1):tp1}\nTP2: ${f?f(tp2):tp2}\nSL: ${f?f(sl):sl}${nw.warn?'\n⚠️ Caution: '+nw.reasons[0]:''}\nReason (Roman Urdu):\n• ${ur.join('\n• ')}`);
+
+  var pauseNote = st.appCfg.paperPaused ? `<div class="pause-banner" style="margin-bottom:6px;"><span>⏸️ Paper Trading PAUSED hai (naye signals trade nahi kholenge)</span><button class="btn primary sm" onclick="window._togPaperPause()">▶️ Resume</button></div>` : '';
+  var riskCalcHtml = dir === 'WAIT' ? '' : `<div class="learn-box">
+    <b>3. Position Size &amp; Risk Calculator (Learning Tool):</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <div class="field"><label>Account Balance ($)</label><input type="number" id="rcBal" value="${st.appCfg.paperUsd||100}" oninput="window._updRiskCalc(${en},${sl},${tp1},${tp2},'${dir}')"/></div>
+      <div class="field"><label>Risk per Trade (%)</label><input type="number" step="0.5" id="rcRisk" value="${st.appCfg.riskPct||1}" oninput="window._updRiskCalc(${en},${sl},${tp1},${tp2},'${dir}')"/></div>
+    </div>
+    <div id="rcOut" style="background:var(--soft);padding:6px;border-radius:6px;line-height:1.5;"></div>
+  </div>`;
+
+  document.getElementById('sigBox').innerHTML = pauseNote + (dir==='WAIT'
+    ? `<div style="padding:9px;background:var(--wbg);border-radius:8px;border:1.5px solid #f59e0b;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;"><b>⏳ WAIT — ${st.sym} (${st.mkt} ${st.tf})</b> <span>${overBadge} ${pumpBadge} ${trapTag} ${newsBadge}</span></div>
+        <div style="font-size:11px;margin:4px 0;">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${whaleHtml}</div>
+        ${liqBanner}${overBanner}${levelsBox}${newsBox}
+        <div id="sigProGuards"></div>
+        ${renderUrduBullets(ur)}
+      </div>`
+    : `<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+          <b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt} ${st.tf}) ${pumpBadge} ${trapTag} ${newsBadge}</b>
+          <button class="btn primary sm" onclick="copyOneSig(sigTxt)">📋 Copy</button>
+        </div>
+        <div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${whaleHtml} • 🛡️ TP1 → Breakeven</div>
+        ${liqBanner}${levelsBox}${newsBox}
+        <div class="sig-grid">
+          <div class="sig-cell"><span>ENTRY TARGET</span><b>${f(en)}</b></div>
+          <div class="sig-cell"><span>TP 1 / TP 2</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div>
+          <div class="sig-cell"><span>STOP LOSS</span><b style="color:var(--red);">${f(sl)}</b></div>
+        </div>
+        <div id="sigProGuards"></div>
+        ${riskCalcHtml}
+        ${renderUrduBullets(ur)}
+      </div>`);
+
+  updateProGuards(st.sym, st.mkt, dir, tfTrend);
+  if (dir !== 'WAIT') window._updRiskCalc(en, sl, tp1, tp2, dir);
+
+  if (!st.appCfg.paperPaused && canLogSignal(res)) {
+    st.sigAudit.unshift({ id:Date.now()+Math.random(), sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:en, tp1, tp2, sl, origSl:sl, beMoved:false, barT, tm:Date.now(), status:'READY', pnl:0, rs:ur.join(' | ') });
+    st.sigAudit = st.sigAudit.slice(0, 1000); save();
+    pushSignalNotif({ sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:en, tp1, tp2, sl, why:ur.join(' | ') });
+    if (st.notif && 'Notification' in window && Notification.permission==='granted') new Notification(`Pro Signal: ${st.sym}`,{body:`${dir} Entry ${f(en)} (Live ${livePFmt})`});
+  }
+}
+
+function renderSigList() {
+  syncScanControls();
+  var q = (document.getElementById('sigSearchInp')?.value || '').trim().toUpperCase();
+  var minVol = +(document.getElementById('sigVolFlt')?.value ?? 5000000);
+  var mktFlt = document.getElementById('sigMktFlt')?.value || 'ALL';
+  var dirFlt = document.getElementById('sigDirFlt')?.value || 'ALL';
+
+  var base = deepSigList.length ? deepSigList : [
+    ...spT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol&&+t.priceChangePercent>=0).map(t=>({ sym:t.symbol, mkt:'SPOT', chg:+t.priceChangePercent, p:+t.lastPrice, curP:+t.lastPrice, qv:+t.quoteVolume, tf:st.tf, overext:+t.priceChangePercent>=15?'UP':null })),
+    ...prT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).map(t=>({ sym:t.symbol, mkt:'PERP', chg:+t.priceChangePercent, p:+t.lastPrice, curP:+t.lastPrice, qv:+t.quoteVolume, tf:st.tf, overext:+t.priceChangePercent>=15?'UP':(+t.priceChangePercent<=-15?'DOWN':null) }))
+  ].sort((a,b) => Math.abs(b.chg) - Math.abs(a.chg));
+
+  window._s5map = {};
+  var filtered = base.filter(x => {
+    if (isStableCoin(x.sym)) return false;
+    if (q && !x.sym.includes(q)) return false;
+    if (mktFlt !== 'ALL' && x.mkt !== mktFlt) return false;
+    if (x.qv && x.qv < minVol) return false;
+    var isOver = !!x.overext || Math.abs(x.chg || 0) >= 15;
+    var dir = x.dir || (isOver ? 'WAIT' : (x.chg >= 0 ? 'LONG' : 'SHORT'));
+    if (x.mkt === 'SPOT' && dir === 'SHORT' && dirFlt !== 'PUMP') return false;
+    if (dirFlt === 'PUMP') return !!x.pump || Math.abs(x.chg || 0) >= 6;
+    if (dirFlt !== 'ALL' && dir !== dirFlt) return false;
+    return true;
+  }).slice(0, 100);
+
+  document.getElementById('list5m').innerHTML = filtered.map((x, idx) => {
+    var tk = (x.mkt==='PERP'?prT:spT).find(t=>t.symbol===x.sym);
+    var liveP = tk ? +tk.lastPrice : (x.curP || x.en || x.p);
+    var chg24 = x.chg !== undefined ? x.chg : (tk ? +tk.priceChangePercent : 0);
+    var isOver = !!x.overext || Math.abs(chg24) >= 15;
+    var p = x.en || liveP, pf = pfFor(liveP || p), f = v => Math.max(0,v).toFixed(pf.precision);
+    var dir = x.dir || (isOver ? 'WAIT' : (chg24 >= 0 ? 'LONG' : 'SHORT'));
+    var tp1 = x.tp1 || (dir==='LONG' ? p*1.022 : p*0.978), tp2 = x.tp2 || (dir==='LONG' ? p*1.042 : p*0.958), sl = x.sl || (dir==='LONG' ? p*0.982 : p*1.018);
+    var nw = checkNewsCaution(x.sym);
+    var pumpB = x.pump ? `<span class="badge b-pump">${x.pump.type==='PUMP'?'🚀 PUMP':'📉 DUMP'} (${x.pump.pct>=0?'+':''}${x.pump.pct.toFixed(1)}% in ${x.pump.dur})</span>` : '';
+    var overB = isOver ? `<span class="badge b-caut">⚠️ Overextended (WAIT)</span>` : '';
+    var why = toWestDigits(x.ur ? x.ur[0].replace(/^•\s*/,'') : (isOver ? `24h mein price pehle hi ${chg24>=0?'+':''}${chg24.toFixed(1)}% move kar chuki hai — top par chase karne ke bajaye pullback ka intezar karen.` : chg24>=2.5?'24h mein buyers ka mazboot volume aur wazeh tezi hai.':chg24>=0?'24h mein buyers ka rujhan musbat (positive) hai.':chg24<=-2.5?'24h mein shadeed farokht ka dabao aur mandi ka rujhan hai.':'24h mein price par farokht ka dabao maujood hai.'));
+    window._s5map[idx] = toWestDigits(`MAHI MASTANI SIGNAL\nCoin: ${x.sym} (${x.mkt} ${x.tf||st.tf})\nLive Price: $${f(liveP)}\nSignal: ${dir}\nEntry: ${f(p)}\nTP1: ${f(tp1)}\nTP2: ${f(tp2)}\nSL: ${f(sl)}\nReason (Roman Urdu): ${why}`);
+    return `<div style="border-bottom:1px solid var(--soft);padding:8px 10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div onclick="openCoin('${x.sym}','${x.mkt}')" style="cursor:pointer;">
+          <b>${x.sym}</b> <span class="badge ${x.mkt==='PERP'?'b-perp':'b-spot'}">${x.mkt}</span> ${dir!=='WAIT'?`<span class="badge ${dir==='LONG'?'b-long':'b-short'}">${dir}</span>`:overB} ${pumpB}
+          ${nw.warn?'<span class="badge b-caut">⚠️ Caution</span>':''}
+          <span style="font-size:10.5px;font-weight:700;color:${chg24>=0?'var(--g2)':'var(--red)'}">${chg24>=0?'+':''}${chg24.toFixed(2)}% (24h)</span>
+          <div style="font-size:10.5px;color:var(--g1);font-weight:800;margin-top:2px;">Live: $${f(liveP)} ${dir!=='WAIT'?`<span style="color:var(--mut);font-weight:600;">| Entry: $${f(p)} | TP1: $${f(tp1)} | TP2: $${f(tp2)} | SL: $${f(sl)}</span>`:`<span style="color:var(--warn);font-weight:700;">| Chase Block — Chart khol kar Pullback Zone dekhein</span>`}</div>
+        </div>
+        <button class="btn primary sm" onclick="copyOneSig(window._s5map[${idx}])">📋 Copy</button>
+      </div>
+      <div style="display:flex;gap:5px;align-items:flex-start;direction:ltr;text-align:left;font-size:11px;color:var(--mut);margin-top:3px;"><span>•</span><span>${esc(why)}</span></div>
+    </div>`;
+  }).join('') || '<div style="padding:10px;color:var(--mut);">No matching coins — filter badlein ya Deep Scan dabayein.</div>';
+}
+window.renderSigList = renderSigList;
+
+async function deepScanSignals(silent=false) {
+  var btn = document.getElementById('deepScanBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Scanning...'; }
+  var minVol = +(document.getElementById('sigVolFlt')?.value ?? 5000000);
+  var cands = [
+    ...spT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'SPOT',qv:+t.quoteVolume,chg:+t.priceChangePercent})),
+    ...prT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'PERP',qv:+t.quoteVolume,chg:+t.priceChangePercent}))
+  ];
+  var found = [];
+  await Promise.all(cands.map(async c => {
+    try {
+      var ep = c.mkt==='PERP' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://data-api.binance.vision/api/v3/klines';
+      var raw = await fetch(`${ep}?symbol=${c.sym}&interval=${tfCfg(st.tf).api}&limit=220`).then(r=>r.json());
+      if (!Array.isArray(raw) || raw.length<60) return;
+      var bArr = raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));
+      var res = analyzeBarsSignal(bArr, c.sym, c.mkt, st.tf, c.chg);
+      if (res.pump) triggerPumpAlert(c.sym, c.mkt, st.tf, res.pump.type, res.pump.pct, res.pump.price, `${res.pump.dur} (${st.tf}) ${res.pump.volMult.toFixed(1)}x Vol`);
+      if (res.dir !== 'WAIT' || res.pump) {
+        found.push({ ...res, qv:c.qv, chg:c.chg });
+        if (res.dir !== 'WAIT' && !st.appCfg.paperPaused && canLogSignal(res)) {
+          st.sigAudit.unshift({ id:Date.now()+Math.random(), sym:res.sym, mkt:res.mkt, tf:res.tf, dir:res.dir, entry:res.en, tp1:res.tp1, tp2:res.tp2, sl:res.sl, origSl:res.sl, beMoved:false, barT:res.barT, tm:Date.now(), status:'READY', pnl:0, rs:res.ur.join(' | ') });
+          pushSignalNotif({ sym:res.sym, mkt:res.mkt, tf:res.tf, dir:res.dir, entry:res.en, tp1:res.tp1, tp2:res.tp2, sl:res.sl, why:res.ur.join(' | ') });
+        }
+      }
+    } catch {}
+  }));
+  lastSigScanAt = Date.now();
+  st.sigAudit = st.sigAudit.slice(0, 1000); save();
+  deepSigList = found.sort((a,b)=>b.qv-a.qv);
+  if (btn) { btn.disabled = false; btn.textContent = '⚡ Deep Scan'; }
+  renderSigList();
+  if (!silent) toast(`✅ Pro Scan: ${found.length} Quality Signals / Pump Alerts!`);
+}
+window.deepScanSignals = deepScanSignals;
+
+if (typeof bars !== 'undefined' && bars.length) evalSig();
+if (typeof spT !== 'undefined' && (spT.length || prT.length)) renderSigList();
 </script>
 </body>
 </html>
