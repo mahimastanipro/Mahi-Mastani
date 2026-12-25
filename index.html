@@ -398,8 +398,8 @@
 <div class="ptr-pill" id="ptrPill">Pull to Refresh...</div>
 <div class="prev-bar" id="prevBar"></div>
 <div class="toast" id="toast"></div>
-<!-- === PART 1 END (PASTE PART 2 DIRECTLY BELOW THIS LINE) ===-->
-<!-- === PART 2 START (CORE, SECURITY, ADMIN/USER MODE, SETTINGS & 100% DESIGN STUDIO) === -->
+<!-- === PART 1 END (PASTE PART 2 DIRECTLY BELOW THIS LINE) === -->
+  <!-- === PART 2 START (CORE, SECURITY, ADMIN/USER MODE, SETTINGS & 100% DESIGN STUDIO) === -->
 <script id="ge-script">
 const __CLEAN_ROOT__ = document.getElementById('ge-root').outerHTML;
 const TFS = ['1m','2m','3m','5m','15m','30m','1h','2h','4h','6h','12h','1d','3d','1w','1M','2M','3M'];
@@ -419,21 +419,22 @@ const isStableCoin = sym => {
 
 const DEF_TH = {
   mode:'light', accent:'#15803d', primBtn:'#16a34a', primTxt:'#ffffff',
-  pageBg:'#f2faf5', cardBg:'#ffffff', cardHeadBg:'#f2faf5', cardBdr:'#cbe5d5',
+  pageBg:'#f2faf5', cardBg:'#ffffff', cardHeadBg:'#f2faf5', cardHeadTxt:'#15803d', cardBdr:'#cbe5d5',
   txtCol:'#0d261b', mutCol:'#4a6b5a', btnBg:'#ffffff', btnTxt:'#0d261b', btnBdr:'#cbe5d5',
   headBg:'#ffffff', headTxt:'#15803d', botBg:'#ffffff', botTxt:'#4a6b5a', botAct:'#15803d',
   drawBg:'#ffffff', modBg:'#ffffff', inBg:'#ffffff', inTxt:'#0d261b',
   tickShow:true, tickBg:'#064e3b', tickTxt:'#ecfdf5',
   longBg:'#dcfce7', longTxt:'#15803d', shortBg:'#fee2e2', shortTxt:'#dc2626',
   chBg:'#ffffff', chTxt:'#0d261b', chGrid:'#eff7f2', upCol:'#16a34a', dnCol:'#dc2626',
-  chH:380, fontSz:12, rad:10, btnRad:8, fontFam:'system-ui,-apple-system,sans-serif'
+  chH:380, fontSz:12, rad:10, btnRad:8, bdrW:1.5, cardShd:true,
+  fontFam:'system-ui,-apple-system,sans-serif', customCss:''
 };
 
 const TH_PRESETS = {
   green: { ...DEF_TH },
   dark: {
     ...DEF_TH, mode:'dark', accent:'#22c55e', primBtn:'#16a34a', primTxt:'#ffffff',
-    pageBg:'#0b1220', cardBg:'#111c30', cardHeadBg:'#162238', cardBdr:'#243554',
+    pageBg:'#0b1220', cardBg:'#111c30', cardHeadBg:'#162238', cardHeadTxt:'#22c55e', cardBdr:'#243554',
     txtCol:'#f1f5f9', mutCol:'#94a3b8', btnBg:'#162238', btnTxt:'#f1f5f9', btnBdr:'#2c3f63',
     headBg:'#0f172a', headTxt:'#22c55e', botBg:'#0f172a', botTxt:'#94a3b8', botAct:'#22c55e',
     drawBg:'#0f172a', modBg:'#111c30', inBg:'#0b1220', inTxt:'#f8fafc',
@@ -442,7 +443,7 @@ const TH_PRESETS = {
   },
   blue: {
     ...DEF_TH, mode:'dark', accent:'#38bdf8', primBtn:'#0284c7', primTxt:'#ffffff',
-    pageBg:'#09111f', cardBg:'#0f1b30', cardHeadBg:'#142540', cardBdr:'#1e3a5f',
+    pageBg:'#09111f', cardBg:'#0f1b30', cardHeadBg:'#142540', cardHeadTxt:'#38bdf8', cardBdr:'#1e3a5f',
     txtCol:'#e2e8f0', mutCol:'#94a3b8', btnBg:'#142540', btnTxt:'#e2e8f0', btnBdr:'#254b7a',
     headBg:'#0c1628', headTxt:'#38bdf8', botBg:'#0c1628', botTxt:'#94a3b8', botAct:'#38bdf8',
     drawBg:'#0c1628', modBg:'#0f1b30', inBg:'#09111f', inTxt:'#f1f5f9',
@@ -452,7 +453,7 @@ const TH_PRESETS = {
   },
   gold: {
     ...DEF_TH, mode:'dark', accent:'#f59e0b', primBtn:'#d97706', primTxt:'#ffffff',
-    pageBg:'#12100d', cardBg:'#1c1914', cardHeadBg:'#26211a', cardBdr:'#423828',
+    pageBg:'#12100d', cardBg:'#1c1914', cardHeadBg:'#26211a', cardHeadTxt:'#fbbf24', cardBdr:'#423828',
     txtCol:'#fef3c7', mutCol:'#b8a990', btnBg:'#26211a', btnTxt:'#fef3c7', btnBdr:'#544632',
     headBg:'#171410', headTxt:'#fbbf24', botBg:'#171410', botTxt:'#b8a990', botAct:'#fbbf24',
     drawBg:'#171410', modBg:'#1c1914', inBg:'#12100d', inTxt:'#fffbeb',
@@ -462,12 +463,33 @@ const TH_PRESETS = {
   },
   slate: {
     ...DEF_TH, mode:'light', accent:'#0f766e', primBtn:'#0d9488', primTxt:'#ffffff',
-    pageBg:'#f1f5f9', cardBg:'#ffffff', cardHeadBg:'#f8fafc', cardBdr:'#cbd5e1',
+    pageBg:'#f1f5f9', cardBg:'#ffffff', cardHeadBg:'#f8fafc', cardHeadTxt:'#0f766e', cardBdr:'#cbd5e1',
     txtCol:'#0f172a', mutCol:'#64748b', btnBg:'#ffffff', btnTxt:'#0f172a', btnBdr:'#cbd5e1',
     headBg:'#ffffff', headTxt:'#0f766e', botBg:'#ffffff', botTxt:'#64748b', botAct:'#0f766e',
     drawBg:'#ffffff', modBg:'#ffffff', inBg:'#ffffff', inTxt:'#0f172a',
     tickBg:'#134e4a', tickTxt:'#f0fdfa', chBg:'#ffffff', chTxt:'#0f172a', chGrid:'#f1f5f9'
   }
+};
+
+const normHex = (v, fb) => {
+  if (typeof v !== 'string') return fb;
+  const s = v.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) return ('#' + s[1]+s[1]+s[2]+s[2]+s[3]+s[3]).toLowerCase();
+  return fb;
+};
+
+const safeTh = raw => {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const out = { ...DEF_TH };
+  for (const k of Object.keys(DEF_TH)) {
+    if (r[k] === undefined || r[k] === null || r[k] === '') continue;
+    if (typeof DEF_TH[k] === 'string' && DEF_TH[k].startsWith('#')) out[k] = normHex(r[k], DEF_TH[k]);
+    else if (typeof DEF_TH[k] === 'number') out[k] = Number.isFinite(+r[k]) ? +r[k] : DEF_TH[k];
+    else if (typeof DEF_TH[k] === 'boolean') out[k] = !!r[k];
+    else out[k] = String(r[k]);
+  }
+  return out;
 };
 
 const DEF_USER_HIDE = {
@@ -508,7 +530,7 @@ let st = (() => {
     return {
       ...JSON.parse(JSON.stringify(DEF)), ...p,
       admin: { ...DEF.admin, ...(p.admin||{}) },
-      theme: { ...DEF_TH, ...(p.theme||{}) },
+      theme: safeTh(p.theme),
       userHide: { ...DEF_USER_HIDE, ...(p.userHide||{}) },
       appCfg: { ...DEF.appCfg, ...(p.appCfg||{}) },
       vol: { ...DEF.vol, ...(p.vol||{}) },
@@ -519,7 +541,7 @@ let st = (() => {
       sigNotifs: Array.isArray(p.sigNotifs) ? p.sigNotifs : [],
       readNewsIds: Array.isArray(p.readNewsIds) ? p.readNewsIds : [],
       scanReports: Array.isArray(p.scanReports) ? p.scanReports : [],
-      zoneWatches: Array.isArray(p.zoneWatches) ? p.zoneWatches : [],
+      zoneWatches: Array.isArray(p.zoneWatches) ? p.zoneWatches.filter(w => w && w.v === 2) : [],
       auditPos: p.auditPos || DEF.auditPos,
       notifPos: p.notifPos || DEF.notifPos
     };
@@ -565,7 +587,7 @@ let btcDomPct = null, mtfCache = {}, btcGuardCache = { tm: 0, data: null }, last
 let cCh, cSr, vSr, vMSr, vTSr, maSrs=[], stUp, stDn, sarSr, bUp, bMid, bDn;
 let pLines=[], tPrims=[], tool='cursor', pt1=null, sigTxt='', alertKey='', capVal=7;
 let prevTheme=null, prevPatch=null, prevMin=false, savedOpen=false;
-let aTab='live', audQuery='', audStFilter='ALL', audBtList=null, audBtKey='', audBtLoading=false, sTab='gen', newsImpFlt='ALL', newsCatFlt='ALL';
+let aTab='live', audQuery='', audStFilter='ALL', audBtList=null, audBtKey='', audBtLoading=false, sTab='gen', desSubTab='presets', newsImpFlt='ALL', newsCatFlt='ALL';
 let scanRepMode='scan', scanRepSel=0, scanRepFilt='ALL', scanRepQ='';
 let livePriceSnap = {}, pumpCool = {}, lastSnapAt = 0, btcDomDir = 'FLAT', btcDomDelta = 0, prevBtcDomVal = null;
 let liqEvents = {}, liqWs = null;
@@ -669,7 +691,7 @@ function applyAppCfg() {
 }
 
 function applyVisualAndPatches() {
-  const th = { ...DEF_TH, ...(prevTheme || st.theme || {}) };
+  const th = safeTh(prevTheme || st.theme);
   let el = document.getElementById('ge-th-style');
   if(!el){ el=document.createElement('style'); el.id='ge-th-style'; document.head.appendChild(el); }
   const dk = th.mode === 'dark';
@@ -694,12 +716,15 @@ function applyVisualAndPatches() {
     }
     html,body,.btn,.card,input,select,textarea{font-family:${th.fontFam}!important;}
     body,.btn,.card{font-size:${th.fontSz}px!important;}
+    .card{border-width:${th.bdrW}px!important;${th.cardShd?'box-shadow:0 4px 14px rgba(0,0,0,.06);':'box-shadow:none!important;'}}
+    .card-head{color:${th.cardHeadTxt}!important;}
     .ticker-bar{display:${th.tickShow?'block':'none'}!important;background:${th.tickBg}!important;color:${th.tickTxt}!important;}
     .topbar{background:${th.headBg}!important;color:${th.headTxt}!important;}
     .topbar #topName{color:${th.headTxt}!important;}
     .bottom-nav{background:${th.botBg}!important;}
     .nav-btn{color:${th.botTxt}!important;} .nav-btn.active{color:${th.botAct}!important;}
     #candlesBox{height:${th.chH}px!important;}
+    ${th.customCss||''}
     ${patchCss}`;
   if(cCh) cCh.applyOptions({layout:{background:{type:'solid',color:th.chBg},textColor:th.chTxt},grid:{vertLines:{color:th.chGrid},horzLines:{color:th.chGrid}}});
   if(cSr) cSr.applyOptions({upColor:th.upCol,downColor:th.dnCol,wickUpColor:th.upCol,wickDownColor:th.dnCol});
@@ -715,10 +740,10 @@ function syncPrevBar() {
   bar.classList.toggle('on', active);
   if(!active) return;
   bar.innerHTML = prevMin ? '<span onclick="prevMin=false;syncPrevBar();" style="cursor:pointer;">👁️ ⤢</span>'
-    : '<span>👁️ Preview</span><button class="btn primary sm" onclick="saveActivePreview()">💾 Save</button><button class="btn danger sm" onclick="cancelActivePreview()">↩️ Cancel</button><button class="btn sm" onclick="prevMin=true;syncPrevBar();">➖</button>';
+    : '<span>👁️ Design Preview</span><button class="btn primary sm" onclick="saveActivePreview()">💾 Save</button><button class="btn danger sm" onclick="cancelActivePreview()">↩️ Cancel</button><button class="btn sm" onclick="prevMin=true;syncPrevBar();">➖</button>';
 }
 window.saveActivePreview = () => {
-  if(prevTheme){ st.theme = {...prevTheme}; prevTheme = null; }
+  if(prevTheme){ st.theme = safeTh(prevTheme); prevTheme = null; }
   if(prevPatch){ if(prevPatch.js){try{new Function(prevPatch.js)();}catch(e){return toast('JS Error: '+e.message);}} st.patchList.push({id:Date.now(),label:prevPatch.lbl||'Link Update',css:prevPatch.css||'',js:prevPatch.js||''}); prevPatch=null; }
   save(); applyVisualAndPatches();
   if(document.getElementById('featModal').classList.contains('open') && document.getElementById('fTit').textContent.includes('Secret')) openFeat('secret');
@@ -726,6 +751,7 @@ window.saveActivePreview = () => {
 };
 window.cancelActivePreview = () => {
   const hadJs = !!(prevPatch && prevPatch.jsRan); prevTheme = null; prevPatch = null; applyVisualAndPatches();
+  if(document.getElementById('featModal').classList.contains('open') && sTab==='des') openFeat('settings');
   if(hadJs) location.reload(); else toast('↩️ Cancel!');
 };
 function handleSecretUrl(rawUrl) {
@@ -752,7 +778,7 @@ document.getElementById('zipBtn').onclick = async () => {
   const hd = ['<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><meta name="theme-color" content="#15803d"/><link rel="manifest" href="./manifest.json"/><link rel="icon" type="image/png" href="./icon-192.png"/><link rel="apple-touch-icon" href="./icon-192.png"/><title>Mahi Mastani Trading Signal</title><script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5/dist/lightweight-charts.standalone.production.js"><'+'/script>',document.getElementById('ge-style').outerHTML,'</head>'].join('\n');
   const html = ['<!DOCTYPE html><html lang="en">',hd,'<body>',__CLEAN_ROOT__,'<div class="ptr-pill" id="ptrPill">Pull to Refresh...</div><div class="prev-bar" id="prevBar"></div><div class="toast" id="toast"></div>',document.getElementById('ge-script').outerHTML,'</body></html>'].join('\n');
   const man = {name:'Mahi Mastani Trading Signal',short_name:'MahiMastani',start_url:'./index.html',scope:'./',display:'standalone',background_color:'#fff',theme_color:'#15803d',icons:[{src:'./icon-192.png',sizes:'192x192',type:'image/png'},{src:'./icon-512.png',sizes:'512x512',type:'image/png'}]};
-  const sw = "self.addEventListener('install',e=>{e.waitUntil(caches.open('mm-v19').then(c=>c.add('./')).catch(()=>{}));self.skipWaiting()});self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./')))});";
+  const sw = "self.addEventListener('install',e=>{e.waitUntil(caches.open('mm-v20').then(c=>c.add('./')).catch(()=>{}));self.skipWaiting()});self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./')))});";
   const [i1,i5]=await Promise.all([mkIcon(192),mkIcon(512)]);
   const z=new JSZip(); z.file('index.html',html); z.file('manifest.json',JSON.stringify(man,null,2)); z.file('sw.js',sw); z.file('icon-192.png',i1); z.file('icon-512.png',i5);
   const a=document.createElement('a'); a.href=URL.createObjectURL(await z.generateAsync({type:'blob'})); a.download='mahi-mastani-final.zip'; a.click(); toast('ZIP downloaded!');
@@ -813,9 +839,105 @@ window.openFeat = async (f, extra) => {
   t.textContent = 'Loading...'; b.innerHTML = 'Feature load ho raha hai...';
 };
 
+function renderDesignStudioHtml() {
+  const th = safeTh(prevTheme || st.theme);
+  const colInp = (k, lbl) => `<div class="field"><label>${lbl}</label><div style="display:flex;gap:4px;align-items:center;"><input type="color" value="${th[k]}" oninput="window._setTh('${k}',this.value)"/><input type="text" value="${th[k]}" style="font-size:10.5px;padding:4px 6px;" onchange="if(/^#[0-9a-fA-F]{6}$/.test(this.value.trim()))window._setTh('${k}',this.value.trim());"/></div></div>`;
+  const subTabs = `<div style="display:flex;gap:4px;flex-wrap:wrap;background:var(--soft);padding:5px;border-radius:8px;border:1px solid var(--bdr);">
+    ${[['presets','🎭 Presets'],['colors','🎨 Colors'],['layout','📐 Layout & Fonts'],['chart','🕯️ Chart & CSS']].map(([k,l])=>`<button class="btn sm ${desSubTab===k?'active':''}" onclick="desSubTab='${k}';openFeat('settings');">${l}</button>`).join('')}
+  </div>`;
+
+  let inner = '';
+  if (desSubTab === 'presets') {
+    inner = `
+      <div class="f-grid">
+        <div class="field"><label>Base Mode (Light / Dark)</label><select onchange="window._dModeChg(this.value)"><option value="light" ${th.mode==='light'?'selected':''}>☀️ Light Mode</option><option value="dark" ${th.mode==='dark'?'selected':''}>🌙 Dark Mode</option></select></div>
+        <div class="field"><label>Main Accent Color</label><div style="display:flex;gap:4px;align-items:center;"><input type="color" value="${th.accent}" oninput="window._setTh('accent',this.value)"/><input type="text" value="${th.accent}" style="font-size:10.5px;padding:4px 6px;" onchange="if(/^#[0-9a-fA-F]{6}$/.test(this.value.trim()))window._setTh('accent',this.value.trim());"/></div></div>
+      </div>
+      <div style="font-size:11px;font-weight:800;color:var(--g1);">Ready-Made Themes (Tap to Live Preview):</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px;">
+        <button class="btn" onclick="window._apPre('green')">🌿 Classic Green</button>
+        <button class="btn" onclick="window._apPre('dark')">🌙 Dark Emerald</button>
+        <button class="btn" onclick="window._apPre('blue')">🌌 Midnight Blue</button>
+        <button class="btn" onclick="window._apPre('gold')">👑 Royal Gold</button>
+        <button class="btn" onclick="window._apPre('slate')">🧊 Clean Slate</button>
+      </div>`;
+  } else if (desSubTab === 'colors') {
+    inner = `
+      <div style="font-size:10.5px;color:var(--mut);">Kisi bhi color par tap karen — app <b>foran live</b> badal jayegi, phir Save dabayein:</div>
+      <div class="f-grid">
+        ${colInp('pageBg','Page Background')} ${colInp('headBg','Topbar BG')} ${colInp('headTxt','Topbar Text')}
+        ${colInp('botBg','Bottom Nav BG')} ${colInp('botTxt','Bottom Text')} ${colInp('botAct','Bottom Active')}
+      </div>
+      <div class="f-grid">
+        ${colInp('tickBg','Ticker BG')} ${colInp('tickTxt','Ticker Text')}
+        ${colInp('cardBg','Card BG')} ${colInp('cardHeadBg','Card Head BG')} ${colInp('cardHeadTxt','Card Head Text')} ${colInp('cardBdr','Card Border')}
+      </div>
+      <div class="f-grid">
+        ${colInp('txtCol','Main Text')} ${colInp('mutCol','Muted Text')}
+        ${colInp('primBtn','Primary Btn BG')} ${colInp('primTxt','Primary Btn Text')}
+        ${colInp('btnBg','Normal Btn BG')} ${colInp('btnTxt','Normal Btn Text')} ${colInp('btnBdr','Normal Btn Border')}
+      </div>
+      <div class="f-grid">
+        ${colInp('drawBg','Drawer BG')} ${colInp('modBg','Modal BG')} ${colInp('inBg','Input BG')} ${colInp('inTxt','Input Text')}
+        ${colInp('longBg','LONG Badge BG')} ${colInp('longTxt','LONG Badge Text')} ${colInp('shortBg','SHORT Badge BG')} ${colInp('shortTxt','SHORT Badge Text')}
+      </div>`;
+  } else if (desSubTab === 'layout') {
+    inner = `<div class="f-grid">
+      <div class="field"><label>Font Family</label><select onchange="window._setTh('fontFam',this.value)"><option value="system-ui,-apple-system,sans-serif" ${th.fontFam.includes('system')?'selected':''}>Modern Sans</option><option value="Georgia,serif" ${th.fontFam.includes('Georgia')?'selected':''}>Classic Serif</option><option value="'Courier New',monospace" ${th.fontFam.includes('Courier')?'selected':''}>Mono Pro</option></select></div>
+      <div class="field"><label>Font Size</label><select onchange="window._setTh('fontSz',+this.value)"><option value="11" ${th.fontSz==11?'selected':''}>11px (Small)</option><option value="12" ${th.fontSz==12?'selected':''}>12px (Medium)</option><option value="13" ${th.fontSz==13?'selected':''}>13px (Clean)</option><option value="14" ${th.fontSz==14?'selected':''}>14px (Large)</option></select></div>
+      <div class="field"><label>Card Roundness</label><select onchange="window._setTh('rad',+this.value)"><option value="4" ${th.rad==4?'selected':''}>Sharp (4px)</option><option value="10" ${th.rad==10?'selected':''}>Normal (10px)</option><option value="16" ${th.rad==16?'selected':''}>Smooth (16px)</option><option value="22" ${th.rad==22?'selected':''}>Rounded (22px)</option></select></div>
+      <div class="field"><label>Button Roundness</label><select onchange="window._setTh('btnRad',+this.value)"><option value="4" ${th.btnRad==4?'selected':''}>Box (4px)</option><option value="8" ${th.btnRad==8?'selected':''}>Normal (8px)</option><option value="18" ${th.btnRad==18?'selected':''}>Pill (18px)</option></select></div>
+      <div class="field"><label>Border Width</label><select onchange="window._setTh('bdrW',+this.value)"><option value="1" ${th.bdrW==1?'selected':''}>Thin (1px)</option><option value="1.5" ${th.bdrW==1.5?'selected':''}>Normal (1.5px)</option><option value="2" ${th.bdrW==2?'selected':''}>Bold (2px)</option></select></div>
+      <div class="field"><label>Chart Height</label><select onchange="window._setTh('chH',+this.value)"><option value="260" ${th.chH==260?'selected':''}>Small (260px)</option><option value="380" ${th.chH==380?'selected':''}>Medium (380px)</option><option value="480" ${th.chH==480?'selected':''}>Tall (480px)</option></select></div>
+      <div class="field"><label>Show News Ticker</label><input type="checkbox" style="width:auto;" ${th.tickShow?'checked':''} onchange="window._setTh('tickShow',this.checked)"/></div>
+      <div class="field"><label>Card Shadow</label><input type="checkbox" style="width:auto;" ${th.cardShd?'checked':''} onchange="window._setTh('cardShd',this.checked)"/></div>
+    </div>`;
+  } else {
+    inner = `<div class="f-grid">
+      ${colInp('chBg','Chart BG')} ${colInp('chTxt','Chart Text')} ${colInp('chGrid','Chart Grid')}
+      ${colInp('upCol','Up Candle')} ${colInp('dnCol','Down Candle')}
+    </div>
+    <div class="field"><label>Custom CSS (Apni Marzi ki Mazeed Design Tweaks):</label>
+      <textarea rows="4" placeholder="e.g. .btn{letter-spacing:0.3px;} .card-head{font-size:13px!important;}" onchange="window._setTh('customCss',this.value)">${esc(th.customCss||'')}</textarea>
+    </div>`;
+  }
+
+  return `${subTabs}${inner}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--bdr);">
+      <button class="btn primary" onclick="window._sd()">💾 Save Design</button>
+      <button class="btn" onclick="cancelActivePreview()">↩️ Undo Preview</button>
+      <button class="btn danger" onclick="st.theme={...DEF_TH};prevTheme=null;save();applyVisualAndPatches();openFeat('settings');toast('🔄 Default Design Restored!');">🔄 Reset Default</button>
+    </div>`;
+}
+
+window._setTh = (k, v) => {
+  prevTheme = { ...safeTh(prevTheme || st.theme), [k]: v };
+  applyVisualAndPatches();
+};
+window._dModeChg = md => {
+  const base = md === 'dark' ? TH_PRESETS.dark : TH_PRESETS.green;
+  prevTheme = { ...base };
+  applyVisualAndPatches();
+  openFeat('settings');
+};
+window._apPre = k => {
+  prevTheme = { ...TH_PRESETS[k] };
+  applyVisualAndPatches();
+  openFeat('settings');
+  toast('🎨 Theme Live Preview ON — Save dabayein!');
+};
+window._sd = () => {
+  st.theme = safeTh(prevTheme || st.theme);
+  prevTheme = null;
+  save();
+  applyVisualAndPatches();
+  if (st.chartMode === 'tv' && typeof renderTvMain === 'function') renderTvMain();
+  toast('💾 100% Design Permanently Saved!');
+};
+
 window._featReg.settings = (t, b) => {
   t.textContent = '⚙️ Overall App Settings & 100% Design';
-  const th = { ...DEF_TH, ...(prevTheme || st.theme || {}) }, cfg = st.appCfg || DEF.appCfg;
+  const cfg = st.appCfg || DEF.appCfg;
   const tabsH = `<div class="tabs">${[['gen','⚙️ General'],['des','🎨 100% Design'],['role','👮 Admin/User'],['alr','🔔 Alerts'],['ind','📈 Chart'],['sec','🔒 Security'],['bak','💾 Backup']].map(([k,l])=>`<button class="tab-btn ${sTab===k?'active':''}" onclick="sTab='${k}';openFeat('settings');">${l}</button>`).join('')}</div>`;
   let bodyH = '';
   if (sTab==='gen') {
@@ -833,93 +955,7 @@ window._featReg.settings = (t, b) => {
       <div class="field"><label>Alerts Float (Home)</label><input type="checkbox" id="os_nf" style="width:auto;" ${cfg.showNotifBtn!==false?'checked':''}/></div>
     </div><button class="btn primary" onclick="st.mkt=os_mk.value;st.tf=os_tf.value;st.appCfg={...st.appCfg,paperUsd:+os_usd.value||100,riskPct:+os_rsk.value||1,paperPaused:os_pp.checked,newsScanInt:os_ns.value,sigScanInt:os_ss.value,tickSpeed:+os_ts.value,showAudit:os_au.checked,showNotifBtn:os_nf.checked};save();applyAppCfg();if(typeof setChMode==='function')setChMode(os_ch.value);if(typeof loadChart==='function')loadChart();toast('✅ Settings Saved!');">💾 Save General</button>`;
   } else if (sTab==='des') {
-    const rf = () => ({
-      mode:dMode.value, accent:dAcc.value, primBtn:dPBtn.value, primTxt:dPTxt.value,
-      pageBg:dPgBg.value, cardBg:dCBg.value, cardHeadBg:dCHBg.value, cardBdr:dCBdr.value,
-      txtCol:dTxt.value, mutCol:dMut.value, btnBg:dBBg2.value, btnTxt:dBTxt.value, btnBdr:dBBdr.value,
-      headBg:dHBg.value, headTxt:dHTxt.value, botBg:dBBg.value, botTxt:dBotT.value, botAct:dBotA.value,
-      drawBg:dDrBg.value, modBg:dMdBg.value, inBg:dInBg.value, inTxt:dInTxt.value,
-      tickShow:dTShow.checked, tickBg:dTBg.value, tickTxt:dTTxt.value,
-      longBg:dLBg.value, longTxt:dLTxt.value, shortBg:dSBg.value, shortTxt:dSTxt.value,
-      chBg:dChBg.value, chTxt:dChTxt.value, chGrid:dChGr.value, upCol:dUp.value, dnCol:dDn.value,
-      chH:+dChH.value, fontSz:+dFnt.value, rad:+dRad.value, btnRad:+dBRad.value, fontFam:dFam.value
-    });
-    window._dModeChg = md => {
-      const p = md === 'dark' ? TH_PRESETS.dark : TH_PRESETS.green;
-      dPgBg.value=p.pageBg; dCBg.value=p.cardBg; dCHBg.value=p.cardHeadBg; dCBdr.value=p.cardBdr;
-      dTxt.value=p.txtCol; dMut.value=p.mutCol; dBBg2.value=p.btnBg; dBTxt.value=p.btnTxt; dBBdr.value=p.btnBdr;
-      dHBg.value=p.headBg; dHTxt.value=p.headTxt; dBBg.value=p.botBg; dBotT.value=p.botTxt; dBotA.value=p.botAct;
-      dDrBg.value=p.drawBg; dMdBg.value=p.modBg; dInBg.value=p.inBg; dInTxt.value=p.inTxt;
-      dLBg.value=p.longBg; dLTxt.value=p.longTxt; dSBg.value=p.shortBg; dSTxt.value=p.shortTxt;
-      dChBg.value=p.chBg; dChTxt.value=p.chTxt; dChGr.value=p.chGrid;
-      prevTheme = rf(); applyVisualAndPatches();
-    };
-    window._pd = () => { prevTheme=rf(); applyVisualAndPatches(); toast('👁️ Live Preview ON'); };
-    window._sd = () => { st.theme=rf(); prevTheme=null; save(); applyVisualAndPatches(); toast('💾 100% Design Saved!'); };
-    window._apPre = k => { prevTheme={...TH_PRESETS[k]}; applyVisualAndPatches(); openFeat('settings'); toast('🎨 Preset Preview Applied!'); };
-    bodyH = `
-      <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
-        <b>Presets:</b>
-        <button class="btn sm" onclick="window._apPre('green')">🌿 Classic Green</button>
-        <button class="btn sm" onclick="window._apPre('dark')">🌙 Dark Emerald</button>
-        <button class="btn sm" onclick="window._apPre('blue')">🌌 Midnight Blue</button>
-        <button class="btn sm" onclick="window._apPre('gold')">👑 Royal Gold</button>
-        <button class="btn sm" onclick="window._apPre('slate')">🧊 Clean Slate</button>
-      </div>
-      <div style="max-height:270px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;">
-        <div class="f-grid">
-          <div class="field"><label>Base Mode</label><select id="dMode" onchange="window._dModeChg(this.value)"><option value="light" ${th.mode==='light'?'selected':''}>Light</option><option value="dark" ${th.mode==='dark'?'selected':''}>Dark</option></select></div>
-          <div class="field"><label>Font Family</label><select id="dFam"><option value="system-ui,-apple-system,sans-serif" ${th.fontFam.includes('system')?'selected':''}>Modern Sans</option><option value="Georgia,serif" ${th.fontFam.includes('Georgia')?'selected':''}>Classic Serif</option><option value="'Courier New',monospace" ${th.fontFam.includes('Courier')?'selected':''}>Mono Pro</option></select></div>
-          <div class="field"><label>Font Size</label><select id="dFnt"><option value="11" ${th.fontSz==11?'selected':''}>11px (Small)</option><option value="12" ${th.fontSz==12?'selected':''}>12px (Medium)</option><option value="13" ${th.fontSz==13?'selected':''}>13px (Clean)</option><option value="14" ${th.fontSz==14?'selected':''}>14px (Large)</option></select></div>
-          <div class="field"><label>Card Roundness</label><select id="dRad"><option value="4" ${th.rad==4?'selected':''}>Sharp (4px)</option><option value="10" ${th.rad==10?'selected':''}>Normal (10px)</option><option value="16" ${th.rad==16?'selected':''}>Smooth (16px)</option></select></div>
-          <div class="field"><label>Button Roundness</label><select id="dBRad"><option value="4" ${th.btnRad==4?'selected':''}>Box (4px)</option><option value="8" ${th.btnRad==8?'selected':''}>Normal (8px)</option><option value="18" ${th.btnRad==18?'selected':''}>Pill (18px)</option></select></div>
-          <div class="field"><label>Chart Height</label><select id="dChH"><option value="260" ${th.chH==260?'selected':''}>Small (260)</option><option value="380" ${th.chH==380?'selected':''}>Medium (380)</option><option value="480" ${th.chH==480?'selected':''}>Tall (480)</option></select></div>
-        </div>
-        <div class="f-grid">
-          <div class="field"><label>Main Accent</label><input type="color" id="dAcc" value="${th.accent}"/></div>
-          <div class="field"><label>Primary Btn BG</label><input type="color" id="dPBtn" value="${th.primBtn}"/></div>
-          <div class="field"><label>Primary Btn Text</label><input type="color" id="dPTxt" value="${th.primTxt}"/></div>
-          <div class="field"><label>Normal Btn BG</label><input type="color" id="dBBg2" value="${th.btnBg}"/></div>
-          <div class="field"><label>Normal Btn Text</label><input type="color" id="dBTxt" value="${th.btnTxt}"/></div>
-          <div class="field"><label>Normal Btn Border</label><input type="color" id="dBBdr" value="${th.btnBdr}"/></div>
-        </div>
-        <div class="f-grid">
-          <div class="field"><label>Page Background</label><input type="color" id="dPgBg" value="${th.pageBg}"/></div>
-          <div class="field"><label>Card Background</label><input type="color" id="dCBg" value="${th.cardBg}"/></div>
-          <div class="field"><label>Card Header BG</label><input type="color" id="dCHBg" value="${th.cardHeadBg}"/></div>
-          <div class="field"><label>Card Border</label><input type="color" id="dCBdr" value="${th.cardBdr}"/></div>
-          <div class="field"><label>Main Text Color</label><input type="color" id="dTxt" value="${th.txtCol}"/></div>
-          <div class="field"><label>Muted Text Color</label><input type="color" id="dMut" value="${th.mutCol}"/></div>
-        </div>
-        <div class="f-grid">
-          <div class="field"><label>Topbar BG</label><input type="color" id="dHBg" value="${th.headBg}"/></div>
-          <div class="field"><label>Topbar Text</label><input type="color" id="dHTxt" value="${th.headTxt}"/></div>
-          <div class="field"><label>Bottom Nav BG</label><input type="color" id="dBBg" value="${th.botBg}"/></div>
-          <div class="field"><label>Bottom Text</label><input type="color" id="dBotT" value="${th.botTxt}"/></div>
-          <div class="field"><label>Bottom Active</label><input type="color" id="dBotA" value="${th.botAct}"/></div>
-          <div class="field"><label>Drawer BG</label><input type="color" id="dDrBg" value="${th.drawBg}"/></div>
-          <div class="field"><label>Modal BG</label><input type="color" id="dMdBg" value="${th.modBg}"/></div>
-          <div class="field"><label>Input BG</label><input type="color" id="dInBg" value="${th.inBg}"/></div>
-          <div class="field"><label>Input Text</label><input type="color" id="dInTxt" value="${th.inTxt}"/></div>
-        </div>
-        <div class="f-grid">
-          <div class="field"><label>Show Ticker</label><input type="checkbox" id="dTShow" style="width:auto;" ${th.tickShow?'checked':''}/></div>
-          <div class="field"><label>Ticker BG</label><input type="color" id="dTBg" value="${th.tickBg}"/></div>
-          <div class="field"><label>Ticker Text</label><input type="color" id="dTTxt" value="${th.tickTxt}"/></div>
-          <div class="field"><label>LONG Badge BG</label><input type="color" id="dLBg" value="${th.longBg}"/></div>
-          <div class="field"><label>LONG Badge Text</label><input type="color" id="dLTxt" value="${th.longTxt}"/></div>
-          <div class="field"><label>SHORT Badge BG</label><input type="color" id="dSBg" value="${th.shortBg}"/></div>
-          <div class="field"><label>SHORT Badge Text</label><input type="color" id="dSTxt" value="${th.shortTxt}"/></div>
-        </div>
-        <div class="f-grid">
-          <div class="field"><label>Chart BG</label><input type="color" id="dChBg" value="${th.chBg}"/></div>
-          <div class="field"><label>Chart Text</label><input type="color" id="dChTxt" value="${th.chTxt}"/></div>
-          <div class="field"><label>Chart Grid</label><input type="color" id="dChGr" value="${th.chGrid}"/></div>
-          <div class="field"><label>Up Candle</label><input type="color" id="dUp" value="${th.upCol}"/></div>
-          <div class="field"><label>Down Candle</label><input type="color" id="dDn" value="${th.dnCol}"/></div>
-        </div>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn" onclick="window._pd()">👁️ Preview</button><button class="btn primary" onclick="window._sd()">💾 Save</button><button class="btn danger" onclick="st.theme={...DEF_TH};prevTheme=null;save();applyVisualAndPatches();openFeat('settings');">🔄 Reset Default</button></div>`;
+    bodyH = renderDesignStudioHtml();
   } else if (sTab==='role') {
     const hm = st.userHide || DEF_USER_HIDE;
     const feats = [
@@ -991,7 +1027,6 @@ window._featReg.privacy = (t, b) => {
   </div><div style="background:var(--soft);padding:8px;border-radius:8px;">Admin ID: ${esc(st.admin.email)}</div><button class="btn danger" onclick="if(confirm('Clear all?')){localStorage.removeItem(KEY);location.reload();}">Clear All Data</button>`;
 };
 <!-- === PART 2 END (PASTE PART 3 DIRECTLY BELOW THIS LINE) === -->
-  
   <!-- === PART 3 START (MARKET, CHAT, NEWS, WHALES, SMART MONEY & ALPHA) === -->
 let mRec=null, rChks=[], rSec=0, rInt=null;
 function renChat(){
@@ -1945,10 +1980,10 @@ window._featReg.notifs = (t, b) => {
         <button class="btn danger sm" onclick="st.sigNotifs=[];save();updateNotifBadge();window._renNf();">🗑️ Clear</button>
       </div>
     </div>` + (list.map((n,i)=>{
-      const bCls = n.isZone ? 'b-long' : (n.isPump ? 'b-pump' : (n.dir==='LONG' ? 'b-long' : 'b-short'));
-      const bTxt = n.isZone ? '🎯 ZONE TOUCH' : (n.isPump ? (n.dir==='PUMP' ? `🚀 PUMP ${n.chgPct>=0?'+':''}${(+n.chgPct||0).toFixed(2)}%` : `📉 DUMP ${(+n.chgPct||0).toFixed(2)}%`) : n.dir);
+      const bCls = n.isZone ? (n.pbBias==='BEAR'?'b-short':'b-long') : (n.isPump ? 'b-pump' : (n.dir==='LONG' ? 'b-long' : 'b-short'));
+      const bTxt = n.isZone ? (n.pbBias==='BEAR'?'🔴 BEAR ZONE TOUCH':'🟢 BULL ZONE TOUCH') : (n.isPump ? (n.dir==='PUMP' ? `🚀 PUMP ${n.chgPct>=0?'+':''}${(+n.chgPct||0).toFixed(2)}%` : `📉 DUMP ${(+n.chgPct||0).toFixed(2)}%`) : n.dir);
       const detTxt = n.isZone ? `Live: $${n.entry} • TP1: ${n.tp1} • TP2: ${n.tp2} • Inval: ${n.sl}` : (n.isPump ? `Live Price: $${n.entry}` : `Entry: ${n.entry} • TP1: ${n.tp1} • TP2: ${n.tp2} • SL: ${n.sl}`);
-      return `<div onclick="st.sigNotifs[${i}].read=true;save();updateNotifBadge();openCoin('${n.sym}','${n.mkt}');" style="cursor:pointer;border:1.5px solid ${n.read?'var(--bdr)':(n.isZone?'var(--g2)':n.isPump?'#f59e0b':'var(--g2)')};background:${n.read?'var(--bg)':(n.isPump?'var(--wbg)':'var(--soft)')};opacity:${n.read?'.72':'1'};border-radius:9px;padding:8px;font-size:11px;">
+      return `<div onclick="st.sigNotifs[${i}].read=true;save();updateNotifBadge();openCoin('${n.sym}','${n.mkt}');" style="cursor:pointer;border:1.5px solid ${n.read?'var(--bdr)':(n.isZone?(n.pbBias==='BEAR'?'var(--red)':'var(--g2)'):n.isPump?'#f59e0b':'var(--g2)')};background:${n.read?'var(--bg)':(n.isPump?'var(--wbg)':'var(--soft)')};opacity:${n.read?'.72':'1'};border-radius:9px;padding:8px;font-size:11px;">
         <div style="display:flex;justify-content:space-between;font-weight:800;">
           <span>${n.read?'':'🟢 '} ${n.sym} (${n.mkt} ${n.tf}) <span class="badge ${bCls}">${bTxt}</span></span>
           <span>${pkt(n.tm)}</span>
@@ -1961,7 +1996,7 @@ window._featReg.notifs = (t, b) => {
   window._renNf = renNf; renNf();
 };
 <!-- === PART 5 END (PASTE PART 6 DIRECTLY BELOW THIS LINE) === -->
-  <!-- === PART 6 START (SIGNAL ENGINE, DIRECTION LOCK, LOCATION, 1.5x RR, GUARDS, SCANNER & BOOT) === -->
+  <!-- === PART 6 START (REAL S/R TP1/TP2, SINGLE LOCATION, DIRECTION LOCK, ZONE ALERT & BOOT) === -->
 const COIN_FULL_NAMES = {
   BTC:'BITCOIN', ETH:'ETHEREUM', SOL:'SOLANA', BNB:'BINANCE COIN', XRP:'RIPPLE',
   ADA:'CARDANO', DOGE:'DOGECOIN', AVAX:'AVALANCHE', LINK:'CHAINLINK', DOT:'POLKADOT',
@@ -1971,6 +2006,7 @@ const COIN_FULL_NAMES = {
 
 let vwapCache = {}, lastMtfSigSig = '';
 if (!Array.isArray(st.zoneWatches)) st.zoneWatches = [];
+st.zoneWatches = st.zoneWatches.filter(w => w && w.v === 2);
 
 function vwapSpanLabel(tf) {
   const m = {
@@ -2033,21 +2069,31 @@ function formatVwapLine(curP, f, tf, vwapCur, mv) {
   return [tag('15m (12H)', v15), tag('1h (24H)', v1h), tag('4h (3D)', v4h), tag('1d (7D)', v1d)].join(' &nbsp;|&nbsp; ');
 }
 
+function clearZoneWatch(sym, mkt) {
+  if (!Array.isArray(st.zoneWatches)) return;
+  const before = st.zoneWatches.length;
+  st.zoneWatches = st.zoneWatches.filter(w => !(w.sym === sym && w.mkt === mkt));
+  if (st.zoneWatches.length !== before) save();
+}
+
 function upsertZoneWatch(res) {
-  if (!res || res.isStable || res.noPlan || res.spotBearBlock || !res.pbLow || !res.pbHigh) return;
+  if (!res || res.isStable || res.noPlan || res.spotBearBlock || !res.pbLow || !res.pbHigh) {
+    if (res && res.sym) clearZoneWatch(res.sym, res.mkt);
+    return;
+  }
   const now = Date.now(), valInfo = planValidityInfo(res.tf);
-  st.zoneWatches = (st.zoneWatches || []).filter(w => w.expiresAt > now);
+  st.zoneWatches = (st.zoneWatches || []).filter(w => w && w.v === 2 && w.expiresAt > now);
   const idx = st.zoneWatches.findIndex(w => w.sym === res.sym && w.mkt === res.mkt);
   if (idx >= 0 && st.zoneWatches[idx].muted) return;
   const inval = res.pbBias === 'BEAR' ? res.invalShort : res.invalLong;
   const item = {
-    sym: res.sym, mkt: res.mkt, tf: res.tf, pbLow: res.pbLow, pbHigh: res.pbHigh,
+    v: 2, sym: res.sym, mkt: res.mkt, tf: res.tf, pbLow: res.pbLow, pbHigh: res.pbHigh,
     pbBias: res.pbBias, inval, tp1: res.zoneTp1, tp2: res.zoneTp2,
     expiresAt: now + valInfo.ms, triggered: idx >= 0 ? st.zoneWatches[idx].triggered : false, muted: false
   };
   if (idx >= 0) {
     const old = st.zoneWatches[idx];
-    if (Math.abs(old.pbLow - item.pbLow) / Math.max(1e-12, item.pbLow) > 0.008) item.triggered = false;
+    if (old.pbBias !== item.pbBias || Math.abs(old.pbLow - item.pbLow) / Math.max(1e-12, item.pbLow) > 0.008) item.triggered = false;
     st.zoneWatches[idx] = item;
   } else {
     st.zoneWatches.unshift(item);
@@ -2072,30 +2118,33 @@ function checkZoneTouch(sym, mkt, price) {
   const now = Date.now();
   let changed = false;
   for (const w of st.zoneWatches) {
-    if (w.sym !== sym || w.mkt !== mkt || w.muted || w.triggered || w.expiresAt < now) continue;
+    if (!w || w.v !== 2 || w.sym !== sym || w.mkt !== mkt || w.muted || w.triggered || w.expiresAt < now) continue;
     const hitInval = w.pbBias === 'BEAR' ? (price > w.inval) : (price < w.inval);
     if (hitInval) { w.expiresAt = 0; changed = true; continue; }
     if (price >= w.pbLow && price <= w.pbHigh) {
       w.triggered = true; changed = true;
       const pf = pfFor(price), pFmt = price.toFixed(pf.precision);
-      const actMsg = w.pbBias === 'BEAR' ? 'Bearish rejection / engulfing ka intezar karen!' : 'Bullish engulfing / bounce ka intezar karen!';
-      toast(`🎯 ZONE TOUCH: ${w.sym} (${w.mkt} ${w.tf}) zone par aa gaya hai! ${actMsg}`, 5000);
+      const isBear = w.pbBias === 'BEAR';
+      const dirTag = isBear ? '🔴 BEAR ZONE TOUCH' : '🟢 BULL ZONE TOUCH';
+      const actMsg = isBear ? 'Bearish rejection / candle close neeche ka intezar karen!' : 'Bullish engulfing / bounce ka intezar karen!';
+      toast(`${dirTag}: ${w.sym} (${w.mkt} ${w.tf}) zone par aa gaya hai! ${actMsg}`, 5000);
       st.sigNotifs.unshift({
-        id: now + Math.random(), sym: w.sym, mkt: w.mkt, tf: w.tf, dir: 'ZONE TOUCH',
+        id: now + Math.random(), sym: w.sym, mkt: w.mkt, tf: w.tf,
+        dir: isBear ? 'BEAR ZONE' : 'BULL ZONE', pbBias: w.pbBias,
         isZone: true, entry: pFmt, tp1: w.tp1, tp2: w.tp2, sl: w.inval,
-        why: `${w.sym} Pullback Zone ($${w.pbLow} - $${w.pbHigh}) par aa gaya hai — ${actMsg}`,
+        why: `${w.sym} ${isBear?'Bearish':'Bullish'} Pullback Zone ($${w.pbLow} - $${w.pbHigh}) par aa gaya hai — ${actMsg}`,
         tm: now, read: false
       });
       st.sigNotifs = st.sigNotifs.slice(0, 80);
       updateNotifBadge();
       if (st.appCfg?.soundAlert) playBeep();
       if (st.notif && 'Notification' in window && Notification.permission === 'granted') {
-        new Notification(`🎯 Zone Touch: ${w.sym} (${w.tf})`, { body: `Price $${pFmt} zone mein aa gaya hai! ${actMsg}` });
+        new Notification(`${dirTag}: ${w.sym} (${w.tf})`, { body: `Price $${pFmt} zone mein aa gaya hai! ${actMsg}` });
       }
     }
   }
   if (changed) {
-    st.zoneWatches = st.zoneWatches.filter(w => w.expiresAt > now);
+    st.zoneWatches = st.zoneWatches.filter(w => w && w.v === 2 && w.expiresAt > now);
     save();
   }
 }
@@ -2286,6 +2335,88 @@ async function fetchBtcGuard() {
   } catch { return null; }
 }
 
+// === REAL STRUCTURE TARGETS FINDER (TP1 = Qareebi S/R / Swing, TP2 = Agli S/R / Major Swing) ===
+function findStructureTargets(bArr, curP, biasShort, atr) {
+  const end = bArr.length - 1;
+  const minGap = curP * 0.0015;
+  const clusterLevels = (arr, asc) => {
+    const sorted = [...arr].sort((a, b) => asc ? a - b : b - a);
+    const out = [];
+    for (const v of sorted) {
+      if (!out.length || Math.abs(v - out[out.length - 1]) / out[out.length - 1] >= 0.0035) out.push(v);
+    }
+    return out;
+  };
+
+  if (!biasShort) {
+    const rawH = [];
+    for (let k = 3; k <= end - 4; k++) {
+      const h = bArr[k].high;
+      if (h > curP + minGap && h >= bArr[k-1].high && h >= bArr[k-2].high && h >= bArr[k-3].high && h >= bArr[k+1].high && h >= bArr[k+2].high && h >= bArr[k+3].high) {
+        rawH.push(h);
+      }
+    }
+    for (const win of [20, 60, 180, 500]) {
+      const sl = bArr.slice(Math.max(0, end - win), end);
+      if (sl.length) {
+        const mx = Math.max(...sl.map(x => x.high));
+        if (mx > curP + minGap) rawH.push(mx);
+      }
+    }
+    const levels = clusterLevels(rawH, true);
+    if (levels.length >= 2) {
+      const tp1 = levels[0];
+      const tp2 = levels.find(x => x >= tp1 * 1.006) || levels[1];
+      return { tp1, tp2, src: 'Swing Resistance' };
+    }
+    if (levels.length === 1) {
+      const tp1 = levels[0];
+      const tp2 = tp1 + Math.max(atr * 2.5, (tp1 - curP) * 0.9);
+      return { tp1, tp2, src: 'Swing High + Ext' };
+    }
+    const sl60 = bArr.slice(Math.max(0, end - 60), end);
+    const rng = sl60.length ? (Math.max(...sl60.map(x=>x.high)) - Math.min(...sl60.map(x=>x.low))) : atr * 6;
+    return {
+      tp1: curP + Math.max(atr * 2.5, rng * 0.618),
+      tp2: curP + Math.max(atr * 4.5, rng * 1.0),
+      src: 'Measured Breakout'
+    };
+  } else {
+    const rawL = [];
+    for (let k = 3; k <= end - 4; k++) {
+      const lo = bArr[k].low;
+      if (lo < curP - minGap && lo <= bArr[k-1].low && lo <= bArr[k-2].low && lo <= bArr[k-3].low && lo <= bArr[k+1].low && lo <= bArr[k+2].low && lo <= bArr[k+3].low) {
+        rawL.push(lo);
+      }
+    }
+    for (const win of [20, 60, 180, 500]) {
+      const sl = bArr.slice(Math.max(0, end - win), end);
+      if (sl.length) {
+        const mn = Math.min(...sl.map(x => x.low));
+        if (mn < curP - minGap) rawL.push(mn);
+      }
+    }
+    const levels = clusterLevels(rawL, false);
+    if (levels.length >= 2) {
+      const tp1 = levels[0];
+      const tp2 = levels.find(x => x <= tp1 * 0.994) || levels[1];
+      return { tp1, tp2, src: 'Swing Support' };
+    }
+    if (levels.length === 1) {
+      const tp1 = levels[0];
+      const tp2 = Math.max(tp1 * 0.4, tp1 - Math.max(atr * 2.5, (curP - tp1) * 0.9));
+      return { tp1, tp2, src: 'Swing Low + Ext' };
+    }
+    const sl60 = bArr.slice(Math.max(0, end - 60), end);
+    const rng = sl60.length ? (Math.max(...sl60.map(x=>x.high)) - Math.min(...sl60.map(x=>x.low))) : atr * 6;
+    return {
+      tp1: Math.max(curP * 0.4, curP - Math.max(atr * 2.5, rng * 0.618)),
+      tp2: Math.max(curP * 0.25, curP - Math.max(atr * 4.5, rng * 1.0)),
+      src: 'Measured Breakdown'
+    };
+  }
+}
+
 function renderProGuardsHtml(sym, dir, tfTrend, rsiVal, lockedDir, mtf, btc) {
   const pill = tr => tr==='BULLISH' ? '<b style="color:var(--g2);">🟢 BULLISH</b>' : tr==='BEARISH' ? '<b style="color:var(--red);">🔴 BEARISH</b>' : '<b style="color:var(--warn);">🟡 MIXED</b>';
   const rOb = rsiVal >= 68, rOs = rsiVal <= 32;
@@ -2472,7 +2603,6 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
   let bp = 0, sp = 0;
   const bullUr = [], bearUr = [], warnUr = [];
 
-  // 1. Traps (+1.5)
   if (bearTrap) {
     if (lockedDir === 'BEAR') warnUr.push('⚠️ Counter-Trend Warning: Neeche Bear Trap dekha gaya hai, lekin MTF trend BEARISH hai is liye Bullish plan band hai.');
     else { bp += 1.5; bullUr.push(`${tf} mein neeche jhoota breakout (Bear Trap) hua aur bare buyers kharidari kar rahe hain.`); }
@@ -2482,53 +2612,50 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
     else { sp += 1.5; bearUr.push(`${tf} mein upar jhoota breakout (Bull Trap) hua aur bare sellers bech rahe hain.`); }
   }
 
-  // 2. EMA Ribbon (+2.0)
   if (ribbonBull) { bp += 2.0; bullUr.push(`${tf} ki teeno EMA (21, 50, 200) mukammal tezi ke rujhan mein hain.`); }
   else if (ribbonBear) { sp += 2.0; bearUr.push(`${tf} ki teeno EMA (21, 50, 200) mukammal mandi ke rujhan mein hain.`); }
 
-  // 3. Location Score (RULE 2: ONLY ON TREND SIDE, NEVER BOTH SIDES; RESISTANCE IN BULL = ONLY WARNING)
+  // === RULE 2 & FIX #3: MUTUALLY EXCLUSIVE SINGLE LOCATION LINE (ONLY TREND SIDE, NEVER BOTH!) ===
   const distBullZone = curP <= bullPbHigh ? 0 : (curP - bullPbHigh) / Math.max(1e-12, curP);
   const distBearZone = curP >= bearPbLow ? 0 : (bearPbLow - curP) / Math.max(1e-12, curP);
-  const distSup = (curP - swL) / Math.max(1e-12, curP);
-  const distRes = (swH - curP) / Math.max(1e-12, curP);
-  const bullNearZone = distBullZone <= 0.008 || distSup <= 0.01;
-  const bearNearZone = distBearZone <= 0.008 || distRes <= 0.01;
+  const distSup = Math.max(0, (curP - swL) / Math.max(1e-12, curP));
+  const distRes = Math.max(0, (swH - curP) / Math.max(1e-12, curP));
+  const atSupport = distSup <= 0.012;
+  const atResistance = distRes <= 0.012;
 
   if (trendSide === 'BULL') {
-    if (bullNearZone) {
+    if (atResistance) {
+      warnUr.push(`⚠️ Location risky hai: price resistance ($${f(swH)}) ke bilkul qareeb hai — yahan buy chase na karen, pullback ka intezar karen.`);
+    } else if (atSupport || distBullZone <= 0.008) {
       bp += 1.5;
-      bullUr.push(`Location achi hai: price Bullish Pullback Zone / support ke bilkul qareeb hai (+1.5).`);
+      bullUr.push(`Location achi hai: price Bullish Pullback Zone / support ($${f(swL)}) ke qareeb hai (+1.5).`);
     } else if (distBullZone <= 0.018) {
       bp += 0.75;
       bullUr.push(`Price Bullish Pullback Zone ke qareeb (${(distBullZone*100).toFixed(1)}% upar) maujood hai (+0.75).`);
     }
-    if (bearNearZone) {
-      warnUr.push(`⚠️ Location risky hai: price resistance ($${f(swH)}) ke bilkul qareeb hai — yahan buy chase na karen, pullback ka intezar karen.`);
-    }
   } else if (trendSide === 'BEAR') {
-    if (bearNearZone) {
+    if (atSupport) {
+      warnUr.push(`⚠️ Location risky hai: price support ($${f(swL)}) ke bilkul qareeb hai — yahan short chase na karen, pullback ka intezar karen.`);
+    } else if (atResistance || distBearZone <= 0.008) {
       sp += 1.5;
-      bearUr.push(`Location achi hai: price Bearish Pullback Zone / resistance ke bilkul qareeb hai (+1.5).`);
+      bearUr.push(`Location achi hai: price Bearish Pullback Zone / resistance ($${f(swH)}) ke qareeb hai (+1.5).`);
     } else if (distBearZone <= 0.018) {
       sp += 0.75;
       bearUr.push(`Price Bearish Pullback Zone ke qareeb (${(distBearZone*100).toFixed(1)}% neeche) maujood hai (+0.75).`);
     }
-    if (bullNearZone) {
-      warnUr.push(`⚠️ Location risky hai: price support ($${f(swL)}) ke bilkul qareeb hai — yahan short chase na karen, pullback ka intezar karen.`);
-    }
   } else {
-    if (bullNearZone && !bearNearZone) {
+    if (atSupport && atResistance) {
+      warnUr.push(`⚠️ Location risky hai: price support aur resistance ke darmiyan tight range mein hai.`);
+    } else if (atSupport) {
       bp += 1.0;
-      bullUr.push(`Price support / Bullish zone ke qareeb hai (+1.0).`);
-    } else if (bearNearZone && !bullNearZone) {
+      bullUr.push(`Price support ($${f(swL)}) ke qareeb hai (+1.0).`);
+    } else if (atResistance) {
       sp += 1.0;
-      bearUr.push(`Price resistance / Bearish zone ke qareeb hai (+1.0).`);
-    } else if (bullNearZone && bearNearZone) {
-      warnUr.push(`⚠️ Location risky hai: price support aur resistance dono ke qareeb tight range mein hai.`);
+      bearUr.push(`Price resistance ($${f(swH)}) ke qareeb hai (+1.0).`);
     }
   }
 
-  // 4. VWAP Alignment & Penalty (RULE 3: -0.5 INSTEAD OF -1.5)
+  // VWAP Alignment & Penalty (-0.5)
   if (vwapDist >= 6.0) {
     bp -= 0.5;
     warnUr.push(`Price ${vwLbl} ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar hai — VWAP se door hone par wapsi ka risk rehta hai (-0.5 score).`);
@@ -2545,29 +2672,28 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
     bearUr.push(`Price ${vwLbl} ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche dabao mein hai.`);
   }
 
-  // 5. Volume (+0.75) & Candle (+0.75)
+  // Volume (+0.75) & Candle (+0.75)
   if (l.volume >= avgVol*1.25 && tBuyPct>=53) { bp+=0.75; bullUr.push(`${tf} mein average se 25%+ zyada buyer volume (${tBuyPct.toFixed(0)}%) hai.`); }
   else if (l.volume >= avgVol*1.25 && tBuyPct<=47) { sp+=0.75; bearUr.push(`${tf} mein average se 25%+ zyada seller volume (${(100-tBuyPct).toFixed(0)}%) hai.`); }
   if (bullCandle) { bp+=0.75; bullUr.push(`${tf} mein mazboot bullish candle close hui hai.`); }
   if (bearCandle) { sp+=0.75; bearUr.push(`${tf} mein mazboot bearish candle close hui hai.`); }
 
-  // 6. RSI (Strictly matched to Bull/Bear arrays so LONG never shows "farokht")
-  if (rV>=45 && rV<=66 && (ribbonBull || trendSide==='BULL' || bullNearZone)) {
+  // RSI
+  if (rV>=45 && rV<=66 && (ribbonBull || trendSide==='BULL' || (!atResistance && atSupport))) {
     bp+=1.0; bullUr.push(`RSI (${tf}: ${rV.toFixed(1)}) pullback kharidari ke behtareen zone mein hai.`);
-  } else if (rV>=34 && rV<=55 && (ribbonBear || trendSide==='BEAR' || bearNearZone)) {
+  } else if (rV>=34 && rV<=55 && (ribbonBear || trendSide==='BEAR' || (!atSupport && atResistance))) {
     sp+=1.0; bearUr.push(`RSI (${tf}: ${rV.toFixed(1)}) farokht ke behtareen zone mein hai.`);
   }
   if (rV>=68) warnUr.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai overbought hai — breakout chase mana hai, sirf Pullback Zone bounce ka intezar karen.`);
   else if (rV<=32) warnUr.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai oversold hai — breakdown chase mana hai, sirf Pullback Zone rejection ka intezar karen.`);
 
-  // 7. MACD Momentum (+1.0)
+  // MACD Momentum (+1.0)
   if (mV>sV && hV>hP) { bp+=1.0; bullUr.push(`${tf} mein MACD upar ki taraf tezi se phail raha hai.`); }
   else if (mV<sV && hV<hP) { sp+=1.0; bearUr.push(`${tf} mein MACD neeche ki taraf kamzori dikha raha hai.`); }
 
   // === STEP 3: EVALUATE SIGNAL RESPECTING DIRECTION LOCK ===
   let dir = 'WAIT', overext = null, liqBlock = null, stopKey = 'SCORE', stopReason = '';
   const canLong = lockedDir !== 'BEAR';
-  const canShort = lockedDir !== 'BULL' && mkt !== 'SPOT';
   const wantLong = bp >= 4.5 && bp > sp + 1.2;
   const wantShort = sp >= 4.5 && sp > bp + 1.2;
 
@@ -2635,75 +2761,67 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
     warnUr.unshift('Short Liquidation Cascade (Squeeze) chal raha hai aur price tezi se barh raha hai — RSI overbought hone ke bawajood SHORT hargiz na len.');
   }
 
-  // === STEP 4: PLAN BIAS LOCKED TO TREND (NEVER FLIPPED BY LOCATION) ===
+  // === STEP 4: PLAN BIAS LOCKED TO TREND ===
   let spotBearBlock = false;
   let biasShort = false;
-  if (lockedDir === 'BULL') {
-    biasShort = false;
-  } else if (lockedDir === 'BEAR') {
-    if (mkt === 'PERP') biasShort = true;
-    else { biasShort = false; spotBearBlock = true; }
-  } else if (dir === 'SHORT') {
-    biasShort = true;
-  } else if (dir === 'LONG') {
-    biasShort = false;
-  } else if (mkt === 'PERP' && trendSide === 'BEAR') {
-    biasShort = true;
-  } else {
-    biasShort = false;
-  }
+  if (lockedDir === 'BULL') biasShort = false;
+  else if (lockedDir === 'BEAR') { if (mkt === 'PERP') biasShort = true; else { biasShort = false; spotBearBlock = true; } }
+  else if (dir === 'SHORT') biasShort = true;
+  else if (dir === 'LONG') biasShort = false;
+  else if (mkt === 'PERP' && trendSide === 'BEAR') biasShort = true;
 
   const pbLow = biasShort ? bearPbLow : bullPbLow;
   const pbHigh = biasShort ? bearPbHigh : bullPbHigh;
   const confirmLong = Math.max(l.high + atr * 0.15, curP * 1.004);
   const confirmShort = Math.min(l.low - atr * 0.15, curP * 0.996);
 
-  // === STEP 5: STRICT 1.5x TP1 vs INVALIDATION R:R RULE ===
+  // === STEP 5: REAL STRUCTURE TP1 & TP2 (UNIFIED SINGLE NUMBER IN BANNER & REASON) ===
+  const stTgt = findStructureTargets(bArr, curP, biasShort, atr);
+  const realTp1 = stTgt.tp1, realTp2 = stTgt.tp2, tpSrc = stTgt.src;
+
   const zoneEn = biasShort ? pbLow : pbHigh;
   const zoneInval = biasShort ? bearInval : bullInval;
   const invalDistZone = Math.max(1e-12, Math.abs(zoneEn - zoneInval));
   const invalDistCur = Math.max(1e-12, Math.abs(curP - zoneInval));
-  const zoneRisk = Math.max(atr * 1.0, invalDistZone);
-  const zoneTp1 = biasShort ? zoneEn - zoneRisk * 1.5 : zoneEn + zoneRisk * 1.5;
-  const zoneTp2 = biasShort ? zoneEn - zoneRisk * 2.5 : zoneEn + zoneRisk * 2.5;
+  const curTp1Dist = Math.max(0, biasShort ? (curP - realTp1) : (realTp1 - curP));
+  const curTp2Dist = Math.max(0, biasShort ? (curP - realTp2) : (realTp2 - curP));
+  const zoneTp1Dist = Math.max(0, biasShort ? (zoneEn - realTp1) : (realTp1 - zoneEn));
 
   const en = dir==='LONG' ? curP - atr*0.2 : (dir==='SHORT' ? curP + atr*0.2 : curP);
   const sl = dir==='SHORT' ? Math.max(bearInval, en + atr*1.4) : Math.min(bullInval, en - atr*1.4);
-  const risk = Math.max(atr*1.2, Math.abs(en - sl));
-  const tp1 = dir==='SHORT' ? en - risk * 1.5 : en + risk * 1.5;
-  const tp2 = dir==='SHORT' ? en - risk * 2.5 : en + risk * 2.5;
+  const actSlDist = Math.max(1e-12, Math.abs(en - sl));
+  const actTp1Dist = Math.max(0, dir==='SHORT' ? (en - realTp1) : (realTp1 - en));
 
-  const curZTp1Dist = biasShort ? (curP - zoneTp1) : (zoneTp1 - curP);
-  const roomToStruct = biasShort
-    ? (curP > swL ? curP - swL : Infinity)
-    : (swH > curP ? swH - curP : Infinity);
-  const activeTp1Ok = dir === 'WAIT' || ((biasShort ? (curP - tp1) : (tp1 - curP)) >= Math.abs(curP - sl) * 1.49 && roomToStruct >= Math.abs(curP - sl) * 1.49);
-  const zoneTp1Ok = (Math.abs(zoneTp1 - zoneEn) >= invalDistZone * 1.49) && (curZTp1Dist >= invalDistCur * 1.49) && (roomToStruct >= invalDistCur * 1.49);
+  const invalPct = (invalDistCur / Math.max(1e-12, curP)) * 100;
+  const tp1Pct = (curTp1Dist / Math.max(1e-12, curP)) * 100;
+  const tp2Pct = (curTp2Dist / Math.max(1e-12, curP)) * 100;
+  const rrRatio = curTp1Dist / invalDistCur;
+
+  const zoneTp1Ok = (zoneTp1Dist >= invalDistZone * 1.49) && (curTp1Dist >= invalDistCur * 1.49);
+  const activeTp1Ok = dir === 'WAIT' || (actTp1Dist >= actSlDist * 1.49 && curTp1Dist >= Math.abs(curP - sl) * 1.49);
 
   let noPlan = false;
+  const srWord = biasShort ? 'support' : 'resistance';
   if (spotBearBlock) {
     dir = 'WAIT';
     noPlan = true;
     stopKey = 'MTF_LOCK';
     stopReason = 'MTF Bearish Lock (Spot mein Bullish plan band)';
     warnUr.unshift('🔒 MTF trend (15m, 1H, 4H) BEARISH hai aur Spot mein SHORT allowed nahi — counter-trend LONG plan band hai, sirf WAIT karen.');
-  } else if (!activeTp1Ok || !zoneTp1Ok) {
-    const invPct = (invalDistCur / Math.max(1e-12, curP)) * 100;
-    const tpPct = Math.max(0, (curZTp1Dist / Math.max(1e-12, curP)) * 100);
-    const roomPct = Number.isFinite(roomToStruct) ? (roomToStruct / Math.max(1e-12, curP)) * 100 : null;
+  } else if (!zoneTp1Ok || !activeTp1Ok) {
     dir = 'WAIT';
     noPlan = true;
     stopKey = 'RR';
-    stopReason = `TP1 (${tpPct.toFixed(2)}%) 1.5x Invalidation (${invPct.toFixed(2)}%) se kam hai — Sirf WAIT`;
-    warnUr.unshift(`⏳ Sirf WAIT: Invalidation ka fasla ${invPct.toFixed(2)}% hai to TP1 kam az kam ${(invPct*1.5).toFixed(2)}% (1.5x) door hona zaroori hai${roomPct!==null?` (abhi structure tak sirf ${roomPct.toFixed(2)}% jagah hai)`:''} — R:R poora na hone ki wajah se plan nahi dikhaya ja raha.`);
+    stopReason = `Qareebi ${srWord} TP1 ($${f(realTp1)} / ${tp1Pct.toFixed(2)}%) 1.5x Invalidation (${invalPct.toFixed(2)}%) se kam hai`;
+    warnUr.unshift(`⏳ Sirf WAIT: Invalidation ka fasla ${invalPct.toFixed(2)}% hai, is liye TP1 kam az kam ${(invalPct*1.5).toFixed(2)}% (1.5x) door hona zaroori hai — lekin qareebi ${srWord} (TP1: $${f(realTp1)}) sirf ${tp1Pct.toFixed(2)}% door hai, is liye plan nahi dikhaya ja raha.`);
   }
 
   if (dir !== 'WAIT') {
     stopKey = 'PASSED';
-    stopReason = `${dir} Signal Passed (Score ${Math.max(bp,sp).toFixed(2)}, ADX ${adx.toFixed(0)}, RSI ${rV.toFixed(1)}, 1.5R+)`;
+    stopReason = `${dir} Signal Passed (Score ${Math.max(bp,sp).toFixed(2)}, ${tpSrc} ${rrRatio.toFixed(2)}R)`;
   }
 
-  // === STEP 6: CLEAN DIRECTIONAL REASONS (RULE 5) ===
+  // === STEP 6: CLEAN DIRECTIONAL REASONS ===
   const planSide = dir === 'LONG' ? 'BULL' : (dir === 'SHORT' ? 'BEAR' : (biasShort ? 'BEAR' : 'BULL'));
   const sideUr = planSide === 'BEAR' ? bearUr : bullUr;
   let ur = [...warnUr, ...sideUr];
@@ -2711,14 +2829,13 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null, mtfArg=null) {
 
   return {
     sym, mkt, tf, dir, curP, vwap, vwapDist, rsiVal: rV, tfTrend, lockedDir, chg24, overext, liqBlock, liqStats: lq,
-    bp, sp, stopKey, stopReason, noPlan, spotBearBlock,
-    invalPct: (invalDistCur / Math.max(1e-12, curP)) * 100,
-    zoneTp1Pct: (curZTp1Dist / Math.max(1e-12, curP)) * 100,
+    bp, sp, stopKey, stopReason, noPlan, spotBearBlock, tpSrc,
+    invalPct, zoneTp1Pct: tp1Pct, zoneTp2Pct: tp2Pct, rrRatio,
     pbLow:+f(pbLow), pbHigh:+f(pbHigh), pbBias: biasShort?'BEAR':'BULL',
     invalLong:+f(bullInval), invalShort:+f(bearInval),
-    zoneTp1:+f(zoneTp1), zoneTp2:+f(zoneTp2),
+    zoneTp1:+f(realTp1), zoneTp2:+f(realTp2),
     confirmLong:+f(confirmLong), confirmShort:+f(confirmShort),
-    en:+f(en), tp1:+f(tp1), tp2:+f(tp2), sl:+f(sl), f, ur: ur.map(toWestDigits),
+    en:+f(en), tp1:+f(realTp1), tp2:+f(realTp2), sl:+f(sl), f, ur: ur.map(toWestDigits),
     adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT:l.time
   };
 }
@@ -2739,6 +2856,7 @@ window.copyOneSig = async function(txt) {
 
 function evalSig() {
   if (isStableCoin(st.sym)) {
+    clearZoneWatch(st.sym, st.mkt);
     document.getElementById('dualBadge').innerHTML = '<span class="badge b-caut">🚫 Stablecoin Blocked</span>';
     sigTxt = `${st.sym}: Stablecoin signals blocked.`;
     document.getElementById('sigBox').innerHTML = `<div class="pause-banner"><span>🚫 <b>${st.sym}</b> ek Stablecoin hai — Stablecoins par signals aur paper trades block hain.</span></div>`;
@@ -2746,9 +2864,12 @@ function evalSig() {
   }
   const cachedMtf = mtfCache[`${st.sym}_${st.mkt}`]?.data || null;
   const res = analyzeBarsSignal(bars, st.sym, st.mkt, st.tf, null, cachedMtf);
-  const { dir, curP, vwap, rsiVal, tfTrend, lockedDir, chg24, overext, liqBlock, liqStats, bp, sp, noPlan, spotBearBlock, invalPct, zoneTp1Pct, pbLow, pbHigh, pbBias, invalLong, invalShort, zoneTp1, zoneTp2, confirmLong, confirmShort, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT } = res;
+  const { dir, curP, vwap, rsiVal, tfTrend, lockedDir, chg24, overext, liqBlock, liqStats, bp, sp, noPlan, spotBearBlock, tpSrc, invalPct, zoneTp1Pct, zoneTp2Pct, rrRatio, pbLow, pbHigh, pbBias, invalLong, invalShort, zoneTp1, zoneTp2, confirmLong, confirmShort, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT } = res;
   if (pump) triggerPumpAlert(st.sym, st.mkt, st.tf, pump.type, pump.pct, pump.price, `${pump.dur} (${st.tf}) ${pump.volMult.toFixed(1)}x Vol`);
-  if (curP && dir === 'WAIT' && !noPlan && !spotBearBlock) { upsertZoneWatch(res); checkZoneTouch(st.sym, st.mkt, curP); }
+  if (curP) {
+    if (dir === 'WAIT' && !noPlan && !spotBearBlock) { upsertZoneWatch(res); checkZoneTouch(st.sym, st.mkt, curP); }
+    else clearZoneWatch(st.sym, st.mkt);
+  }
 
   const nw = checkNewsCaution(st.sym);
   const newsBadge = nw.warn ? `<span class="badge b-caut" title="${esc(nw.reasons.join(' | '))}">⚠️ News Caution</span>` : '';
@@ -2807,11 +2928,12 @@ function evalSig() {
         <span>⏳ <b>Sirf WAIT — Koi Plan Nahi Banaya Gaya:</b> ${esc(res.stopReason || '1.5x TP1 / Trend Lock shart poori nahi hui.')}</span>
       </div>`;
     } else {
+      const signTp = pbBias === 'BEAR' ? '-' : '+';
       levelsBox = `<div class="learn-box" style="padding:7px 9px;gap:0;">
         <div style="${lineSt}"><b>📍 ${pbBias==='BEAR'?'Bearish':'Bullish'} Pullback Zone (${st.tf} • ${pbWidthPct}%):</b> <b>$${f(pbLow)} - $${f(pbHigh)}</b></div>
         <div style="${lineSt}"><b>✅ Confirmation (${st.tf}):</b> ${confHtml}</div>
         <div style="${lineSt}"><b>❌ Invalidation (${st.tf}):</b> ${invalHtml}</div>
-        <div style="${lineSt}"><b>🎯 Zone Bounce Target (≥1.5x R:R):</b> <b style="color:var(--g2);">TP1: $${f(zoneTp1)} (+${(zoneTp1Pct||0).toFixed(2)}%)</b> &nbsp;|&nbsp; <b style="color:var(--g2);">TP2: $${f(zoneTp2)}</b></div>
+        <div style="${lineSt}"><b>🎯 ${esc(tpSrc||'Structure')} Target (${(rrRatio||0).toFixed(2)}R):</b> <b style="color:var(--g2);">TP1: $${f(zoneTp1)} (${signTp}${(zoneTp1Pct||0).toFixed(2)}%)</b> &nbsp;|&nbsp; <b style="color:var(--g2);">TP2: $${f(zoneTp2)} (${signTp}${(zoneTp2Pct||0).toFixed(2)}%)</b></div>
         <div style="${lineSt}"><b>📊 VWAP:</b> <span id="sigVwapRow">${formatVwapLine(curP, f, st.tf, vwap, cachedMv)}</span></div>
         <div style="padding-top:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;">
           <span>⏳ <b>Muddat:</b> Yeh plan aglay <b>${valInfo.lbl}</b> tak valid hai (ya zone touch par alert aayega).</span>
@@ -2823,7 +2945,7 @@ function evalSig() {
 
   sigTxt = (noPlan || spotBearBlock)
     ? toWestDigits(`MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nLive Price: ${livePFmt}\nSignal: WAIT (No Plan)\nReason (Roman Urdu):\n• ${ur.join('\n• ')}`)
-    : toWestDigits(`MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nLive Price: ${livePFmt}\nSignal: ${dir}\nPullback Zone (${st.tf}): $${f?f(pbLow):pbLow} - $${f?f(pbHigh):pbHigh}\nConfirmation (${st.tf}): ${confTxt}\nInvalidation: $${pbBias==='BEAR'?(f?f(invalShort):invalShort):(f?f(invalLong):invalLong)}\nZone Bounce Target: TP1 $${f?f(zoneTp1):zoneTp1} | TP2 $${f?f(zoneTp2):zoneTp2}\nEntry Target: $${f?f(en):en}\nTP1: $${f?f(tp1):tp1}\nTP2: $${f?f(tp2):tp2}\nSL: $${f?f(sl):sl}\nValidity: ${valInfo.lbl}${nw.warn?'\n⚠️ Caution: '+nw.reasons[0]:''}\nReason (Roman Urdu):\n• ${ur.join('\n• ')}`);
+    : toWestDigits(`MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nLive Price: ${livePFmt}\nSignal: ${dir}\nPullback Zone (${st.tf}): $${f?f(pbLow):pbLow} - $${f?f(pbHigh):pbHigh}\nConfirmation (${st.tf}): ${confTxt}\nInvalidation: $${pbBias==='BEAR'?(f?f(invalShort):invalShort):(f?f(invalLong):invalLong)}\nStructure Target (${tpSrc}): TP1 $${f?f(zoneTp1):zoneTp1} | TP2 $${f?f(zoneTp2):zoneTp2}\nEntry Target: $${f?f(en):en}\nTP1: $${f?f(tp1):tp1}\nTP2: $${f?f(tp2):tp2}\nSL: $${f?f(sl):sl}\nValidity: ${valInfo.lbl}${nw.warn?'\n⚠️ Caution: '+nw.reasons[0]:''}\nReason (Roman Urdu):\n• ${ur.join('\n• ')}`);
 
   const pauseNote = st.appCfg.paperPaused ? `<div class="pause-banner" style="margin-bottom:6px;"><span>⏸️ Paper Trading PAUSED hai (naye signals trade nahi kholenge)</span><button class="btn primary sm" onclick="window._togPaperPause()">▶️ Resume</button></div>` : '';
   const riskCalcHtml = dir === 'WAIT' ? '' : `<div class="learn-box">
@@ -2846,14 +2968,14 @@ function evalSig() {
         <div id="sigProGuards"></div>
         ${renderUrduBullets(ur)}
       </div>`
-    : `<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};">
+    : `<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--longBg)':'var(--shortBg)'};">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt} ${st.tf})</b> ${liveBadgeRight}</div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${lockBadge} ${pumpBadge} ${trapTag} ${newsBadge}</div>
         <div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${scoreHtml} • ${whaleHtml} • 🛡️ TP1 → Breakeven</div>
         ${liqBanner}${levelsBox}${newsBox}
         <div class="sig-grid">
           <div class="sig-cell"><span>ENTRY TARGET</span><b>${f(en)}</b></div>
-          <div class="sig-cell"><span>TP 1 (1.5R) / TP 2</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div>
+          <div class="sig-cell"><span>TP 1 / TP 2 (${esc(tpSrc||'S/R')})</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div>
           <div class="sig-cell"><span>STOP LOSS</span><b style="color:var(--red);">${f(sl)}</b></div>
         </div>
         <div id="sigProGuards"></div>
