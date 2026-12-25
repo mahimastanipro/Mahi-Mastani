@@ -88,11 +88,7 @@
     .b-long { background:var(--gbg); color:var(--g1); border:1px solid var(--g2); } .b-short { background:var(--rbg); color:var(--red); border:1px solid var(--red); }
     .b-caut { background:var(--wbg); color:var(--warn); border:1px solid #f59e0b; }
     .b-be { background:#e0f2fe; color:#0369a1; border:1px solid #38bdf8; }
-    .b-aplus { background:#fef9c3; color:#854d0e; border:1px solid #eab308; }
-    .b-pump { background:#fae8ff; color:#86198f; border:1px solid #d946ef; }
     .learn-box { background:var(--bg); border:1px solid var(--bdr); border-radius:8px; padding:7px 8px; margin-top:6px; font-size:11px; display:flex; flex-direction:column; gap:5px; }
-    .chk-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:4px; margin-top:2px; }
-    .chk-pill { background:var(--soft); border:1px solid var(--bdr); border-radius:5px; padding:3px 6px; font-size:10px; font-weight:700; }
     .pause-banner { background:var(--wbg); color:var(--warn); border:1.5px solid #f59e0b; border-radius:8px; padding:7px 9px; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
     .aud-bar { display:flex; gap:5px; flex-wrap:wrap; align-items:center; background:var(--soft); padding:7px; border-radius:8px; border:1px solid var(--bdr); }
     .sig-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); gap:6px; margin:6px 0; }
@@ -160,7 +156,7 @@
     <div class="d-sec">Trading &amp; Market</div>
     <button class="d-item" onclick="openFeat('audit')" style="background:var(--gbg);color:var(--g1);font-weight:800;">📊 Signal Audit &amp; Paper Trading</button>
     <button class="d-item" onclick="openFeat('notifs')">🔔 Signal Notifications (<span id="dNfCnt">0</span>)</button>
-    <button class="d-item" onclick="newsTab='all';openFeat('news')">📰 News &amp; Updates (Worldwide)</button>
+    <button class="d-item" onclick="openFeat('news')">📰 News &amp; Updates (Worldwide)</button>
     <button class="d-item" onclick="openFeat('whales')">🐋 Whales Activity (Overall + Search)</button>
     <button class="d-item" onclick="openFeat('smart')">💎 Smart Money (Binance Style)</button>
     <button class="d-item" onclick="openFeat('alpha')">⚡ Binance Alpha Coins</button>
@@ -197,7 +193,7 @@
     <button class="btn sm" onclick="goTab('chart')">📈 Chart</button>
   </header>
 
-  <div class="ticker-bar" onclick="newsTab='all';openFeat('news')">
+  <div class="ticker-bar" onclick="openFeat('news')">
     <div class="ticker-track" id="newsTicker">📡 Loading Worldwide Crypto News, Whales, Unlocks &amp; Burns (PKT)...</div>
   </div>
 
@@ -250,15 +246,7 @@
         <div class="card-body" style="display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;background:var(--soft);padding:5px 7px;border-radius:7px;border:1px solid var(--bdr);font-size:10.5px;">
             <span id="sigScanStatus" style="font-weight:700;color:var(--mut);">🤖 Auto-Scan: OFF (Manual)</span>
-            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-              <span>Mode:</span>
-              <select id="sigSensSel" style="width:auto;padding:2px 5px;font-size:10.5px;" onchange="st.appCfg.sigSens=this.value;save();if(bars.length)evalSig();renderSigList();">
-                <option value="strict">Strict (A+)</option>
-                <option value="balanced" selected>Balanced</option>
-                <option value="active">Active</option>
-              </select>
-              <span>Interval:</span><span id="sigAutoWrap"></span>
-            </div>
+            <div style="display:flex;align-items:center;gap:4px;"><span>Interval:</span><span id="sigAutoWrap"></span></div>
           </div>
           <input type="text" id="sigSearchInp" placeholder="Search coin in signals..." oninput="renderSigList()" />
           <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -277,7 +265,6 @@
               <option value="ALL">All Signals</option>
               <option value="LONG">🟢 Bullish / LONG</option>
               <option value="SHORT">🔴 Bearish / SHORT</option>
-              <option value="PUMP">🚀 Live Pump / Dump</option>
             </select>
           </div>
         </div>
@@ -399,19 +386,15 @@
 <script id="ge-script">
 const __CLEAN_ROOT__ = document.getElementById('ge-root').outerHTML;
 const TFS = ['1m','2m','3m','5m','15m','30m','1h','2h','4h','6h','12h','1d','3d','1w','1M','2M','3M'];
-const tfSecMap = {'1m':60,'2m':120,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'12h':43200,'1d':86400,'3d':259200,'1w':604800,'1M':2592000,'2M':5184000,'3M':7776000};
 const KEY = 'mahi_mastani_v8';
 const CACHE_K = 'mm_fast_cache_v1';
 const DEF_DP = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#15803d"/><text x="50" y="62" font-size="44" font-weight="bold" fill="#fff" text-anchor="middle">M</text></svg>');
 const DEF_TH = { mode:'light', accent:'#15803d', tickShow:true, tickBg:'#064e3b', tickTxt:'#ecfdf5', headBg:'#ffffff', botBg:'#ffffff', chH:380, fontSz:12, upCol:'#16a34a', dnCol:'#dc2626' };
 
-const STABLE_BASES = new Set(['USDC','FDUSD','TUSD','USDP','BUSD','DAI','USDE','USD1','USDS','PYUSD','SUSD','GUSD','LUSD','RLUSD','BFUSD','USDD','FRAX','EUR','EURI','AEUR','TRY','BRL','ARS','USDT']);
-const isStableCoin = sym => STABLE_BASES.has(String(sym || '').toUpperCase().replace(/USDT$/i, ''));
-
 const DEF = {
   admin: { email:'', pass:'', name:'Mahi Mastani', dp:DEF_DP, rem:true, loggedIn:false, secretPin:'7860' },
   theme: { ...DEF_TH },
-  appCfg: { showAudit:true, showNotifBtn:true, tickSpeed:35, autoMktMin:0, paperUsd:100, riskPct:1, paperPaused:false, soundAlert:true, newsAlert:true, newsScanInt:'5m', sigScanInt:'off', sigSens:'balanced', maxDailySl:2, maxOpenTrades:3 },
+  appCfg: { showAudit:true, showNotifBtn:true, tickSpeed:35, autoMktMin:0, paperUsd:100, riskPct:1, paperPaused:false, soundAlert:true, newsAlert:true, newsScanInt:'5m', sigScanInt:'off' },
   chartMode: 'tv',
   patchList: [], sigAudit: [], sigNotifs: [], readNewsIds: [],
   auditPos: { x: 260, y: 440 }, notifPos: { x: 260, y: 380 },
@@ -467,7 +450,6 @@ const save = () => {
 };
 const toast = (m,t=2600) => { const e=document.getElementById('toast'); e.textContent=m; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('show'),t); };
 const pkt = ms => new Intl.DateTimeFormat('en-PK',{timeZone:'Asia/Karachi',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(ms))+' PKT';
-const pktDay = ms => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi'}).format(new Date(ms));
 const opMod = id => document.getElementById(id).classList.add('open');
 const clMod = id => document.getElementById(id).classList.remove('open');
 const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;');
@@ -475,12 +457,12 @@ const fmtUsd = n => { const a=Math.abs(n); return (n<0?'-':'')+'$'+(a>=1e6?(a/1e
 
 let spPairs=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','SUIUSDT','PEPEUSDT'];
 let prPairs=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','SUIUSDT','1000PEPEUSDT'];
-let spT=[], prT=[], newsArr=[], bars=[], ws=null, whaleCache={}, flowCache={}, deepSigList=[], lastTopNewsUrl='';
-let btcDomPct = null, mtfCache = {}, btcGuardCache = { tm: 0, data: null }, lastSigScanAt = 0, prevTickMap = {};
+let spT=[], prT=[], newsArr=[], bars=[], ws=null, whaleCache={}, deepSigList=[], lastTopNewsUrl='';
+let btcDomPct = null, mtfCache = {}, btcGuardCache = { tm: 0, data: null }, lastSigScanAt = 0;
 let cCh, cSr, vSr, vMSr, vTSr, maSrs=[], stUp, stDn, sarSr, bUp, bMid, bDn;
 let pLines=[], tPrims=[], tool='cursor', pt1=null, sigTxt='', alertKey='', capVal=7;
 let prevTheme=null, prevPatch=null, prevMin=false, savedOpen=false;
-let aTab='live', audQuery='', audStFilter='ALL', audTagFilter='ALL', audBtAll=[], audBtList=[], audBtCleared=false, audBtLoading=false, sTab='gen', newsImpFlt='ALL', newsTab='all', newsZeroNoise=true;
+let aTab='live', audQuery='', audStFilter='ALL', audBtAll=[], audBtLoading=false, sTab='gen', newsImpFlt='ALL';
 
 const msMap = { off:0, continuous:20000, '1m':60000, '2m':120000, '3m':180000, '5m':300000, '15m':900000, '30m':1800000, '1h':3600000, '2h':7200000, '4h':14400000 };
 const scanOptsHtml = cur => [['off','Off'],['continuous','Continuous (20s)'],['1m','1 Min'],['2m','2 Min'],['3m','3 Min'],['5m','5 Min'],['15m','15 Min'],['30m','30 Min'],['1h','1 Hour'],['2h','2 Hours'],['4h','4 Hours']].map(([k,l])=>`<option value="${k}" ${cur===k?'selected':''}>${l}</option>`).join('');
@@ -574,8 +556,6 @@ function syncScanControls() {
   }
   const sel = document.getElementById('sigAutoSel');
   if (sel && sel.value !== intV) sel.value = intV;
-  const sSel = document.getElementById('sigSensSel');
-  if (sSel && sSel.value !== (st.appCfg.sigSens || 'balanced')) sSel.value = st.appCfg.sigSens || 'balanced';
   const pb = document.getElementById('paperPauseTopBtn');
   if (pb) {
     const p = !!st.appCfg.paperPaused;
@@ -596,7 +576,6 @@ window._togPaperPause = () => {
   st.appCfg.paperPaused = !st.appCfg.paperPaused;
   save(); syncScanControls();
   if (document.getElementById('audResultsBox')) renderAuditResults();
-  if (bars.length) evalSig();
   toast(st.appCfg.paperPaused ? '⏸️ Paper Trading PAUSED!' : '▶️ Paper Trading RESUMED!');
 };
 
@@ -685,7 +664,7 @@ document.getElementById('zipBtn').onclick = async () => {
   const hd = ['<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><meta name="theme-color" content="#15803d"/><link rel="manifest" href="./manifest.json"/><link rel="icon" type="image/png" href="./icon-192.png"/><link rel="apple-touch-icon" href="./icon-192.png"/><title>Mahi Mastani Trading Signal</title><script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5/dist/lightweight-charts.standalone.production.js"><'+'/script>',document.getElementById('ge-style').outerHTML,'</head>'].join('\n');
   const html = ['<!DOCTYPE html><html lang="en">',hd,'<body>',__CLEAN_ROOT__,'<div class="ptr-pill" id="ptrPill">Pull to Refresh...</div><div class="prev-bar" id="prevBar"></div><div class="toast" id="toast"></div>',document.getElementById('ge-script').outerHTML,'</body></html>'].join('\n');
   const man = {name:'Mahi Mastani Trading Signal',short_name:'MahiMastani',start_url:'./index.html',scope:'./',display:'standalone',background_color:'#fff',theme_color:'#15803d',icons:[{src:'./icon-192.png',sizes:'192x192',type:'image/png'},{src:'./icon-512.png',sizes:'512x512',type:'image/png'}]};
-  const sw = "self.addEventListener('install',e=>{e.waitUntil(caches.open('mm-v17').then(c=>c.add('./')).catch(()=>{}));self.skipWaiting()});self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./')))});";
+  const sw = "self.addEventListener('install',e=>{e.waitUntil(caches.open('mm-v16').then(c=>c.add('./')).catch(()=>{}));self.skipWaiting()});self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./')))});";
   const [i1,i5]=await Promise.all([mkIcon(192),mkIcon(512)]);
   const z=new JSZip(); z.file('index.html',html); z.file('manifest.json',JSON.stringify(man,null,2)); z.file('sw.js',sw); z.file('icon-192.png',i1); z.file('icon-512.png',i5);
   const a=document.createElement('a'); a.href=URL.createObjectURL(await z.generateAsync({type:'blob'})); a.download='mahi-mastani-final.zip'; a.click(); toast('ZIP downloaded!');
@@ -796,24 +775,6 @@ function paintMarketUI(cacheObj) {
   if (spT.length || prT.length) renderSigList();
 }
 
-function checkTickerPumpAlerts(list, mkt) {
-  let hit = 0;
-  for (const t of list.slice(0, 80)) {
-    if (isStableCoin(t.symbol)) continue;
-    const k = `${t.symbol}_${mkt}`, p = +t.lastPrice, qv = +t.quoteVolume, prev = prevTickMap[k];
-    if (prev && p > 0 && qv >= 3000000) {
-      const jump = ((p - prev.p) / prev.p) * 100;
-      if (Math.abs(jump) >= 1.8 && (Date.now() - (prev.alAt || 0)) > 600000) {
-        const isP = jump > 0, dir = isP ? 'LONG' : (mkt === 'SPOT' ? 'WAIT' : 'SHORT');
-        prev.alAt = Date.now(); hit++;
-        pushSignalNotif({ sym: t.symbol, mkt, tf: 'LIVE', dir, entry: p, tp1: isP ? p*1.02 : p*0.98, tp2: isP ? p*1.035 : p*0.965, sl: isP ? p*0.985 : p*1.015, why: `${isP ? '🚀 LIVE PUMP' : '📉 LIVE DUMP'} Detected (${jump>=0?'+':''}${jump.toFixed(2)}% sudden move)` });
-        if (hit === 1) toast(`${isP ? '🚀 LIVE PUMP' : '📉 LIVE DUMP'}: ${t.symbol} (${jump>=0?'+':''}${jump.toFixed(2)}%)!`, 3500);
-      }
-    }
-    prevTickMap[k] = { p, tm: Date.now(), alAt: prev?.alAt || 0 };
-  }
-}
-
 async function loadMkt(){
   try { const fc = JSON.parse(localStorage.getItem(CACHE_K)); if(fc) paintMarketUI(fc); } catch{}
   try{
@@ -821,7 +782,6 @@ async function loadMkt(){
     spT=rS.filter(x=>x.symbol.endsWith('USDT')).sort((a,b)=>+b.quoteVolume-+a.quoteVolume);
     prT=rP.filter(x=>x.symbol.endsWith('USDT')).sort((a,b)=>+b.quoteVolume-+a.quoteVolume);
     spPairs=spT.map(x=>x.symbol); if(prT.length) prPairs=prT.map(x=>x.symbol);
-    checkTickerPumpAlerts(spT, 'SPOT'); checkTickerPumpAlerts(prT, 'PERP');
     const minis=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT'];
     const minisHtml = (await Promise.all(minis.map(async sym=>{
       const t=spT.find(x=>x.symbol===sym)||{lastPrice:'--',priceChangePercent:0};
@@ -884,8 +844,1067 @@ window.setChMode = m => {
   document.getElementById('btnCusMode').classList.toggle('active', !isTv);
   if(isTv) renderTvMain(); else setTimeout(rsz, 50);
 };
-// === PART 1 END  ===
+// === PART 1 END (COPY PART 2 DIRECTLY BELOW THIS LINE) ===
 // === PART 2 START ===
+// MATH INDICATORS
+const sma=(d,p,k='close')=>{let o=[],s=0;for(let i=0;i<d.length;i++){s+=d[i][k];if(i>=p)s-=d[i-p][k];o.push(i>=p-1?{time:d[i].time,value:s/p}:{time:d[i].time});}return o;};
+const ema=(d,p,k='close')=>{if(d.length<p)return d.map(x=>({time:x.time}));let o=[],m=2/(p+1),s=0;for(let i=0;i<p-1;i++){s+=d[i][k];o.push({time:d[i].time});}s+=d[p-1][k];let pr=s/p;o.push({time:d[p-1].time,value:pr});for(let i=p;i<d.length;i++){pr=d[i][k]*m+pr*(1-m);o.push({time:d[i].time,value:pr});}return o;};
+function rsi(d,p){if(d.length<=p)return d.map(x=>({time:x.time}));let o=[],g=0,l=0;for(let i=0;i<p;i++)o.push({time:d[i].time});for(let i=1;i<=p;i++){const df=d[i].close-d[i-1].close;if(df>=0)g+=df;else l-=df;}let ag=g/p,al=l/p;o.push({time:d[p].time,value:al===0?100:100-100/(1+ag/al)});for(let i=p+1;i<d.length;i++){const df=d[i].close-d[i-1].close;ag=(ag*(p-1)+(df>0?df:0))/p;al=(al*(p-1)+(df<0?-df:0))/p;o.push({time:d[i].time,value:al===0?100:100-100/(1+ag/al)});}return o;}
+function macd(d,f,sl,sg){const eF=ema(d,f),eS=ema(d,sl),mL=[],mV=[];for(let i=0;i<d.length;i++){if(eF[i].value!==undefined&&eS[i].value!==undefined){const v=eF[i].value-eS[i].value;mL.push({time:d[i].time,value:v});mV.push({time:d[i].time,close:v});}else mL.push({time:d[i].time});}const mp=new Map(ema(mV,sg).filter(x=>x.value!==undefined).map(x=>[x.time,x.value]));const sL=[],h=[];for(let i=0;i<d.length;i++){const m=mL[i];if(m.value!==undefined&&mp.has(m.time)){const sv=mp.get(m.time),hv=m.value-sv;sL.push({time:m.time,value:sv});h.push({time:m.time,value:hv,color:hv>=0?'rgba(22,163,74,.75)':'rgba(220,38,38,.7)'});}else{sL.push({time:m.time});h.push({time:m.time});}}return{mL,sL,h};}
+function supertrend(d,p=10,m=3){const u=[],dn=[];if(d.length<p+2)return{u,dn,dir:1};const a=[];for(let i=0;i<d.length;i++){const tr=i===0?d[i].high-d[i].low:Math.max(d[i].high-d[i].low,Math.abs(d[i].high-d[i-1].close),Math.abs(d[i].low-d[i-1].close));a.push(i<p?tr:(a[i-1]*(p-1)+tr)/p);}let fu=0,fl=0,dir=1;for(let i=0;i<d.length;i++){if(i<p){u.push({time:d[i].time});dn.push({time:d[i].time});continue;}const md=(d[i].high+d[i].low)/2,bu=md+m*a[i],bl=md-m*a[i];fu=(bu<fu||d[i-1].close>fu)?bu:fu;fl=(bl>fl||d[i-1].close<fl)?bl:fl;if(dir===1&&d[i].close<fl)dir=-1;else if(dir===-1&&d[i].close>fu)dir=1;u.push(dir===1?{time:d[i].time,value:fl}:{time:d[i].time});dn.push(dir===-1?{time:d[i].time,value:fu}:{time:d[i].time});}return{u,dn,dir};}
+function psar(d,st=0.02,mx=0.2){const o=[];if(d.length<3)return o;let b=true,sr=d[0].low,ep=d[0].high,af=st;for(let i=0;i<d.length;i++){if(i<2){o.push({time:d[i].time});continue;}sr+=af*(ep-sr);if(b){if(d[i].low<sr){b=false;sr=ep;ep=d[i].low;af=st;}else if(d[i].high>ep){ep=d[i].high;af=Math.min(mx,af+st);}}else{if(d[i].high>sr){b=true;sr=ep;ep=d[i].high;af=st;}else if(d[i].low<ep){ep=d[i].low;af=Math.min(mx,af+st);}}o.push({time:d[i].time,value:sr});}return o;}
+function boll(d,p=20,k=2){const u=[],m=[],l=[];for(let i=0;i<d.length;i++){if(i<p-1){u.push({time:d[i].time});m.push({time:d[i].time});l.push({time:d[i].time});continue;}const sl=d.slice(i-p+1,i+1).map(x=>x.close),av=sl.reduce((a,b)=>a+b,0)/p,sd=Math.sqrt(sl.reduce((a,b)=>a+(b-av)**2,0)/p);m.push({time:d[i].time,value:av});u.push({time:d[i].time,value:av+k*sd});l.push({time:d[i].time,value:av-k*sd});}return{u,m,l};}
+function calcADX(d, p=14){const out=d.map(()=>0);if(d.length<p*2+2)return out;const tr=[],pdm=[],ndm=[];for(let i=0;i<d.length;i++){if(i===0){tr.push(0);pdm.push(0);ndm.push(0);continue;}const up=d[i].high-d[i-1].high,dn=d[i-1].low-d[i].low;tr.push(Math.max(d[i].high-d[i].low,Math.abs(d[i].high-d[i-1].close),Math.abs(d[i].low-d[i-1].close)));pdm.push(up>dn&&up>0?up:0);ndm.push(dn>up&&dn>0?dn:0);}let sTr=0,sP=0,sN=0;for(let i=1;i<=p;i++){sTr+=tr[i];sP+=pdm[i];sN+=ndm[i];}const dxA=[];for(let i=p;i<d.length;i++){if(i>p){sTr=sTr-(sTr/p)+tr[i];sP=sP-(sP/p)+pdm[i];sN=sN-(sN/p)+ndm[i];}const pi=sTr>0?(sP/sTr)*100:0,ni=sTr>0?(sN/sTr)*100:0;dxA.push({i,dx:(pi+ni)>0?(Math.abs(pi-ni)/(pi+ni))*100:0});}if(dxA.length>=p){let adx=0;for(let k=0;k<p;k++)adx+=dxA[k].dx;adx/=p;out[dxA[p-1].i]=adx;for(let k=p;k<dxA.length;k++){adx=(adx*(p-1)+dxA[k].dx)/p;out[dxA[k].i]=adx;}}return out;}
+function calcVWAP(d){let pv=0,v=0;const s=Math.max(0,d.length-48);for(let i=s;i<d.length;i++){pv+=((d[i].high+d[i].low+d[i].close)/3)*d[i].volume;v+=d[i].volume;}return v>0?pv/v:d[d.length-1].close;}
+
+const tfCfg=tf=>tf==='2m'?{api:'1m',m:'2m'}:tf==='2M'?{api:'1M',m:'2M'}:tf==='3M'?{api:'1M',m:'3M'}:{api:tf,m:'dir'};
+const pfFor=p=>p>=1000?{type:'price',precision:2,minMove:.01}:p>=1?{type:'price',precision:4,minMove:.0001}:p>=.01?{type:'price',precision:5,minMove:.00001}:{type:'price',precision:8,minMove:.00000001};
+
+function buildCharts(){
+  if(cCh) cCh.remove();
+  const pf=pfFor(bars[bars.length-1]?.close||100), cb=document.getElementById('candlesBox'), th=prevTheme||st.theme||DEF_TH;
+  cCh=LightweightCharts.createChart(cb,{width:cb.clientWidth||340,height:cb.clientHeight||380,layout:{background:{type:'solid',color:'#fff'},textColor:'#0d261b'},grid:{vertLines:{color:'#eff7f2'},horzLines:{color:'#eff7f2'}},rightPriceScale:{borderColor:'#cbe5d5',minimumWidth:66},timeScale:{borderColor:'#cbe5d5',timeVisible:true},handleScroll:{horzTouchDrag:true,vertTouchDrag:true}});
+  cSr=cCh.addSeries(LightweightCharts.CandlestickSeries,{upColor:th.upCol,downColor:th.dnCol,borderVisible:false,wickUpColor:th.upCol,wickDownColor:th.dnCol,priceFormat:pf});
+  cCh.priceScale('right').applyOptions({scaleMargins:st.vol.en?{top:.06,bottom:.26}:{top:.06,bottom:.06}});
+  vSr=st.vol.ty==='line'?cCh.addSeries(LightweightCharts.LineSeries,{priceScaleId:'vol',color:'#16a34a',lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:st.vol.en,priceFormat:{type:'volume'}}):cCh.addSeries(LightweightCharts.HistogramSeries,{priceScaleId:'vol',priceLineVisible:false,lastValueVisible:false,visible:st.vol.en,priceFormat:{type:'volume'}});
+  vMSr=cCh.addSeries(LightweightCharts.LineSeries,{priceScaleId:'vol',color:'#0284c7',lineWidth:1.5,priceLineVisible:false,lastValueVisible:false,visible:st.vol.en,priceFormat:{type:'volume'}});
+  vTSr=cCh.addSeries(LightweightCharts.LineSeries,{priceScaleId:'vol',color:'#ea580c',lineWidth:2,lineStyle:2,priceLineVisible:false,lastValueVisible:false,visible:st.vol.en&&st.vol.tr,priceFormat:{type:'volume'}});
+  cCh.priceScale('vol').applyOptions({scaleMargins:{top:.78,bottom:0}});
+  maSrs=st.mas.map(m=>cCh.addSeries(LightweightCharts.LineSeries,{color:m.c,lineWidth:m.w,priceLineVisible:false,lastValueVisible:false,visible:m.en,priceFormat:pf}));
+  stUp=cCh.addSeries(LightweightCharts.LineSeries,{color:'#16a34a',lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:st.adv.st,priceFormat:pf});
+  stDn=cCh.addSeries(LightweightCharts.LineSeries,{color:'#dc2626',lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:st.adv.st,priceFormat:pf});
+  sarSr=cCh.addSeries(LightweightCharts.LineSeries,{color:'#7c3aed',lineVisible:false,pointMarkersVisible:true,pointMarkersRadius:2.5,priceLineVisible:false,lastValueVisible:false,visible:st.adv.sar,priceFormat:pf});
+  bUp=cCh.addSeries(LightweightCharts.LineSeries,{color:'#0284c7',lineWidth:1,priceLineVisible:false,lastValueVisible:false,visible:st.adv.boll,priceFormat:pf});
+  bMid=cCh.addSeries(LightweightCharts.LineSeries,{color:'#ea580c',lineWidth:1,priceLineVisible:false,lastValueVisible:false,visible:st.adv.boll,priceFormat:pf});
+  bDn=cCh.addSeries(LightweightCharts.LineSeries,{color:'#0284c7',lineWidth:1,priceLineVisible:false,lastValueVisible:false,visible:st.adv.boll,priceFormat:pf});
+  cCh.subscribeCrosshairMove(p=>{if(!p.point||!bars.length)return;const hp=cSr.coordinateToPrice(p.point.y),cur=bars[bars.length-1].close;if(hp!==null&&cur>0){const pct=((hp-cur)/cur)*100,b=document.getElementById('curPct');b.textContent=`Cursor: ${pct>=0?'+':''}${pct.toFixed(2)}%`;b.style.background=pct>=0?'#15803d':'#dc2626';}});
+  cCh.subscribeClick(onClickCh);
+  applyVis(); updData(); renDraws();
+}
+
+function updData(){
+  if(!bars.length||!cSr) return;
+  cSr.setData(bars);
+  vSr.setData(bars.map(b=>st.vol.ty==='line'?{time:b.time,value:b.volume}:{time:b.time,value:b.volume,color:b.close>=b.open?'rgba(22,163,74,.45)':'rgba(220,38,38,.42)'}));
+  vMSr.setData(sma(bars,+st.vol.mp,'volume'));
+  const vTr=bars.map(b=>({time:b.time}));
+  if(st.vol.tr&&bars.length>30){const n=30,sl=bars.slice(-n).map(b=>b.volume),mn=Math.min(...sl),a1=sl.slice(0,10).reduce((a,b)=>a+b,0)/10,a2=sl.slice(-10).reduce((a,b)=>a+b,0)/10;for(let i=0;i<n;i++)vTr[bars.length-n+i]={time:bars[bars.length-n+i].time,value:Math.max(mn*.9,a1+((a2-a1)/(n-1))*i)};}
+  vTSr.setData(vTr);
+  st.mas.forEach((m,i)=>{maSrs[i].applyOptions({visible:m.en,color:m.c,lineWidth:m.w});maSrs[i].setData(m.en?(m.t==='EMA'?ema(bars,m.p):sma(bars,m.p)):[]);});
+  const s=supertrend(bars,+st.adv.stP,+st.adv.stM); stUp.setData(st.adv.st?s.u:[]); stDn.setData(st.adv.st?s.dn:[]);
+  sarSr.setData(st.adv.sar?psar(bars):[]);
+  const bl=boll(bars,+st.adv.bP,+st.adv.bD); bUp.setData(st.adv.boll?bl.u:[]); bMid.setData(st.adv.boll?bl.m:[]); bDn.setData(st.adv.boll?bl.l:[]);
+  const l=bars[bars.length-1], pf=pfFor(l.close), ch=((l.close-bars[0].open)/bars[0].open)*100;
+  document.getElementById('actSym').textContent=st.sym; document.getElementById('actMkt').textContent=st.mkt;
+  document.getElementById('actP').textContent='$'+l.close.toFixed(pf.precision);
+  const ce=document.getElementById('actC'); ce.textContent=`${ch>=0?'+':''}${ch.toFixed(2)}%`; ce.style.color=ch>=0?'var(--g2)':'var(--red)';
+  document.getElementById('legOv').textContent=`O:${l.open.toFixed(pf.precision)} H:${l.high.toFixed(pf.precision)} L:${l.low.toFixed(pf.precision)} C:${l.close.toFixed(pf.precision)}`;
+  tickCd(); evalSig();
+}
+
+// PRO LEARNING FEATURE 5: HIGH-IMPACT NEWS CAUTION CHECK
+function checkNewsCaution(sym) {
+  if (!newsArr.length) return { warn: false, reasons: [] };
+  const base = (sym||'').replace(/USDT$/i,'').replace(/^1000/,'').toUpperCase();
+  const macroKeys = ['fomc','cpi','fed','rate hike','sec','hack','crash','ban','sue','liquidation','war','tariff','recession','token unlock'];
+  const hits = [];
+  for (const n of newsArr.slice(0, 25)) {
+    const txt = (n.title + ' ' + (n.categories||'') + ' ' + (n.cat||'')).toLowerCase();
+    const isNeg = n.imp?.includes('Negative') || n.cat === 'Token Unlock' || n.cat === 'Risk/SEC';
+    const hasCoin = base && (txt.includes(base.toLowerCase()) || n.title.toUpperCase().includes(base));
+    const hasMacro = macroKeys.some(k => txt.includes(k));
+    if (isNeg && (hasCoin || hasMacro)) {
+      hits.push(`${n.cat}: ${n.title}`);
+    }
+  }
+  return { warn: hits.length > 0, reasons: hits.slice(0, 2) };
+}
+
+// PRO LEARNING FEATURE 1 & 2: MTF (1H + 4H) & BTC/BTC.D GUARD
+function trendFromKlines(raw) {
+  if (!Array.isArray(raw) || raw.length < 52) return 'MIXED';
+  const b = raw.map(k => ({ time: Math.floor(k[0]/1000), close: +k[4] }));
+  const e21 = ema(b, 21), e50 = ema(b, 50), i = b.length - 1;
+  const c = b[i].close, v21 = e21[i]?.value || c, v50 = e50[i]?.value || c;
+  if (c > v21 && v21 > v50) return 'BULLISH';
+  if (c < v21 && v21 < v50) return 'BEARISH';
+  return 'MIXED';
+}
+
+async function fetchMtfTrend(sym, mkt) {
+  const k = `${sym}_${mkt}`, now = Date.now();
+  if (mtfCache[k] && (now - mtfCache[k].tm) < 120000) return mtfCache[k].data;
+  try {
+    const ep = mkt === 'PERP' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://data-api.binance.vision/api/v3/klines';
+    const [k1, k4] = await Promise.all([
+      fetch(`${ep}?symbol=${sym}&interval=1h&limit=65`).then(r=>r.json()),
+      fetch(`${ep}?symbol=${sym}&interval=4h&limit=65`).then(r=>r.json())
+    ]);
+    const data = { t1h: trendFromKlines(k1), t4h: trendFromKlines(k4) };
+    mtfCache[k] = { tm: now, data };
+    return data;
+  } catch { return null; }
+}
+
+async function fetchBtcGuard() {
+  const now = Date.now();
+  if (btcGuardCache.data && (now - btcGuardCache.tm) < 120000) return btcGuardCache.data;
+  try {
+    const kl = await fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=65').then(r=>r.json());
+    const t1h = trendFromKlines(kl);
+    if (btcDomPct === null) {
+      try { const g = await fetch('https://api.coingecko.com/api/v3/global').then(r=>r.json()); btcDomPct = g.data.market_cap_percentage.btc; } catch {}
+    }
+    const btcTk = spT.find(x => x.symbol === 'BTCUSDT');
+    const data = { t1h, chg24: btcTk ? +btcTk.priceChangePercent : 0, btcd: btcDomPct };
+    btcGuardCache = { tm: now, data };
+    return data;
+  } catch { return null; }
+}
+
+function renderProGuardsHtml(sym, dir, mtf, btc) {
+  const pill = tr => tr==='BULLISH' ? '<b style="color:var(--g2);">🟢 BULLISH</b>' : tr==='BEARISH' ? '<b style="color:var(--red);">🔴 BEARISH</b>' : '<b style="color:var(--warn);">🟡 MIXED</b>';
+  let mtfLine = '⏳ 1H + 4H Trend check ho raha hai...';
+  if (mtf) {
+    let note = 'Market mixed hai — sabr se confirmation dekhein.';
+    if (dir === 'LONG') {
+      if (mtf.t1h==='BULLISH' && mtf.t4h==='BULLISH') note = '✅ Strong Alignment: 1H aur 4H dono LONG ke haq mein hain!';
+      else if (mtf.t1h==='BEARISH' || mtf.t4h==='BEARISH') note = '🚨 Counter-Trend Warning: Bara timeframe abhi Bearish hai (chota size rakhein).';
+      else note = '⚠️ Partial Alignment: Ek timeframe mixed hai.';
+    } else if (dir === 'SHORT') {
+      if (mtf.t1h==='BEARISH' && mtf.t4h==='BEARISH') note = '✅ Strong Alignment: 1H aur 4H dono SHORT ke haq mein hain!';
+      else if (mtf.t1h==='BULLISH' || mtf.t4h==='BULLISH') note = '🚨 Counter-Trend Warning: Bara timeframe abhi Bullish hai (risk zyada hai).';
+      else note = '⚠️ Partial Alignment: Ek timeframe mixed hai.';
+    }
+    mtfLine = `<div><b>1. Multi-Timeframe Check (${st.tf} vs 1H / 4H):</b> 1H: ${pill(mtf.t1h)} | 4H: ${pill(mtf.t4h)}</div><div style="color:var(--mut);">${note}</div>`;
+  }
+
+  let btcLine = '⏳ BTC & BTC.D Guard check ho raha hai...';
+  if (btc) {
+    const domTxt = btc.btcd !== null ? `${btc.btcd.toFixed(2)}%` : '--';
+    let bNote = 'BTC direction normal hai.';
+    if (sym !== 'BTCUSDT') {
+      if (dir === 'LONG' && btc.t1h === 'BEARISH') bNote = '🚨 Warning: BTC 1H Bearish hai — Altcoin LONG risk mein ho sakti hai!';
+      else if (dir === 'LONG' && btc.t1h === 'BULLISH' && (btc.btcd === null || btc.btcd < 60)) bNote = '✅ Support: BTC Bullish hai aur Dominance altcoins ko allow kar rahi hai.';
+      else if (dir === 'LONG' && btc.btcd >= 60) bNote = `⚠️ Caution: BTC.D (${domTxt}) high hai — altcoins slow move kar sakte hain.`;
+      else if (dir === 'SHORT' && btc.t1h === 'BULLISH') bNote = '🚨 Warning: BTC 1H Bullish hai — Altcoin SHORT risky ho sakta hai!';
+      else if (dir === 'SHORT' && btc.t1h === 'BEARISH') bNote = '✅ Support: BTC Bearish trend SHORT signal ko support kar raha hai.';
+    } else {
+      bNote = `BTC apni direction par trade ho raha hai (24h: ${btc.chg24>=0?'+':''}${btc.chg24.toFixed(2)}%).`;
+    }
+    btcLine = `<div><b>2. BTC &amp; BTC.D Guard:</b> BTC 1H: ${pill(btc.t1h)} | BTC.D: <b>${domTxt}</b></div><div style="color:var(--mut);">${bNote}</div>`;
+  }
+  return `<div class="learn-box">${mtfLine}<hr style="border:none;border-top:1px dashed var(--bdr);">${btcLine}</div>`;
+}
+
+async function updateProGuards(sym, mkt, dir) {
+  const box = document.getElementById('sigProGuards');
+  if (!box) return;
+  const k = `${sym}_${mkt}`;
+  box.innerHTML = renderProGuardsHtml(sym, dir, mtfCache[k]?.data || null, btcGuardCache.data || null);
+  const [mtf, btc] = await Promise.all([fetchMtfTrend(sym, mkt), fetchBtcGuard()]);
+  const curBox = document.getElementById('sigProGuards');
+  if (curBox && st.sym === sym && st.mkt === mkt) {
+    curBox.innerHTML = renderProGuardsHtml(sym, dir, mtf, btc);
+  }
+}
+
+// PRO LEARNING FEATURE 4: POSITION SIZE & RISK CALCULATOR
+window._updRiskCalc = function(en, sl, tp1, tp2, dir) {
+  const balEl = document.getElementById('rcBal'), rskEl = document.getElementById('rcRisk'), out = document.getElementById('rcOut');
+  if (!balEl || !rskEl || !out) return;
+  const bal = Math.max(1, +balEl.value || 100), rsk = Math.max(0.1, Math.min(20, +rskEl.value || 1));
+  st.appCfg.paperUsd = bal; st.appCfg.riskPct = rsk; save();
+  const riskUsd = bal * (rsk / 100);
+  const slDist = Math.abs(en - sl) / Math.max(1e-12, en);
+  const slPct = slDist * 100;
+  const posUsd = slDist > 0 ? (riskUsd / slDist) : bal;
+  const qty = posUsd / Math.max(1e-12, en);
+  const safeLev = Math.max(1, Math.ceil(posUsd / bal));
+  const tp1Profit = posUsd * (Math.abs(tp1 - en) / Math.max(1e-12, en));
+  const tp2Profit = posUsd * (Math.abs(tp2 - en) / Math.max(1e-12, en));
+  const levWarn = safeLev > 5 ? `<span style="color:var(--red);">(${safeLev}x High — ${Math.min(5,safeLev)}x safe rakhein!)</span>` : `<span style="color:var(--g2);">(${safeLev}x Safe)</span>`;
+  out.innerHTML = `<div>Max Loss agar SL hit ho: <b style="color:var(--red);">-$${riskUsd.toFixed(2)} (${rsk}%)</b> • SL Distance: <b>${slPct.toFixed(2)}%</b></div>
+    <div>Recommended Trade Size: <b style="color:var(--g1);">$${posUsd.toFixed(2)}</b> (~${qty >= 1 ? qty.toFixed(2) : qty.toFixed(5)} coins)</div>
+    <div>Safe Leverage: <b>${safeLev === 1 ? '1x (Spot / No Leverage)' : safeLev + 'x'}</b> ${levWarn}</div>
+    <div>Expected Profit: <b style="color:var(--g2);">TP1: +$${tp1Profit.toFixed(2)}</b> | <b style="color:var(--g2);">TP2: +$${tp2Profit.toFixed(2)}</b> (TP1 hit par SL→Entry 🛡️)</div>`;
+};
+
+// PRO INSTITUTIONAL MULTI-CONFIRMATION SIGNAL ENGINE
+function analyzeBarsSignal(bArr, sym, mkt, tf) {
+  if (!bArr || bArr.length < 60) return { dir:'WAIT', ur:['• ڈیٹا ابھی لوڈ ہو رہا ہے'], adx:0, bearTrap:false, bullTrap:false };
+  const i = bArr.length - 1, l = bArr[i], prev = bArr[i-1], pf = pfFor(l.close), f = v => Math.max(0,v).toFixed(pf.precision);
+  const rD = rsi(bArr, +st.rsi.p), mD = macd(bArr, +st.macd.f, +st.macd.s, +st.macd.sg), su = supertrend(bArr, +st.adv.stP, +st.adv.stM);
+  const e21 = ema(bArr, 21), e50 = ema(bArr, 50), e200 = ema(bArr, 200), adxA = calcADX(bArr, 14);
+  const v21 = e21[i]?.value||l.close, v50 = e50[i]?.value||v21, v200 = e200[i]?.value||v50, adx = adxA[i]||0;
+  const vwap = calcVWAP(bArr);
+  const rV = rD[i]?.value??50, mV = mD.mL[i]?.value??0, sV = mD.sL[i]?.value??0, hV = mD.h[i]?.value??0, hP = mD.h[i-1]?.value??0;
+  const avgVol = bArr.slice(-21,-1).reduce((a,b)=>a+b.volume,0)/20;
+  const atr = bArr.slice(-14).reduce((a,b)=>a+(b.high-b.low),0)/14;
+  const swL = Math.min(...bArr.slice(-21,-1).map(b=>b.low)), swH = Math.max(...bArr.slice(-21,-1).map(b=>b.high));
+
+  const last3 = bArr.slice(-3), qTot = last3.reduce((a,b)=>a+(b.qv||0),0), tbTot = last3.reduce((a,b)=>a+(b.tbq||0),0);
+  const tBuyPct = qTot>0 ? (tbTot/qTot)*100 : 50;
+  const wData = whaleCache[`${sym}_${mkt}`];
+  const rng = Math.max(1e-12, l.high - l.low), bodyPct = Math.abs(l.close - l.open) / rng, wickLow = (l.close - l.low) / rng;
+  const bullCandle = l.close > l.open && (bodyPct >= 0.45 || l.close > prev.high);
+  const bearCandle = l.close < l.open && (bodyPct >= 0.45 || l.close < prev.low);
+
+  const bearTrap = l.low<=swL && (tBuyPct>=54||(wData&&wData.netWhale>20000)) && wickLow>0.48;
+  const bullTrap = l.high>=swH && (tBuyPct<=46||(wData&&wData.netWhale<-20000)) && wickLow<0.52;
+
+  let bp=0, sp=0, ur=[];
+  const ribbonBull = l.close > v21 && v21 > v50 && (bArr.length<200 || v50 >= v200*0.998);
+  const ribbonBear = l.close < v21 && v21 < v50 && (bArr.length<200 || v50 <= v200*1.002);
+
+  if (bearTrap) { bp+=2.5; ur.push('• نیچے جھوٹا بریک آؤٹ (Bear Trap) ہوا ہے اور Whales خریداری کر رہے ہیں'); }
+  if (bullTrap) { sp+=2.5; ur.push('• اوپر جھوٹا بریک آؤٹ (Bull Trap) ہے اور بڑے سرمایہ کار بیچ رہے ہیں'); }
+  if (ribbonBull) { bp+=2; ur.push('• EMA 21، EMA 50 اور EMA 200 تینوں مکمل تیزی کے رجحان میں ہیں'); }
+  else if (ribbonBear) { sp+=2; ur.push('• EMA 21، EMA 50 اور EMA 200 تینوں مکمل مندی کے رجحان میں ہیں'); }
+
+  if (l.close > vwap) { bp+=1; ur.push('• قیمت VWAP سے اوپر مضبوط سپورٹ لے رہی ہے'); }
+  else { sp+=1; ur.push('• قیمت VWAP سے نیچے دباؤ میں ہے'); }
+
+  if (l.volume >= avgVol*1.25 && bullCandle && tBuyPct>=53) { bp+=1.5; ur.push(`• اوسط سے 25%+ زیادہ والیوم اور مضبوط خریداری کینڈل (${tBuyPct.toFixed(0)}%)`); }
+  else if (l.volume >= avgVol*1.25 && bearCandle && tBuyPct<=47) { sp+=1.5; ur.push(`• اوسط سے 25%+ زیادہ فروخت کا والیوم اور مندی کی کینڈل (${(100-tBuyPct).toFixed(0)}%)`); }
+
+  if (rV>=45 && rV<=66 && ribbonBull) { bp+=1; ur.push(`• آر ایس آئی (${rV.toFixed(1)}) پل بیک خریداری کے بہترین زون میں ہے`); }
+  else if (rV>=34 && rV<=55 && ribbonBear) { sp+=1; ur.push(`• آر ایس آئی (${rV.toFixed(1)}) فروخت کے بہترین زون میں ہے`); }
+  else if (rV<=30) { bp+=1; ur.push(`• آر ایس آئی (${rV.toFixed(1)}) انتہائی اوور سولڈ ہے`); }
+  else if (rV>=72) { sp+=1; ur.push(`• آر ایس آئی (${rV.toFixed(1)}) انتہائی اوور بوٹ ہے`); }
+
+  if (mV>sV && hV>hP) { bp+=1; ur.push('• میک ڈی (MACD) اوپر کی طرف تیزی سے پھیل رہا ہے'); }
+  else if (mV<sV && hV<hP) { sp+=1; ur.push('• میک ڈی (MACD) نیچے کی طرف کمزوری دکھا رہا ہے'); }
+  if (su.dir===1) bp+=0.5; else sp+=0.5;
+
+  let dir = 'WAIT';
+  if (adx < 20 && !bearTrap && !bullTrap) { ur.unshift(`• مارکیٹ سائیڈ ویز (ADX ${adx.toFixed(0)} < 20) ہے — کوالٹی رولز کے تحت فی الحال انتظار کریں`); }
+  else if (bp >= 5.5 && bp > sp + 1.5 && rV < 70 && bullCandle) dir = 'LONG';
+  else if (sp >= 5.5 && sp > bp + 1.5 && rV > 30 && bearCandle) dir = 'SHORT';
+
+  const en = dir==='LONG' ? l.close - atr*0.25 : (dir==='SHORT' ? l.close + atr*0.25 : l.close);
+  const rawSl = dir==='SHORT' ? Math.max(swH+atr*0.3, en+atr*2.0) : Math.min(swL-atr*0.3, en-atr*2.0);
+  const risk = Math.min(atr*2.6, Math.max(Math.abs(en-rawSl), atr*1.4));
+  const sl = dir==='SHORT' ? en+risk : en-risk;
+  const tp1 = dir==='SHORT' ? en-risk*1.2 : en+risk*1.2;
+  const tp2 = dir==='SHORT' ? en-risk*2.2 : en+risk*2.2;
+
+  return { sym, mkt, tf, dir, en:+f(en), tp1:+f(tp1), tp2:+f(tp2), sl:+f(sl), f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, barT:l.time };
+}
+
+function canLogSignal(res) {
+  if (!res || res.dir === 'WAIT') return false;
+  const activeSame = st.sigAudit.find(x => x.sym===res.sym && x.mkt===res.mkt && x.dir===res.dir && (x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'||x.status==='TP1 HIT'));
+  if (activeSame) return false;
+  const nearRecent = st.sigAudit.find(x => x.sym===res.sym && x.mkt===res.mkt && x.dir===res.dir && (Math.abs(x.entry-res.en)/Math.max(1e-9,res.en)<0.012 || (Date.now()-(x.tm||0))<1800000));
+  return !nearRecent;
+}
+
+window.copyOneSig = async function(txt) {
+  try { await navigator.clipboard.writeText(txt); toast('✅ Signal Copied!'); }
+  catch { const a=document.createElement('textarea'); a.value=txt; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('✅ Signal Copied!'); }
+};
+
+function evalSig() {
+  const res = analyzeBarsSignal(bars, st.sym, st.mkt, st.tf);
+  const { dir, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, barT } = res;
+  const nw = checkNewsCaution(st.sym);
+  const newsBadge = nw.warn ? `<span class="badge b-caut" title="${esc(nw.reasons.join(' | '))}">⚠️ News Caution</span>` : '';
+  const newsBox = nw.warn ? `<div style="background:var(--wbg);color:var(--warn);border:1px solid #f59e0b;border-radius:7px;padding:5px 7px;font-size:10.5px;margin-top:5px;"><b>⚠️ High-Impact News Caution:</b> ${esc(nw.reasons[0])}</div>` : '';
+  const trapTag = bearTrap ? '<span class="badge b-long">BEAR TRAP</span>' : (bullTrap ? '<span class="badge b-short">BULL TRAP</span>' : '');
+  document.getElementById('dualBadge').innerHTML = (dir==='LONG'?'<span class="badge b-long">LONG</span>':dir==='SHORT'?'<span class="badge b-short">SHORT</span>':'<span class="badge">WAIT</span>') + ' ' + trapTag + ' ' + newsBadge;
+
+  const whaleHtml = wData ? `Whale Orders ($10K+): <b style="color:var(--g2);">Buy ${fmtUsd(wData.wBuy)}</b> | <b style="color:var(--red);">Sell ${fmtUsd(wData.wSell)}</b>` : `Buyer Volume: <b>${tBuyPct.toFixed(1)}%</b>`;
+  sigTxt = `MAHI MASTANI PRO SIGNAL\nCoin: ${st.sym} (${st.mkt} ${st.tf})\nSignal: ${dir}\nEntry Target: ${f?f(en):en}\nTP1: ${f?f(tp1):tp1}\nTP2: ${f?f(tp2):tp2}\nSL: ${f?f(sl):sl}${nw.warn?'\n⚠️ Caution: '+nw.reasons[0]:''}\nReason (Urdu):\n${ur.join('\n')}`;
+
+  const pauseNote = st.appCfg.paperPaused ? `<div class="pause-banner" style="margin-bottom:6px;"><span>⏸️ Paper Trading PAUSED hai (naye signals trade nahi kholenge)</span><button class="btn primary sm" onclick="window._togPaperPause()">▶️ Resume</button></div>` : '';
+  const riskCalcHtml = dir === 'WAIT' ? '' : `<div class="learn-box">
+    <b>3. Position Size &amp; Risk Calculator (Learning Tool):</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <div class="field"><label>Account Balance ($)</label><input type="number" id="rcBal" value="${st.appCfg.paperUsd||100}" oninput="window._updRiskCalc(${en},${sl},${tp1},${tp2},'${dir}')"/></div>
+      <div class="field"><label>Risk per Trade (%)</label><input type="number" step="0.5" id="rcRisk" value="${st.appCfg.riskPct||1}" oninput="window._updRiskCalc(${en},${sl},${tp1},${tp2},'${dir}')"/></div>
+    </div>
+    <div id="rcOut" style="background:var(--soft);padding:6px;border-radius:6px;line-height:1.5;"></div>
+  </div>`;
+
+  document.getElementById('sigBox').innerHTML = pauseNote + (dir==='WAIT'
+    ? `<div style="padding:9px;background:var(--wbg);border-radius:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;"><b>⏳ WAIT (Strict Quality Filter) — ${st.sym}</b> <span>${trapTag} ${newsBadge}</span></div>
+        <div style="font-size:11px;margin:4px 0;">ADX: ${adx.toFixed(1)} • ${whaleHtml}</div>
+        ${newsBox}
+        <div id="sigProGuards"></div>
+        <div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;background:var(--bg);padding:6px;border-radius:7px;margin-top:6px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div>
+      </div>`
+    : `<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+          <b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt} ${st.tf}) ${trapTag} ${newsBadge}</b>
+          <button class="btn primary sm" onclick="copyOneSig(sigTxt)">📋 Copy</button>
+        </div>
+        <div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);">ADX: ${adx.toFixed(1)} • ${whaleHtml} • 🛡️ TP1 Hit → Auto Breakeven</div>
+        ${newsBox}
+        <div class="sig-grid">
+          <div class="sig-cell"><span>ENTRY TARGET</span><b>${f(en)}</b></div>
+          <div class="sig-cell"><span>TP 1 / TP 2</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div>
+          <div class="sig-cell"><span>STOP LOSS</span><b style="color:var(--red);">${f(sl)}</b></div>
+        </div>
+        <div id="sigProGuards"></div>
+        ${riskCalcHtml}
+        <div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;margin-top:6px;background:var(--bg);padding:6px;border-radius:7px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div>
+      </div>`);
+
+  updateProGuards(st.sym, st.mkt, dir);
+  if (dir !== 'WAIT') window._updRiskCalc(en, sl, tp1, tp2, dir);
+
+  if (!st.appCfg.paperPaused && canLogSignal(res)) {
+    st.sigAudit.unshift({ id:Date.now()+Math.random(), sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:en, tp1, tp2, sl, origSl:sl, beMoved:false, barT, tm:Date.now(), status:'READY', pnl:0, rs:ur.join(' | ') });
+    st.sigAudit = st.sigAudit.slice(0, 1000); save();
+    pushSignalNotif({ sym:st.sym, mkt:st.mkt, tf:st.tf, dir, entry:en, tp1, tp2, sl, why:ur.join(' | ') });
+    if (st.notif && 'Notification' in window && Notification.permission==='granted') new Notification(`Pro Signal: ${st.sym}`,{body:`${dir} Entry ${f(en)}`});
+  }
+}
+
+window.togNotif=async()=>{st.notif=!st.notif;if(st.notif&&'Notification' in window&&Notification.permission==='default')await Notification.requestPermission();save();document.getElementById('notifBtn').textContent=`🔔 Alerts: ${st.notif?'ON':'OFF'}`;};
+
+window.renderSigList = function() {
+  syncScanControls();
+  const q = (document.getElementById('sigSearchInp')?.value || '').trim().toUpperCase();
+  const minVol = +(document.getElementById('sigVolFlt')?.value ?? 5000000);
+  const mktFlt = document.getElementById('sigMktFlt')?.value || 'ALL';
+  const dirFlt = document.getElementById('sigDirFlt')?.value || 'ALL';
+
+  const base = deepSigList.length ? deepSigList : [
+    ...spT.filter(t=>+t.quoteVolume>=minVol).map(t=>({ sym:t.symbol, mkt:'SPOT', chg:+t.priceChangePercent, p:+t.lastPrice, qv:+t.quoteVolume, tf:st.tf })),
+    ...prT.filter(t=>+t.quoteVolume>=minVol).map(t=>({ sym:t.symbol, mkt:'PERP', chg:+t.priceChangePercent, p:+t.lastPrice, qv:+t.quoteVolume, tf:st.tf }))
+  ].sort((a,b) => Math.abs(b.chg) - Math.abs(a.chg));
+
+  window._s5map = {};
+  const filtered = base.filter(x => {
+    if (q && !x.sym.includes(q)) return false;
+    if (mktFlt !== 'ALL' && x.mkt !== mktFlt) return false;
+    if (x.qv && x.qv < minVol) return false;
+    const dir = x.dir || (x.chg >= 0 ? 'LONG' : 'SHORT');
+    if (dirFlt !== 'ALL' && dir !== dirFlt) return false;
+    return true;
+  }).slice(0, 100);
+
+  document.getElementById('list5m').innerHTML = filtered.map((x, idx) => {
+    const p = x.en || x.p, pf = pfFor(p), f = v => Math.max(0,v).toFixed(pf.precision);
+    const dir = x.dir || (x.chg >= 0 ? 'LONG' : 'SHORT');
+    const tp1 = x.tp1 || (dir==='LONG' ? p*1.022 : p*0.978), tp2 = x.tp2 || (dir==='LONG' ? p*1.042 : p*0.958), sl = x.sl || (dir==='LONG' ? p*0.982 : p*1.018);
+    const nw = checkNewsCaution(x.sym);
+    const why = x.ur ? x.ur[0].replace(/^•\s*/,'') : (x.chg>=2.5?'۲۴ گھنٹے میں خریداروں کا مضبوط والیوم اور واضح تیزی ہے':x.chg>=0?'مارکیٹ میں خریداروں کا رجحان مثبت ہے':x.chg<=-2.5?'شدید فروخت کا دباؤ اور مندی کا رجحان ہے':'قیمت پر فروخت کا دباؤ موجود ہے');
+    window._s5map[idx] = `MAHI MASTANI SIGNAL\nCoin: ${x.sym} (${x.mkt} ${x.tf||st.tf})\nSignal: ${dir}\nEntry: ${f(p)}\nTP1: ${f(tp1)}\nTP2: ${f(tp2)}\nSL: ${f(sl)}\nReason (Urdu): ${why}`;
+    return `<div style="border-bottom:1px solid var(--soft);padding:8px 10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div onclick="openCoin('${x.sym}','${x.mkt}')" style="cursor:pointer;">
+          <b>${x.sym}</b> <span class="badge ${x.mkt==='PERP'?'b-perp':'b-spot'}">${x.mkt}</span> <span class="badge ${dir==='LONG'?'b-long':'b-short'}">${dir}</span>
+          ${nw.warn?'<span class="badge b-caut">⚠️ Caution</span>':''}
+          ${x.chg!==undefined?`<span style="font-size:10.5px;font-weight:700;color:${x.chg>=0?'var(--g2)':'var(--red)'}">${x.chg>=0?'+':''}${x.chg.toFixed(2)}%</span>`:''}
+          <div style="font-size:10px;color:var(--mut);">Entry: $${f(p)} | TP1: $${f(tp1)} | TP2: $${f(tp2)} | SL: $${f(sl)}</div>
+        </div>
+        <button class="btn primary sm" onclick="copyOneSig(window._s5map[${idx}])">📋 Copy</button>
+      </div>
+      <div style="direction:rtl;text-align:right;font-size:11px;color:var(--mut);margin-top:3px;">${why}</div>
+    </div>`;
+  }).join('') || '<div style="padding:10px;color:var(--mut);">No matching coins — filter badlein ya Deep Scan dabayein.</div>';
+};
+
+window.deepScanSignals = async function(silent=false) {
+  const btn = document.getElementById('deepScanBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Scanning...'; }
+  const minVol = +(document.getElementById('sigVolFlt')?.value ?? 5000000);
+  const cands = [
+    ...spT.filter(t=>+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'SPOT',qv:+t.quoteVolume,chg:+t.priceChangePercent})),
+    ...prT.filter(t=>+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'PERP',qv:+t.quoteVolume,chg:+t.priceChangePercent}))
+  ];
+  const found = [];
+  await Promise.all(cands.map(async c => {
+    try {
+      const ep = c.mkt==='PERP' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://data-api.binance.vision/api/v3/klines';
+      const raw = await fetch(`${ep}?symbol=${c.sym}&interval=${tfCfg(st.tf).api}&limit=220`).then(r=>r.json());
+      if (!Array.isArray(raw) || raw.length<60) return;
+      const bArr = raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));
+      const res = analyzeBarsSignal(bArr, c.sym, c.mkt, st.tf);
+      if (res.dir !== 'WAIT') {
+        found.push({ ...res, qv:c.qv, chg:c.chg });
+        if (!st.appCfg.paperPaused && canLogSignal(res)) {
+          st.sigAudit.unshift({ id:Date.now()+Math.random(), sym:res.sym, mkt:res.mkt, tf:res.tf, dir:res.dir, entry:res.en, tp1:res.tp1, tp2:res.tp2, sl:res.sl, origSl:res.sl, beMoved:false, barT:res.barT, tm:Date.now(), status:'READY', pnl:0, rs:res.ur.join(' | ') });
+          pushSignalNotif({ sym:res.sym, mkt:res.mkt, tf:res.tf, dir:res.dir, entry:res.en, tp1:res.tp1, tp2:res.tp2, sl:res.sl, why:res.ur.join(' | ') });
+        }
+      }
+    } catch {}
+  }));
+  lastSigScanAt = Date.now();
+  st.sigAudit = st.sigAudit.slice(0, 1000); save();
+  deepSigList = found.sort((a,b)=>b.qv-a.qv);
+  if (btn) { btn.disabled = false; btn.textContent = '⚡ Deep Scan'; }
+  renderSigList();
+  if (!silent) toast(`✅ Pro Scan: ${found.length} Quality Signals!`);
+};
+
+// PAPER TRADING ENGINE WITH TP1 -> AUTO BREAKEVEN RULE
+async function processReadyAndActive() {
+  let changed = false;
+  for (const s of st.sigAudit) {
+    if (s.status !== 'READY' && s.status !== 'ACTIVE' && s.status !== 'OPEN' && s.status !== 'TP1 HIT') continue;
+    const tk = (s.mkt==='PERP'?prT:spT).find(x=>x.symbol===s.sym);
+    const cur = tk ? +tk.lastPrice : 0;
+    if (cur > 0) {
+      s.curP = cur;
+      if (s.status === 'READY' && (s.dir==='LONG' ? cur<=s.entry : cur>=s.entry)) { s.status='ACTIVE'; s.enteredAt=Date.now(); changed=true; }
+    }
+    if (s.barT) {
+      try {
+        const ep = s.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines';
+        const kl = await fetch(`${ep}?symbol=${s.sym}&interval=${tfCfg(s.tf||st.tf).api}&startTime=${s.barT*1000}&limit=45`).then(r=>r.json());
+        if (Array.isArray(kl) && kl.length) {
+          s.curP = +kl[kl.length-1][4];
+          for (const k of kl) {
+            const hi=+k[2], lo=+k[3];
+            if (s.status === 'READY') {
+              if (!(s.dir==='LONG' ? lo<=s.entry : hi>=s.entry)) continue;
+              s.status = 'ACTIVE'; s.enteredAt = +k[0]; changed = true;
+            }
+            if (s.status==='ACTIVE' || s.status==='OPEN' || s.status==='TP1 HIT') {
+              if (s.dir==='LONG') {
+                if(hi>=s.tp2){s.status='TP2 HIT';s.pnl=(s.tp2-s.entry)/s.entry*100;changed=true;break;}
+                if(s.status!=='TP1 HIT' && hi>=s.tp1){
+                  s.status='TP1 HIT'; if(!s.beMoved){s.origSl=s.origSl??s.sl;s.sl=s.entry;s.beMoved=true;s.tp1HitAt=Date.now();}
+                  s.pnl=(s.tp1-s.entry)/s.entry*100; changed=true;
+                }
+                if(lo<=s.sl){
+                  if(s.beMoved){s.status='TP1 + BE'; s.pnl=((s.tp1-s.entry)/s.entry*100)*0.5;}
+                  else{s.status='SL HIT'; s.pnl=(s.sl-s.entry)/s.entry*100;}
+                  changed=true; break;
+                }
+              } else {
+                if(lo<=s.tp2){s.status='TP2 HIT';s.pnl=(s.entry-s.tp2)/s.entry*100;changed=true;break;}
+                if(s.status!=='TP1 HIT' && lo<=s.tp1){
+                  s.status='TP1 HIT'; if(!s.beMoved){s.origSl=s.origSl??s.sl;s.sl=s.entry;s.beMoved=true;s.tp1HitAt=Date.now();}
+                  s.pnl=(s.entry-s.tp1)/s.entry*100; changed=true;
+                }
+                if(hi>=s.sl){
+                  if(s.beMoved){s.status='TP1 + BE'; s.pnl=((s.entry-s.tp1)/s.entry*100)*0.5;}
+                  else{s.status='SL HIT'; s.pnl=(s.entry-s.sl)/s.entry*100;}
+                  changed=true; break;
+                }
+              }
+            }
+          }
+          if (s.status==='ACTIVE' || s.status==='OPEN') s.pnl = s.dir==='LONG' ? ((s.curP-s.entry)/s.entry)*100 : ((s.entry-s.curP)/s.entry)*100;
+        }
+      } catch {}
+    }
+  }
+  if (changed) save();
+}
+setInterval(processReadyAndActive, 30000);
+
+function btForBars(bArr, sym, mkt, tf) {
+  if (!Array.isArray(bArr) || bArr.length<65) return [];
+  const res = [];
+  for (let i=60; i<bArr.length-5; i++) {
+    const sig = analyzeBarsSignal(bArr.slice(Math.max(0,i-120),i+1), sym, mkt, tf);
+    if (sig.dir === 'WAIT') continue;
+    let entered=false, stt='READY', pnl=0, curSl=sig.sl, beMoved=false;
+    for (let j=i+1; j<Math.min(bArr.length,i+60); j++) {
+      if (!entered) {
+        if (sig.dir==='LONG' ? bArr[j].low<=sig.en : bArr[j].high>=sig.en) { entered=true; stt='ACTIVE'; }
+        else continue;
+      }
+      if (sig.dir==='LONG') {
+        if(bArr[j].high>=sig.tp2){stt='TP2 HIT';pnl=(sig.tp2-sig.en)/sig.en*100;break;}
+        if(stt!=='TP1 HIT' && bArr[j].high>=sig.tp1){stt='TP1 HIT';beMoved=true;curSl=sig.en;pnl=(sig.tp1-sig.en)/sig.en*100;}
+        if(bArr[j].low<=curSl){stt=beMoved?'TP1 + BE':'SL HIT';pnl=beMoved?((sig.tp1-sig.en)/sig.en*100)*0.5:(curSl-sig.en)/sig.en*100;break;}
+      } else {
+        if(bArr[j].low<=sig.tp2){stt='TP2 HIT';pnl=(sig.en-sig.tp2)/sig.en*100;break;}
+        if(stt!=='TP1 HIT' && bArr[j].low<=sig.tp1){stt='TP1 HIT';beMoved=true;curSl=sig.en;pnl=(sig.en-sig.tp1)/sig.en*100;}
+        if(bArr[j].high>=curSl){stt=beMoved?'TP1 + BE':'SL HIT';pnl=beMoved?((sig.en-sig.tp1)/sig.en*100)*0.5:(sig.en-curSl)/sig.en*100;break;}
+      }
+    }
+    if(entered && stt!=='ACTIVE'){ res.unshift({sym,mkt,tf,dir:sig.dir,entry:sig.en,tp1:sig.tp1,tp2:sig.tp2,sl:curSl,beMoved,status:stt,pnl,tm:bArr[i].time*1000}); i+=6; }
+  }
+  return res;
+}
+function btTp12() { return btForBars(bars, st.sym, st.mkt, st.tf); }
+
+function applyVis(){
+  document.getElementById('chVol').classList.toggle('active',st.vol.en);
+  document.getElementById('chSup').classList.toggle('active',st.adv.st);
+  document.getElementById('chSar').classList.toggle('active',st.adv.sar);
+  document.getElementById('chBoll').classList.toggle('active',st.adv.boll);
+  setTimeout(rsz,40);
+}
+window.togInd=(k,f)=>{ if(k==='vol')st.vol.en=f!==undefined?f:!st.vol.en; if(k==='supertrend')st.adv.st=!st.adv.st; if(k==='sar')st.adv.sar=!st.adv.sar; if(k==='boll')st.adv.boll=!st.adv.boll; save(); buildCharts(); };
+function rsz(){ const e=document.getElementById('candlesBox'); if(cCh&&e&&e.clientWidth>0) cCh.applyOptions({width:e.clientWidth,height:e.clientHeight}); }
+
+window.openInd=(t='ma')=>{
+  document.getElementById('tb_ma').innerHTML=st.mas.map((m,i)=>`<div class="ma-row"><label><input type="checkbox" id="me${i}" ${m.en?'checked':''}/> M${i+1}</label><select id="mt${i}"><option ${m.t==='SMA'?'selected':''}>SMA</option><option ${m.t==='EMA'?'selected':''}>EMA</option></select><input type="number" id="mp${i}" value="${m.p}"/><input type="color" id="mc${i}" value="${m.c}"/><select id="mw${i}"><option value="1" ${m.w==1?'selected':''}>1px</option><option value="2" ${m.w==2?'selected':''}>2px</option><option value="3" ${m.w==3?'selected':''}>3px</option></select></div>`).join('');
+  document.getElementById('vEn').checked=st.vol.en; document.getElementById('vTy').value=st.vol.ty; document.getElementById('vMp').value=st.vol.mp; document.getElementById('vTr').checked=st.vol.tr;
+  document.getElementById('stEn').checked=st.adv.st; document.getElementById('stP').value=st.adv.stP; document.getElementById('stM').value=st.adv.stM;
+  document.getElementById('sarEn').checked=st.adv.sar; document.getElementById('bEn').checked=st.adv.boll; document.getElementById('bP').value=st.adv.bP; document.getElementById('bD').value=st.adv.bD;
+  document.getElementById('rP').value=st.rsi.p; opMod('indModal'); swInd(t,document.getElementById('it_'+t));
+};
+window.swInd=(t,b)=>{document.querySelectorAll('#indModal .tab-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');['ma','vol','adv'].forEach(x=>document.getElementById('tb_'+x).style.display=(x===t?(x==='ma'?'flex':'block'):'none'));};
+window.saveInd=()=>{
+  st.mas=st.mas.map((_,i)=>({en:document.getElementById('me'+i).checked,t:document.getElementById('mt'+i).value,p:+document.getElementById('mp'+i).value||20,c:document.getElementById('mc'+i).value,w:+document.getElementById('mw'+i).value||2}));
+  st.vol={en:document.getElementById('vEn').checked,ty:document.getElementById('vTy').value,mp:+document.getElementById('vMp').value||20,tr:document.getElementById('vTr').checked};
+  st.adv={st:document.getElementById('stEn').checked,stP:+document.getElementById('stP').value||10,stM:+document.getElementById('stM').value||3,sar:document.getElementById('sarEn').checked,boll:document.getElementById('bEn').checked,bP:+document.getElementById('bP').value||20,bD:+document.getElementById('bD').value||2};
+  st.rsi.p=+document.getElementById('rP').value||14; save(); clMod('indModal'); buildCharts(); toast('Saved!');
+};
+
+const dk=()=>`${st.sym}_${st.mkt}`;
+const gd=()=>st.draws[dk()]=(st.draws[dk()]||{h:[],t:[]});
+window.setTool=t=>{tool=t;pt1=null;['Cur','Hl','Tr'].forEach(x=>document.getElementById('t'+x).classList.remove('active'));document.getElementById('t'+(t==='cursor'?'Cur':t==='hline'?'Hl':'Tr')).classList.add('active');if(t!=='cursor')toast('Chart par click karein');};
+function onClickCh(p){
+  if(tool==='cursor'||!p.point||!cSr||!bars.length) return;
+  const pr=Number(cSr.coordinateToPrice(p.point.y).toFixed(pfFor(bars[bars.length-1].close).precision)), d=gd();
+  if(tool==='hline'){d.h.push({p:pr,c:'#15803d',l:'S/R'});save();renDraws();setTool('cursor');}
+  else if(tool==='trend'&&p.time){if(!pt1){pt1={time:p.time,price:pr};toast('2nd point click karein');}else{d.t.push({p1:pt1,p2:{time:p.time,price:pr},c:'#0284c7'});pt1=null;save();renDraws();setTool('cursor');}}
+}
+class TL{constructor(c,s,p1,p2,col){this.c=c;this.s=s;this.p1=p1;this.p2=p2;this.col=col;}paneViews(){const x1=this.c.timeScale().timeToCoordinate(this.p1.time),x2=this.c.timeScale().timeToCoordinate(this.p2.time),y1=this.s.priceToCoordinate(this.p1.price),y2=this.s.priceToCoordinate(this.p2.price),col=this.col;return[{renderer(){return{draw(t){if(x1===null||x2===null||y1===null||y2===null)return;t.useMediaCoordinateSpace(({context:ctx})=>{ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();});}};}}];}}
+function renDraws(){if(!cSr)return;pLines.forEach(x=>cSr.removePriceLine(x));pLines=[];tPrims.forEach(x=>cSr.detachPrimitive(x));tPrims=[];const d=gd();d.h.forEach(h=>pLines.push(cSr.createPriceLine({price:+h.p,color:h.c,lineWidth:2,lineStyle:2,axisLabelVisible:true,title:h.l})));d.t.forEach(t=>{const tp=new TL(cCh,cSr,t.p1,t.p2,t.c);cCh.attachPrimitive(tp);tPrims.push(tp);});document.getElementById('srCnt').textContent=d.h.length+d.t.length;}
+window.openDraw=()=>{const d=gd();document.getElementById('drawBody').innerHTML=d.h.map((h,i)=>`<div style="display:flex;gap:6px;"><input type="text" value="${h.l}" onchange="gd().h[${i}].l=this.value;save();renDraws();"/><input type="number" step="any" value="${h.p}" onchange="gd().h[${i}].p=+this.value;save();renDraws();"/><button class="btn danger sm" onclick="gd().h.splice(${i},1);save();renDraws();openDraw();">✕</button></div>`).join('')||'Koi line nahi hai.';opMod('drawModal');};
+window.clrDraws=()=>{st.draws[dk()]={h:[],t:[]};save();renDraws();openDraw();};
+
+// NEWS WITH IMPACT + UNREAD TRACKING
+function impact(t,b=''){
+  const s=(t+' '+b).toLowerCase();
+  if(s.includes('unlock')) return {cat:'Token Unlock',imp:'🔴 Negative',why:'Supply barhegi = price girne ka chance.'};
+  if(s.includes('burn')) return {cat:'Token Burn',imp:'🟢 Positive',why:'Supply kam hogi = price barhne ka chance.'};
+  if(s.includes('whale')||s.includes('inflow')||s.includes('outflow')) return s.includes('outflow')||s.includes('buy')?{cat:'Whale',imp:'🟢 Positive',why:'Whales accumulation kar rahi hain.'}:{cat:'Whale',imp:'🔴 Negative',why:'Whale selling / exchange inflow pressure.'};
+  if(s.includes('etf')||s.includes('approv')||s.includes('list')||s.includes('partner')||s.includes('rate cut')||s.includes('rally')||s.includes('surge')) return {cat:'Bullish',imp:'🟢 Positive',why:'Adoption / inflow se buying barhegi.'};
+  if(s.includes('hack')||s.includes('sec')||s.includes('ban')||s.includes('sue')||s.includes('rate hike')||s.includes('crash')) return {cat:'Risk/SEC',imp:'🔴 Negative',why:'Fear aur regulatory pressure.'};
+  return {cat:'Market',imp:'🟡 Neutral',why:'General market update.'};
+}
+function syncNewsBadge() {
+  const un = newsArr.filter(n => !st.readNewsIds.includes(n.url || n.title)).length;
+  const btn = Array.from(document.querySelectorAll('.drawer-menu .d-item')).find(b => b.textContent.includes('News'));
+  if (btn) btn.innerHTML = `📰 News &amp; Updates ${un > 0 ? `<span class="badge b-long" style="margin-left:auto;">${un}</span>` : ''}`;
+}
+async function getNews(){
+  try{
+    const r=await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN').then(x=>x.json());
+    if (r?.Data?.length) newsArr=r.Data.slice(0,45).map(n=>({...n,...impact(n.title,(n.body||'')+' '+n.source),pkt:pkt(n.published_on*1000)}));
+  }catch{}
+  if(!newsArr.length){
+    try{
+      const rss=await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://cointelegraph.com/rss').then(x=>x.json());
+      if(rss?.items?.length) newsArr=rss.items.map(n=>({title:n.title,source:'Cointelegraph',url:n.link,categories:n.categories?.join(' ')||'',...impact(n.title,n.description||''),pkt:pkt(Date.parse(n.pubDate)||Date.now())}));
+    }catch{}
+  }
+  if(newsArr.length){
+    document.getElementById('newsTicker').textContent=newsArr.slice(0,8).map(n=>`${n.imp} [${n.cat}] ${n.title} (${n.pkt})`).join('   ⚡   ');
+    syncNewsBadge();
+    const top=newsArr[0], key=top.url||top.title;
+    if(lastTopNewsUrl && key!==lastTopNewsUrl && st.appCfg.newsAlert && top.cat!=='Market'){
+      toast(`📰 Breaking ${top.cat}: ${top.title.slice(0,55)}...`, 4000);
+      if(st.appCfg.soundAlert) playBeep();
+    }
+    lastTopNewsUrl=key;
+  }
+}
+
+// AUDIT HISTORY + ONE-BY-ONE & ONE-CLICK DELETE + PAUSE PAPER TRADING
+window._audDelOne = idx => {
+  if (idx < 0 || idx >= st.sigAudit.length) return;
+  st.sigAudit.splice(idx, 1); save(); renderAuditResults(); toast('🗑️ Trade Deleted!');
+};
+window._audDelOpen = () => {
+  const cnt = st.sigAudit.filter(x => x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN').length;
+  if (!cnt) return toast('Koi open/ready paper trade nahi hai.');
+  if (!confirm(`Kya aap tamaam ${cnt} Open/Ready paper trades delete karna chahte hain?`)) return;
+  st.sigAudit = st.sigAudit.filter(x => !(x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'));
+  save(); renderAuditResults(); toast(`🗑️ ${cnt} Open/Ready Trades Deleted!`);
+};
+window._audDelClosed = () => {
+  const cnt = st.sigAudit.filter(x => !(x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN')).length;
+  if (!cnt) return toast('Koi audited (closed) trade nahi hai.');
+  if (!confirm(`Kya aap tamaam ${cnt} audited (TP/SL/BE) trades delete karna chahte hain?`)) return;
+  st.sigAudit = st.sigAudit.filter(x => (x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'));
+  save(); renderAuditResults(); toast(`🗑️ ${cnt} Audited Trades Deleted!`);
+};
+window._audDelAll = () => {
+  if (!st.sigAudit.length) return toast('Audit list pehle se khali hai.');
+  if (!confirm('Kya aap poori Audit History aur Paper Trades aik sath delete karna chahte hain?')) return;
+  st.sigAudit = []; save(); renderAuditResults(); toast('🗑️ Poori Audit History Delete Ho Gayi!');
+};
+
+function renderAuditResults() {
+  const resBox = document.getElementById('audResultsBox');
+  if (!resBox) return;
+  const q = audQuery.trim().toUpperCase(), usd = +(st.appCfg?.paperUsd || 100);
+  const baseLive = st.sigAudit || [], baseBt = audBtAll.length ? audBtAll : btTp12();
+  const srcList = aTab === 'bt' ? baseBt : baseLive;
+  const coinCounts = {};
+  srcList.forEach(x => { const s=(x.sym||st.sym||'').toUpperCase(); if(s) coinCounts[s]=(coinCounts[s]||0)+1; });
+  const topCoins = Object.entries(coinCounts).sort((a,b)=>b[1]-a[1]);
+
+  const filtered = srcList.filter(x => {
+    const hay = `${x.sym||''} ${x.mkt||''} ${x.tf||''} ${x.dir||''}`.toUpperCase();
+    if (q && !hay.includes(q)) return false;
+    if (audStFilter==='READY') return x.status==='READY';
+    if (audStFilter==='ACTIVE') return x.status==='ACTIVE'||x.status==='OPEN';
+    if (audStFilter==='TP1') return String(x.status||'').includes('TP1');
+    if (audStFilter==='TP2') return String(x.status||'').includes('TP2');
+    if (audStFilter==='SL') return String(x.status||'').includes('SL');
+    return true;
+  });
+
+  const statBase = srcList.filter(x => !q || `${x.sym||''} ${x.mkt||''} ${x.tf||''} ${x.dir||''}`.toUpperCase().includes(q));
+  const rdyC = statBase.filter(x=>x.status==='READY').length;
+  const actList = statBase.filter(x=>x.status==='ACTIVE'||x.status==='OPEN');
+  const tp1C = statBase.filter(x=>String(x.status||'').includes('TP1')).length;
+  const tp2C = statBase.filter(x=>String(x.status||'').includes('TP2')).length;
+  const slC  = statBase.filter(x=>String(x.status||'').includes('SL')).length;
+  const cls = tp1C+tp2C+slC, wr = cls ? (((tp1C+tp2C)/cls)*100).toFixed(1) : '0.0';
+  const liveUsd = actList.reduce((a,x)=>a+usd*((x.pnl||0)/100), 0);
+
+  const openTotal = baseLive.filter(x=>x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN').length;
+  const closedTotal = baseLive.length - openTotal;
+
+  const tabsEl = document.getElementById('audTabsBox');
+  if (tabsEl) tabsEl.innerHTML = `<button class="tab-btn ${aTab==='live'?'active':''}" onclick="aTab='live';window._ra();">📡 Live Paper (${baseLive.length})</button><button class="tab-btn ${aTab==='bt'?'active':''}" onclick="aTab='bt';window._ra();">📈 Backtest (${baseBt.length})</button>`;
+
+  const liveCtrlBar = aTab === 'live' ? `
+    <div class="${st.appCfg.paperPaused?'pause-banner':'aud-bar'}">
+      <span>${st.appCfg.paperPaused?'⏸️ Paper Trading PAUSED (Naye signals save nahi honge)':'▶️ Paper Trading ACTIVE (TP1 par Auto-Breakeven ON)'}</span>
+      <button class="btn sm ${st.appCfg.paperPaused?'primary':'warn'}" onclick="window._togPaperPause()">${st.appCfg.paperPaused?'▶️ Resume Paper':'⏸️ Pause Paper'}</button>
+    </div>
+    <div class="aud-bar">
+      <button class="btn danger sm" onclick="window._audDelOpen()">🗑️ Clear Open/Ready (${openTotal})</button>
+      <button class="btn danger sm" onclick="window._audDelClosed()">🗑️ Clear Audited (${closedTotal})</button>
+      <button class="btn danger sm" onclick="window._audDelAll()">🗑️ Delete All (${baseLive.length})</button>
+    </div>` : '';
+
+  const chipsHtml = topCoins.length ? `<div class="aud-chips"><button class="aud-chip ${!q?'active':''}" onclick="window._audClrSearch()">All (${srcList.length})</button>${topCoins.map(([c,n])=>`<button class="aud-chip ${q===c?'active':''}" onclick="window._audPickCoin('${esc(c)}')">${esc(c.replace('USDT',''))} (${n})</button>`).join('')}</div>` : '';
+  const stFilters = `<div style="display:flex;gap:4px;flex-wrap:wrap;">${[['ALL','All'],['READY',`⏳ Ready (${rdyC})`],['ACTIVE',`📈 Active (${actList.length})`],['TP1',`TP1 (${tp1C})`],['TP2',`TP2 (${tp2C})`],['SL',`SL (${slC})`]].map(([k,lbl])=>`<button class="btn sm ${audStFilter===k?'active':''}" onclick="window._audSetSt('${k}')">${lbl}</button>`).join('')}</div>`;
+  const fmtP = v => { const n=+v; return !Number.isFinite(n)?'--':n>=1000?n.toFixed(2):n>=1?n.toFixed(4):n>=0.01?n.toFixed(5):n.toFixed(8); };
+  const rows = filtered.map(x => {
+    const isRdy = x.status==='READY', isAct = x.status==='ACTIVE'||x.status==='OPEN', pd = usd*((x.pnl||0)/100);
+    const stTxt = isRdy ? '⏳ WAITING ENTRY' : isAct ? `📈 PAPER LIVE (${(x.pnl||0)>=0?'+':''}${(x.pnl||0).toFixed(2)}% / ${pd>=0?'+':''}$${pd.toFixed(2)})` : `${esc(x.status)} (${(x.pnl||0)>=0?'+':''}${(x.pnl||0).toFixed(2)}% / ${pd>=0?'+':''}$${pd.toFixed(2)})`;
+    const stCol = isRdy ? '#0284c7' : String(x.status).includes('TP') ? 'var(--g2)' : String(x.status).includes('SL') ? 'var(--red)' : 'var(--warn)';
+    const realIdx = aTab === 'live' ? st.sigAudit.indexOf(x) : -1;
+    const delBtn = realIdx >= 0 ? `<button class="btn danger sm" title="Delete" onclick="window._audDelOne(${realIdx})">🗑️</button>` : '';
+    const beBadge = x.beMoved ? `<span class="badge b-be">🛡️ BE (SL→Entry)</span>` : '';
+    return `<div style="border:1px solid ${isAct?'var(--g2)':isRdy?'#38bdf8':'var(--bdr)'};border-radius:8px;padding:7px;font-size:11px;background:var(--bg);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;font-weight:800;">
+        <span>${esc(x.sym||st.sym)} <span class="badge ${(x.mkt||st.mkt)==='PERP'?'b-perp':'b-spot'}">${esc(x.mkt||st.mkt)}</span> <span class="badge ${x.dir==='LONG'?'b-long':'b-short'}">${esc(x.dir)}</span> ${beBadge}</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span style="color:${stCol};">${stTxt}</span>${delBtn}</span>
+      </div>
+      <div style="color:var(--mut);margin-top:2px;">Entry: ${fmtP(x.entry)} ${x.curP?`• Now: <b>${fmtP(x.curP)}</b>`:''} • TP1: ${fmtP(x.tp1)} • TP2: ${fmtP(x.tp2||x.tp1)} • SL: ${fmtP(x.sl)}</div>
+      <div style="font-size:10px;color:var(--mut);margin-top:2px;">${x.tm?pkt(x.tm):'--'}</div>
+    </div>`;
+  }).join('') || '<div style="padding:10px;color:var(--mut);text-align:center;">Is list mein koi trade nahi hai.</div>';
+
+  resBox.innerHTML = `${liveCtrlBar}${aTab==='bt'?`<div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn primary sm" onclick="window._audRunMultiBt()" ${audBtLoading?'disabled':''}>${audBtLoading?'⏳ Scanning...':'🌐 Overall Top Coins Scan'}</button></div>`:''}
+    ${chipsHtml} ${stFilters}
+    <div class="sig-grid">
+      <div class="sig-cell"><span>WIN RATE</span><b style="color:var(--g2);font-size:13px;">${wr}%</b></div>
+      <div class="sig-cell"><span>READY / ACTIVE</span><b>${rdyC} / ${actList.length}</b></div>
+      <div class="sig-cell"><span>LIVE PAPER P&amp;L</span><b style="color:${liveUsd>=0?'var(--g2)':'var(--red)'};">${liveUsd>=0?'+':''}$${liveUsd.toFixed(2)}</b></div>
+      <div class="sig-cell"><span>TP1 / TP2 / SL</span><b>${tp1C} / ${tp2C} / <span style="color:var(--red);">${slC}</span></b></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:5px;max-height:245px;overflow-y:auto;">${rows}</div>`;
+}
+
+window._ra = renderAuditResults;
+window._audSyncClr = () => { const i=document.getElementById('audSearchInp'),c=document.getElementById('audClrBtn'); if(i&&c)c.style.display=i.value.trim()?'inline-flex':'none'; };
+window._audDoSearch = () => { audQuery = (document.getElementById('audSearchInp')?.value||'').trim().toUpperCase(); renderAuditResults(); };
+window._audClrSearch = () => { audQuery=''; const i=document.getElementById('audSearchInp'); if(i)i.value=''; renderAuditResults(); };
+window._audPickCoin = s => { audQuery=s; const i=document.getElementById('audSearchInp'); if(i)i.value=s; renderAuditResults(); };
+window._audSetSt = s => { audStFilter=s; renderAuditResults(); };
+window._audRunMultiBt = async () => {
+  if (audBtLoading) return; audBtLoading=true; renderAuditResults();
+  const coins=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','SUIUSDT'], ep=st.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines', comb=[];
+  await Promise.all(coins.map(async sym=>{try{const raw=await fetch(`${ep}?symbol=${sym}&interval=${tfCfg(st.tf).api}&limit=200`).then(r=>r.json());if(Array.isArray(raw)&&raw.length>65){const b=raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));comb.push(...btForBars(b,sym,st.mkt,st.tf));}}catch{}}));
+  audBtAll=comb.sort((a,b)=>(b.tm||0)-(a.tm||0)); audBtLoading=false; renderAuditResults(); toast(`✅ ${coins.length} coins scanned!`);
+};
+
+// MENU FEATURES
+window.openFeat = async (f, extra) => {
+  togDraw(false); const t=document.getElementById('fTit'), b=document.getElementById('fBody'); opMod('featModal');
+
+  if (f === 'audit') {
+    t.textContent = '📊 Signal Audit & Live Paper Trading';
+    b.innerHTML = `<div class="tabs" id="audTabsBox"></div>
+      <div style="display:flex;gap:5px;align-items:center;"><input type="text" id="audSearchInp" placeholder="Coin search..." value="${esc(audQuery)}" oninput="window._audSyncClr()" onkeydown="if(event.key==='Enter')window._audDoSearch();" /><button class="btn primary sm" onclick="window._audDoSearch()">🔍</button><button class="btn sm" id="audClrBtn" style="display:${audQuery?'inline-flex':'none'};" onclick="window._audClrSearch()">✕</button></div>
+      <div id="audResultsBox" style="display:flex;flex-direction:column;gap:7px;"></div>`;
+    renderAuditResults();
+    await processReadyAndActive();
+    renderAuditResults();
+  } else if (f === 'notifs') {
+    t.textContent = '🔔 Signal Notifications';
+    const renNf = () => {
+      const list = st.sigNotifs || [], un = list.filter(x=>!x.read).length;
+      b.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <b>Unread: ${un} / Total: ${list.length}</b>
+        <div style="display:flex;gap:4px;">
+          <button class="btn primary sm" onclick="st.sigNotifs.forEach(x=>x.read=true);save();updateNotifBadge();window._renNf();">✓ Mark All Read</button>
+          <button class="btn danger sm" onclick="st.sigNotifs=[];save();updateNotifBadge();window._renNf();">🗑️ Clear</button>
+        </div>
+      </div>` + (list.map((n,i)=>`<div onclick="st.sigNotifs[${i}].read=true;save();updateNotifBadge();openCoin('${n.sym}','${n.mkt}');" style="cursor:pointer;border:1.5px solid ${n.read?'var(--bdr)':'var(--g2)'};background:${n.read?'var(--bg)':'var(--soft)'};opacity:${n.read?'.72':'1'};border-radius:9px;padding:8px;font-size:11px;">
+        <div style="display:flex;justify-content:space-between;font-weight:800;">
+          <span>${n.read?'':'🟢 '} ${n.sym} (${n.mkt} ${n.tf}) <span class="badge ${n.dir==='LONG'?'b-long':'b-short'}">${n.dir}</span></span>
+          <span>${pkt(n.tm)}</span>
+        </div>
+        <div style="color:var(--mut);margin-top:2px;">Entry: ${n.entry} • TP1: ${n.tp1} • TP2: ${n.tp2} • SL: ${n.sl}</div>
+        <div style="direction:rtl;text-align:right;margin-top:2px;">${esc((n.why||'').split('|')[0])}</div>
+      </div>`).join('') || '<div style="padding:12px;color:var(--mut);text-align:center;">Abhi koi signal notification nahi hai.</div>');
+    };
+    window._renNf = renNf; renNf();
+  } else if (f === 'news') {
+    t.textContent = '📰 Worldwide Crypto News (PKT)';
+    const renN = (q='') => {
+      const u = q.toUpperCase().trim();
+      const base = newsArr.filter(n => !u || (n.title+' '+(n.categories||'')).toUpperCase().includes(u));
+      const pos = base.filter(x=>x.imp.includes('Positive')).length, neg = base.filter(x=>x.imp.includes('Negative')).length, neu = base.length - pos - neg;
+      const list = newsImpFlt==='ALL' ? base : base.filter(x => x.imp.includes(newsImpFlt));
+      const un = base.filter(n=>!st.readNewsIds.includes(n.url||n.title)).length;
+      document.getElementById('nTopCtrl').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn sm ${newsImpFlt==='ALL'?'active':''}" onclick="window._setNImp('ALL')">All (${base.length})</button>
+            <button class="btn sm ${newsImpFlt==='Positive'?'active':''}" onclick="window._setNImp('Positive')">🟢 Positive (${pos})</button>
+            <button class="btn sm ${newsImpFlt==='Negative'?'active':''}" onclick="window._setNImp('Negative')">🔴 Negative (${neg})</button>
+            <button class="btn sm ${newsImpFlt==='Neutral'?'active':''}" onclick="window._setNImp('Neutral')">🟡 Neutral (${neu})</button>
+          </div>
+          <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+            <button class="btn sm ${st.appCfg.newsAlert?'primary':''}" onclick="st.appCfg.newsAlert=!st.appCfg.newsAlert;save();window._rn(nFltInp.value);">🔔 ${st.appCfg.newsAlert?'ON':'OFF'}</button>
+            <button class="btn sm" onclick="newsArr.forEach(n=>{const k=n.url||n.title;if(!st.readNewsIds.includes(k))st.readNewsIds.push(k);});st.readNewsIds=st.readNewsIds.slice(-120);save();syncNewsBadge();window._rn(nFltInp.value);">✓ Read All (${un})</button>
+          </div>
+        </div>`;
+      document.getElementById('nFeed').innerHTML = list.map(n => {
+        const idx = newsArr.indexOf(n), k = n.url || n.title, isRead = st.readNewsIds.includes(k);
+        const bg = n.imp.includes('Positive') ? '#dcfce7' : n.imp.includes('Negative') ? '#fee2e2' : '#fef3c7';
+        const tc = n.imp.includes('Positive') ? '#15803d' : n.imp.includes('Negative') ? '#dc2626' : '#b45309';
+        return `<div class="news-item" onclick="window._markNR(${idx})" style="cursor:pointer;border:1.5px solid ${isRead?'var(--bdr)':tc};opacity:${isRead?'.78':'1'};">
+          <div style="background:${bg};color:${tc};padding:4px 7px;border-radius:6px;font-size:10.5px;font-weight:800;">${isRead?'':'🔵 NEW • '}Market Impact: ${n.imp} — ${n.why}</div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:2px;"><b>${esc(n.source)} • ${n.cat}</b><span>${n.pkt}</span></div>
+          <b style="font-size:12px;">${esc(n.title)}</b>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;">
+            <a class="btn sm" href="${n.url}" target="_blank" onclick="event.stopPropagation();window._markNR(${idx});">Source</a>
+            <a class="btn sm" href="https://tokenomist.ai" target="_blank" onclick="event.stopPropagation();">Tokenomist</a>
+            <a class="btn sm" href="https://platform.arkhamintelligence.com" target="_blank" onclick="event.stopPropagation();">Arkham</a>
+          </div>
+        </div>`;
+      }).join('') || 'Is category mein koi news nahi mili.';
+    };
+    window._setNImp = v => { newsImpFlt=v; renN(document.getElementById('nFltInp')?.value||''); };
+    window._markNR = idx => { const n=newsArr[idx]; if(!n)return; const k=n.url||n.title; if(!st.readNewsIds.includes(k)){st.readNewsIds.push(k);st.readNewsIds=st.readNewsIds.slice(-120);save();syncNewsBadge();renN(document.getElementById('nFltInp')?.value||'');} };
+    window._rn = renN;
+    b.innerHTML = `<div style="display:flex;gap:5px;flex-wrap:wrap;"><input type="text" id="nFltInp" style="flex:1;min-width:130px;" placeholder="Search coin e.g. BTC, SOL..." oninput="window._rn(this.value)"/><select style="width:auto;" onchange="st.appCfg.newsScanInt=this.value;save();applyAutoScans();toast('News Scan: '+this.value);">${scanOptsHtml(st.appCfg.newsScanInt)}</select><button class="btn primary sm" onclick="newsArr=[];getNews().then(()=>window._rn(nFltInp.value))">↻</button></div><div id="nTopCtrl"></div><div id="nFeed" style="display:flex;flex-direction:column;gap:7px;">Loading worldwide news...</div>`;
+    if (!newsArr.length) await getNews();
+    renN('');
+  } else if (f === 'smart') {
+    t.textContent = '💎 Binance-Style Smart Money';
+    const barHtml = (lPct, sPct, lLbl, sLbl) => `
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:3px;"><span style="color:var(--g2);">🟢 ${lLbl}: ${lPct.toFixed(1)}%</span><span style="color:var(--red);">${sPct.toFixed(1)}% :${sLbl} 🔴</span></div>
+      <div style="height:10px;border-radius:6px;background:#fee2e2;overflow:hidden;display:flex;"><div style="width:${lPct}%;background:#16a34a;"></div><div style="width:${sPct}%;background:#dc2626;"></div></div>`;
+    b.innerHTML = `<div style="display:flex;gap:5px;"><input type="text" id="smInp" value="${st.sym}" placeholder="Coin e.g. BTC, ETH, SOL..." onkeydown="if(event.key==='Enter')window._loadBinSM(smInp.value)"/><button class="btn primary sm" onclick="window._loadBinSM(smInp.value)">Check</button></div>
+      <div class="aud-chips">${['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','SUIUSDT','ADAUSDT'].map(c=>`<button class="aud-chip" onclick="smInp.value='${c}';window._loadBinSM('${c}')">${c.replace('USDT','')}</button>`).join('')}</div>
+      <div id="smCardBox">Loading Binance Smart Money...</div>`;
+    window._loadBinSM = async sym => {
+      const box = document.getElementById('smCardBox'); if(!box)return;
+      sym = (sym||st.sym).toUpperCase().trim(); if(!sym.endsWith('USDT')) sym+='USDT';
+      box.textContent = `Loading ${sym}...`;
+      try {
+        const [oi,posR,accR,glbR,tkR,frR,agg] = await Promise.all([
+          fetch(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${sym}`).then(r=>r.json()),
+          fetch(`https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=${sym}&period=1h&limit=1`).then(r=>r.json()),
+          fetch(`https://fapi.binance.com/futures/data/topLongShortAccountRatio?symbol=${sym}&period=1h&limit=1`).then(r=>r.json()),
+          fetch(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=1h&limit=1`).then(r=>r.json()),
+          fetch(`https://fapi.binance.com/futures/data/takerlongshortRatio?symbol=${sym}&period=1h&limit=1`).then(r=>r.json()),
+          fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${sym}&limit=1`).then(r=>r.json()),
+          fetch(`https://fapi.binance.com/fapi/v1/aggTrades?symbol=${sym}&limit=400`).then(r=>r.json())
+        ]);
+        const tkP=prT.find(x=>x.symbol===sym), price=tkP?+tkP.lastPrice:1, oiUsd=(+oi.openInterest||0)*price;
+        const pL=posR[0]?+posR[0].longAccount*100:50, pS=100-pL, aL=accR[0]?+accR[0].longAccount*100:50, aS=100-aL, gL=glbR[0]?+glbR[0].longAccount*100:50, gS=100-gL;
+        const tBuy=tkR[0]?+tkR[0].buyVol*price:0, tSell=tkR[0]?+tkR[0].sellVol*price:0, tTot=(tBuy+tSell)||1, tbPct=(tBuy/tTot)*100, tsPct=100-tbPct;
+        const fnd=frR[0]?(+frR[0].fundingRate*100).toFixed(4)+'%':'--';
+        let wB=0,wS=0; for(const t of agg){const u=(+t.p)*(+t.q);if(u>=10000){if(!t.m)wB+=u;else wS+=u;}}
+        const wTot=(wB+wS)||1, wbPct=(wB/wTot)*100, wsPct=100-wbPct, bias=(pL+tbPct+wbPct)/3;
+        const biasTxt = bias>=54?'🟢 SMART MONEY BULLISH':bias<=46?'🔴 SMART MONEY BEARISH':'🟡 NEUTRAL / MIXED';
+        box.innerHTML = `<div style="padding:8px;border-radius:8px;background:var(--soft);border:1.5px solid ${bias>=54?'var(--g2)':bias<=46?'var(--red)':'#f59e0b'};font-weight:800;text-align:center;margin-bottom:8px;">${sym} • ${biasTxt}</div>
+          <div class="sig-grid"><div class="sig-cell"><span>OPEN INTEREST</span><b>${fmtUsd(oiUsd)}</b></div><div class="sig-cell"><span>FUNDING</span><b>${fnd}</b></div><div class="sig-cell"><span>TAKER DELTA (1H)</span><b style="color:${tBuy>=tSell?'var(--g2)':'var(--red)'};">${fmtUsd(tBuy-tSell)}</b></div><div class="sig-cell"><span>WHALE NET ($10K+)</span><b style="color:${wB>=wS?'var(--g2)':'var(--red)'};">${fmtUsd(wB-wS)}</b></div></div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+            <div class="news-item"><b>1. Top Trader Positions (Long vs Short)</b>${barHtml(pL,pS,'Long','Short')}</div>
+            <div class="news-item"><b>2. Top Trader Accounts (Long vs Short)</b>${barHtml(aL,aS,'Long','Short')}</div>
+            <div class="news-item"><b>3. Taker Buy vs Sell Volume (1H)</b>${barHtml(tbPct,tsPct,`Buy ${fmtUsd(tBuy)}`,`Sell ${fmtUsd(tSell)}`)}</div>
+            <div class="news-item"><b>4. Live Whale Orders ($10K+ Flow)</b>${barHtml(wbPct,wsPct,`Buy ${fmtUsd(wB)}`,`Sell ${fmtUsd(wS)}`)}</div>
+            <div class="news-item"><b>5. All Traders Ratio</b>${barHtml(gL,gS,'Long','Short')}</div>
+          </div><button class="btn primary" style="margin-top:8px;width:100%;" onclick="openCoin('${sym}','PERP')">Open ${sym} Futures Chart →</button>`;
+      } catch { box.textContent = 'Binance Futures Smart Money data nahi mila.'; }
+    };
+    window._loadBinSM(st.sym);
+  } else if (f === 'whales') {
+    t.textContent = '🐋 Live Whales Flow (Overall + Search)';
+    b.innerHTML = `<div style="display:flex;gap:5px;"><input type="text" id="wCoinInp" placeholder="Search coin e.g. BTC, ETH, SOL..." onkeydown="if(event.key==='Enter')window._chkWhale(wCoinInp.value)"/><select id="wMktInp" style="max-width:90px;"><option value="SPOT">SPOT</option><option value="PERP" selected>PERP</option></select><button class="btn primary sm" onclick="window._chkWhale(wCoinInp.value)">Check</button></div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;"><a class="btn sm" href="https://tokenomist.ai" target="_blank">Tokenomist</a><a class="btn sm" href="https://platform.arkhamintelligence.com" target="_blank">Arkham</a><a class="btn sm" href="https://whale-alert.io" target="_blank">Whale Alert</a></div>
+      <div id="wResBox">Loading overall whale orders ($10K+)...</div>`;
+    const fetchW = async (sym, mkt) => {
+      try {
+        const ep = mkt==='PERP' ? 'https://fapi.binance.com/fapi/v1/aggTrades' : 'https://data-api.binance.vision/api/v3/aggTrades';
+        const tr = await fetch(`${ep}?symbol=${sym}&limit=500`).then(r=>r.json());
+        let wB=0, wS=0, cnt=0;
+        for (const x of tr) { const u=(+x.p)*(+x.q); if(u>=10000){ cnt++; if(!x.m)wB+=u; else wS+=u; } }
+        const res = { wBuy:wB, wSell:wS, wCnt:cnt, netWhale:wB-wS, tm:Date.now() };
+        whaleCache[`${sym}_${mkt}`] = res; return res;
+      } catch { return null; }
+    };
+    window._chkWhale = async sym => {
+      const box = document.getElementById('wResBox'), mkt = document.getElementById('wMktInp')?.value || 'PERP';
+      if (!box) return;
+      sym = (sym||'').toUpperCase().trim();
+      if (sym) {
+        const s = sym.endsWith('USDT') ? sym : sym+'USDT';
+        box.textContent = `Checking ${s} whale orders...`;
+        const w = await fetchW(s, mkt);
+        if (!w) { box.textContent = 'Data nahi mila.'; return; }
+        box.innerHTML = `<div class="sig-grid"><div class="sig-cell"><span>WHALE BUY ($10K+)</span><b style="color:var(--g2);">${fmtUsd(w.wBuy)}</b></div><div class="sig-cell"><span>WHALE SELL ($10K+)</span><b style="color:var(--red);">${fmtUsd(w.wSell)}</b></div><div class="sig-cell"><span>NET FLOW</span><b style="color:${w.netWhale>=0?'var(--g2)':'var(--red)'};">${fmtUsd(w.netWhale)}</b></div><div class="sig-cell"><span>ORDERS</span><b>${w.wCnt}</b></div></div><button class="btn primary sm" onclick="openCoin('${s}','${mkt}')">Open ${s} Chart →</button> <button class="btn sm" onclick="wCoinInp.value='';window._chkWhale('');">Show Overall List</button>`;
+        return;
+      }
+      const list = ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','SUIUSDT','ADAUSDT','1000PEPEUSDT','ZECUSDT'];
+      const rows = await Promise.all(list.map(async s => {
+        const w = await fetchW(s, 'PERP'); if (!w) return '';
+        return `<div class="coin-row" onclick="openCoin('${s}','PERP')"><div><b>${s}</b> <span class="badge b-perp">PERP</span><div style="font-size:10px;color:var(--mut);">Buy: ${fmtUsd(w.wBuy)} | Sell: ${fmtUsd(w.wSell)} (${w.wCnt} orders)</div></div><div style="text-align:right;"><span class="badge ${w.netWhale>=0?'b-long':'b-short'}">Net: ${fmtUsd(w.netWhale)}</span></div></div>`;
+      }));
+      box.innerHTML = rows.join('') || 'Whales data load nahi hua.';
+    };
+    window._chkWhale('');
+  } else if (f === 'settings') {
+    t.textContent = '⚙️ Overall App Settings';
+    const th = prevTheme || st.theme || DEF_TH, cfg = st.appCfg || DEF.appCfg;
+    const tabsH = `<div class="tabs">${[['gen','⚙️ General'],['des','🎨 Design'],['alr','🔔 Alerts'],['ind','📈 Chart'],['sec','🔒 Security'],['bak','💾 Backup']].map(([k,l])=>`<button class="tab-btn ${sTab===k?'active':''}" onclick="sTab='${k}';openFeat('settings');">${l}</button>`).join('')}</div>`;
+    let bodyH = '';
+    if (sTab==='gen') {
+      bodyH = `<div class="f-grid">
+        <div class="field"><label>Chart Mode</label><select id="os_ch"><option value="tv" ${st.chartMode==='tv'?'selected':''}>TradingView Pro</option><option value="custom" ${st.chartMode==='custom'?'selected':''}>Custom MAs</option></select></div>
+        <div class="field"><label>Default Market</label><select id="os_mk"><option value="SPOT" ${st.mkt==='SPOT'?'selected':''}>SPOT</option><option value="PERP" ${st.mkt==='PERP'?'selected':''}>PERP</option></select></div>
+        <div class="field"><label>Timeframe</label><select id="os_tf">${TFS.map(x=>`<option ${st.tf===x?'selected':''}>${x}</option>`).join('')}</select></div>
+        <div class="field"><label>Account / Paper ($)</label><input type="number" id="os_usd" value="${cfg.paperUsd||100}"/></div>
+        <div class="field"><label>Risk per Trade (%)</label><input type="number" step="0.5" id="os_rsk" value="${cfg.riskPct||1}"/></div>
+        <div class="field"><label>Pause Paper Trading</label><input type="checkbox" id="os_pp" style="width:auto;" ${cfg.paperPaused?'checked':''}/></div>
+        <div class="field"><label>News Auto-Scan</label><select id="os_ns">${scanOptsHtml(cfg.newsScanInt)}</select></div>
+        <div class="field"><label>Signal Auto-Scan</label><select id="os_ss">${scanOptsHtml(cfg.sigScanInt)}</select></div>
+        <div class="field"><label>Ticker Speed</label><select id="os_ts"><option value="20" ${cfg.tickSpeed==20?'selected':''}>Fast</option><option value="35" ${cfg.tickSpeed==35?'selected':''}>Normal</option><option value="55" ${cfg.tickSpeed==55?'selected':''}>Slow</option></select></div>
+        <div class="field"><label>Audit Button (Home)</label><input type="checkbox" id="os_au" style="width:auto;" ${cfg.showAudit!==false?'checked':''}/></div>
+        <div class="field"><label>Alerts Button (Home)</label><input type="checkbox" id="os_nf" style="width:auto;" ${cfg.showNotifBtn!==false?'checked':''}/></div>
+      </div><button class="btn primary" onclick="st.mkt=os_mk.value;st.tf=os_tf.value;st.appCfg={...st.appCfg,paperUsd:+os_usd.value||100,riskPct:+os_rsk.value||1,paperPaused:os_pp.checked,newsScanInt:os_ns.value,sigScanInt:os_ss.value,tickSpeed:+os_ts.value,showAudit:os_au.checked,showNotifBtn:os_nf.checked};save();applyAppCfg();setChMode(os_ch.value);loadChart();toast('✅ Settings Saved!');">💾 Save General</button>`;
+    } else if (sTab==='des') {
+      const rf=()=>({mode:dMode.value,accent:dAcc.value,tickShow:dTShow.checked,tickBg:dTBg.value,tickTxt:dTTxt.value,headBg:dHBg.value,botBg:dBBg.value,chH:+dChH.value,fontSz:+dFnt.value,upCol:dUp.value,dnCol:dDn.value});
+      window._pd=()=>{prevTheme=rf();applyVisualAndPatches();toast('👁️ Preview ON');};
+      window._sd=()=>{st.theme=rf();prevTheme=null;save();applyVisualAndPatches();toast('💾 Design Saved!');};
+      bodyH = `<div class="f-grid">
+        <div class="field"><label>Theme</label><select id="dMode" onchange="if(this.value==='dark'){dHBg.value='#0f172a';dBBg.value='#0f172a';}else{dHBg.value='#ffffff';dBBg.value='#ffffff';}"><option value="light" ${th.mode==='light'?'selected':''}>Light</option><option value="dark" ${th.mode==='dark'?'selected':''}>Dark</option></select></div>
+        <div class="field"><label>Accent</label><input type="color" id="dAcc" value="${th.accent}"/></div>
+        <div class="field"><label>Ticker Show</label><input type="checkbox" id="dTShow" style="width:auto;" ${th.tickShow?'checked':''}/></div>
+        <div class="field"><label>Ticker BG</label><input type="color" id="dTBg" value="${th.tickBg}"/></div>
+        <div class="field"><label>Ticker Text</label><input type="color" id="dTTxt" value="${th.tickTxt}"/></div>
+        <div class="field"><label>Header BG</label><input type="color" id="dHBg" value="${th.headBg}"/></div>
+        <div class="field"><label>Bottom BG</label><input type="color" id="dBBg" value="${th.botBg}"/></div>
+        <div class="field"><label>Chart Height</label><select id="dChH"><option value="260" ${th.chH==260?'selected':''}>Chota</option><option value="380" ${th.chH==380?'selected':''}>Medium</option><option value="480" ${th.chH==480?'selected':''}>Bara</option></select></div>
+        <div class="field"><label>Font Size</label><select id="dFnt"><option value="11" ${th.fontSz==11?'selected':''}>Chota</option><option value="12" ${th.fontSz==12?'selected':''}>Medium</option><option value="14" ${th.fontSz==14?'selected':''}>Bara</option></select></div>
+        <div class="field"><label>Up Candle</label><input type="color" id="dUp" value="${th.upCol}"/></div>
+        <div class="field"><label>Down Candle</label><input type="color" id="dDn" value="${th.dnCol}"/></div>
+      </div><div style="display:flex;gap:6px;"><button class="btn" onclick="window._pd()">👁️ Preview</button><button class="btn primary" onclick="window._sd()">💾 Save</button><button class="btn danger" onclick="st.theme={...DEF_TH};prevTheme=null;save();applyVisualAndPatches();openFeat('settings');">🔄 Reset</button></div>`;
+    } else if (sTab==='alr') {
+      bodyH = `<div class="f-grid"><div class="field"><label>Signal Alerts</label><button class="btn sm ${st.notif?'primary':''}" onclick="togNotif().then(()=>openFeat('settings'))">${st.notif?'ON':'OFF'}</button></div><div class="field"><label>News Alerts</label><button class="btn sm ${cfg.newsAlert?'primary':''}" onclick="st.appCfg.newsAlert=!st.appCfg.newsAlert;save();openFeat('settings');">${cfg.newsAlert?'ON':'OFF'}</button></div><div class="field"><label>Sound Beep</label><input type="checkbox" style="width:auto;" ${cfg.soundAlert?'checked':''} onchange="st.appCfg.soundAlert=this.checked;save();"/></div></div><button class="btn sm" onclick="playBeep();toast('🔊 Sound Tested!');">🔊 Test Sound</button>`;
+    } else if (sTab==='ind') {
+      bodyH = `<button class="btn primary" onclick="clMod('featModal');openInd('ma')">⚙️ Edit 10 MAs / Vol / Signal RSI</button> <button class="btn" onclick="clMod('featModal');openDraw()">✏️ Manage S/R Lines</button>`;
+    } else if (sTab==='sec') {
+      bodyH = `<div class="f-grid"><div class="field"><label>Admin Name</label><input type="text" id="os_pn" value="${esc(st.admin.name)}"/></div><div class="field"><label>Secret PIN</label><input type="text" id="os_sp" value="${esc(st.admin.secretPin||'7860')}"/></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn primary" onclick="st.admin.name=os_pn.value;st.admin.secretPin=os_sp.value;save();syncAdm();toast('Saved!');">💾 Save</button><button class="btn" onclick="openFeat('privacy')">🔑 Change Password</button></div>`;
+    } else if (sTab==='bak') {
+      bodyH = `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn primary" onclick="const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)]));a.download='mahi-backup.json';a.click();">📥 Export Backup</button><button class="btn" onclick="os_imp.click()">📤 Restore Backup</button><input type="file" id="os_imp" accept=".json" style="display:none;" onchange="const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);if(p.admin){localStorage.setItem(KEY,JSON.stringify(p));location.reload();}}catch{toast('Invalid file');}};r.readAsText(this.files[0]);"/><button class="btn danger" onclick="if(confirm('Audit clear karein?')){st.sigAudit=[];save();toast('Audit Cleared');}">Clear Audit</button></div>`;
+    }
+    b.innerHTML = tabsH + bodyH;
+  } else if (f === 'design') { sTab='des'; openFeat('settings'); }
+  else if (f === 'secret_confirm' && extra) {
+    t.textContent='✨ Nayi Secret Update Mili Hai!'; window._lkUpd=extra;
+    b.innerHTML=`<div style="background:var(--soft);padding:10px;border-radius:8px;"><b>Update:</b> ${esc(extra.lbl)}</div><div style="display:flex;gap:6px;"><button class="btn" onclick="prevPatch={...window._lkUpd,jsRan:false};if(prevPatch.js){new Function(prevPatch.js)();prevPatch.jsRan=true;}applyVisualAndPatches();clMod('featModal');">👁️ Test</button><button class="btn primary" onclick="prevPatch=window._lkUpd;saveActivePreview();clMod('featModal');">💾 Save</button><button class="btn danger" onclick="clMod('featModal');">❌ Cancel</button></div>`;
+  } else if (f === 'secret') {
+    t.textContent='🔗 Secret Update Links & Saved';
+    const items=(st.patchList||[]).map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:6px 8px;border:1px solid var(--bdr);border-radius:7px;"><span>✅ ${i+1}. ${esc(x.label)}</span><button class="btn danger sm" onclick="st.patchList.splice(${i},1);save();applyVisualAndPatches();openFeat('secret');">🗑️ Clear</button></div>`).join('')||'<div style="color:var(--mut);">Koi saved update nahi.</div>';
+    b.innerHTML=`<div class="field"><label>Secret Update Link Paste Karein</label><div style="display:flex;gap:5px;"><input type="text" id="secInp" placeholder="https://.../#upd=1&pin=..."/><button class="btn primary sm" onclick="if(!handleSecretUrl(secInp.value))toast('Sahi link nahi hai');">Open</button></div></div><div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:7px 9px;border-radius:8px;"><b>📌 Saved Updates (${(st.patchList||[]).length})</b><div style="display:flex;gap:4px;"><button class="btn sm" onclick="savedOpen=!savedOpen;openFeat('secret');">${savedOpen?'▲ Minimize':'▼ Show'}</button>${(st.patchList||[]).length?`<button class="btn danger sm" onclick="st.patchList=[];save();applyVisualAndPatches();openFeat('secret');">Clear All</button>`:''}</div></div>${savedOpen?`<div style="display:flex;flex-direction:column;gap:5px;max-height:180px;overflow-y:auto;">${items}</div>`:''}`;
+  } else if (f === 'aichat') {
+    t.textContent='🤖 AI Chat (Hamari History)';
+    b.innerHTML=`<div class="chat-msgs" style="max-height:280px;">${(st.aiChat||[]).map(m=>`<div class="msg-bubble ${m.role==='user'?'admin':''}"><div class="msg-meta"><span>${m.role==='user'?'Aap':'🤖 AI'}</span><span>${pkt(m.tm||Date.now())}</span></div><div>${esc(m.t).replace(/\n/g,'<br>')}</div></div>`).join('')}</div><div style="display:flex;gap:5px;"><input type="text" id="aiMInp" placeholder="Note likhein..."/><button class="btn primary sm" onclick="const v=aiMInp.value.trim();if(!v)return;st.aiChat.push({role:'user',t:v,tm:Date.now()});save();openFeat('aichat');">Save</button><a class="btn sm" href="https://gemini.google.com" target="_blank">🌐 Live AI</a></div>`;
+  } else if (f === 'profile') {
+    t.textContent='👤 Profile'; b.innerHTML=`<div class="field"><label>Name</label><input type="text" id="pN" value="${esc(st.admin.name)}"/></div><button class="btn" onclick="dpFile.click()">📷 Change DP</button><button class="btn primary" onclick="st.admin.name=pN.value;save();syncAdm();clMod('featModal');toast('Saved!');">Save</button>`;
+  } else if (f === 'privacy') {
+    t.textContent='🔒 Privacy & Passcode';
+    b.innerHTML=`<div class="field"><label>Secret Update PIN</label><div style="display:flex;gap:5px;"><input type="text" id="sPin" value="${esc(st.admin.secretPin||'7860')}"/><button class="btn primary sm" onclick="st.admin.secretPin=sPin.value.trim()||'7860';save();toast('PIN Saved!');">Save PIN</button></div></div>
+    <button class="btn primary" onclick="pwBox.style.display='flex'">🔑 Change Password</button>
+    <div id="pwBox" style="display:none;flex-direction:column;gap:7px;background:var(--soft);padding:10px;border-radius:8px;border:1px solid var(--bdr);">
+      <div class="field"><label>Old Password</label><input type="password" id="oldPw" placeholder="Purana password"/></div>
+      <div class="field"><label>New Password</label><input type="password" id="newPw1" placeholder="Naya password"/></div>
+      <div class="field"><label>Confirm Password</label><input type="password" id="newPw2" placeholder="Dobara likhein"/></div>
+      <button class="btn primary sm" onclick="if(oldPw.value!==st.admin.pass){fgBox.style.display='flex';return toast('❌ Purana password ghalat hai!');}if(newPw1.value.length<4||newPw1.value!==newPw2.value)return toast('❌ Match nahi kar raha');st.admin.pass=newPw1.value;save();toast('✅ Password Changed!');clMod('featModal');">Confirm Change</button>
+      <button class="btn sm danger" onclick="fgBox.style.display='flex'">❓ Forgot Password (Admin Reset)</button>
+      <div id="fgBox" style="display:none;flex-direction:column;gap:6px;background:#fff;padding:8px;border-radius:7px;border:1px solid var(--red);">
+        <input type="text" id="admEm" placeholder="Admin ID"/><input type="text" id="admPin" placeholder="Secret PIN"/><input type="password" id="admNewP" placeholder="Naya password"/>
+        <button class="btn danger sm" onclick="if(admEm.value.trim()!==st.admin.email||admPin.value.trim()!==st.admin.secretPin)return toast('❌ Verification ghalat');if(admNewP.value.length<4)return toast('Min 4 chars');st.admin.pass=admNewP.value;save();toast('✅ Reset Done!');clMod('featModal');">Admin Reset</button>
+      </div>
+    </div><div style="background:var(--soft);padding:8px;border-radius:8px;">Admin ID: ${esc(st.admin.email)}</div><button class="btn danger" onclick="if(confirm('Clear all?')){localStorage.removeItem(KEY);location.reload();}">Clear All Data</button>`;
+  } else if (f === 'alpha') {
+    t.textContent='⚡ Binance Alpha Coins';
+    b.innerHTML=['KMNOUSDT','VIRTUALUSDT','AI16ZUSDT','GRIFFAINUSDT','ARCUSDT','COOKIEUSDT','CGPTUSDT','SWARMSUSDT','FARTCOINUSDT','SPXUSDT','BMTUSDT','TUTUSDT'].map(s=>`<div class="coin-row" onclick="openCoin('${s}','PERP')"><b>${s.replace('USDT','')} (Alpha)</b><span class="badge b-perp">Chart &amp; Signal →</span></div>`).join('');
+  } else if (f === 'btcd') {
+    t.textContent='📊 BTC Dominance'; b.innerHTML='<div style="height:340px;width:100%;" id="tvD"></div>';
+    const sc=document.createElement('script'); sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'; sc.async=true;
+    sc.innerHTML=JSON.stringify({autosize:true,symbol:'CRYPTOCAP:BTC.D',interval:'240',theme:'light',style:'1',locale:'en'});
+    const dv=document.createElement('div'); dv.className='tradingview-widget-container'; dv.style.cssText='height:100%;width:100%;';
+    const w=document.createElement('div'); w.className='tradingview-widget-container__widget'; w.style.cssText='height:100%;width:100%;';
+    dv.appendChild(w); dv.appendChild(sc); document.getElementById('tvD').appendChild(dv);
+  }
+};
+
+async function loadChart(){
+  if(st.chartMode==='tv') renderTvMain();
+  try{
+    const c=tfCfg(st.tf), ep=st.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines';
+    const raw=(await fetch(`${ep}?symbol=${st.sym}&interval=${c.api}&limit=600`).then(r=>r.json())).map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));
+    if(c.m==='dir') bars=raw; else{const mp=new Map();for(const b of raw){const k=c.m==='2m'?Math.floor(b.time/120)*120:(()=>{const d=new Date(b.time*1000),ym=d.getUTCFullYear()*12+d.getUTCMonth(),sp=c.m==='2M'?2:3,sy=Math.floor(ym/sp)*sp;return Math.floor(Date.UTC(Math.floor(sy/12),sy%12,1)/1000);})();if(!mp.has(k))mp.set(k,{...b,time:k});else{const u=mp.get(k);u.high=Math.max(u.high,b.high);u.low=Math.min(u.low,b.low);u.close=b.close;u.volume+=b.volume;u.qv+=b.qv;u.tbq+=b.tbq;}}bars=[...mp.values()];}
+    if(bars.length) buildCharts();
+  }catch{toast('Chart load error');}
+  if(ws)ws.close();
+  const c=tfCfg(st.tf), wb=st.mkt==='PERP'?'wss://fstream.binance.com/ws':'wss://data-stream.binance.vision/ws';
+  ws=new WebSocket(`${wb}/${st.sym.toLowerCase()}@kline_${c.api}`);
+  ws.onmessage=e=>{
+    const k=JSON.parse(e.data).k; if(!k||!bars.length) return;
+    const rt=Math.floor(k.t/1000); let bt=rt;
+    if(c.m==='2m') bt=Math.floor(rt/120)*120;
+    else if(c.m==='2M'||c.m==='3M'){const d=new Date(rt*1000),ym=d.getUTCFullYear()*12+d.getUTCMonth(),sp=c.m==='2M'?2:3,sy=Math.floor(ym/sp)*sp;bt=Math.floor(Date.UTC(Math.floor(sy/12),sy%12,1)/1000);}
+    const l=bars[bars.length-1];
+    if(bt===l.time){l.high=Math.max(l.high,+k.h);l.low=Math.min(l.low,+k.l);l.close=+k.c;if(c.m==='dir'){l.open=+k.o;l.volume=+k.v;l.qv=+k.q||l.qv;l.tbq=+k.Q||l.tbq;}if(cSr)cSr.update(l);if(vSr)vSr.update(st.vol.ty==='line'?{time:l.time,value:l.volume}:{time:l.time,value:l.volume,color:l.close>=l.open?'rgba(22,163,74,.45)':'rgba(220,38,38,.42)'});}
+    else if(bt>l.time){bars.push({time:bt,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v,qv:+k.q||0,tbq:+k.Q||0});updData();}
+  };
+}
+
+// Mount Auto-Scan selector in Signals Scanner bar
+const sWrap = document.getElementById('sigAutoWrap');
+if (sWrap && !document.getElementById('sigAutoSel')) {
+  const sel = document.createElement('select');
+  sel.id = 'sigAutoSel'; sel.style.cssText = 'width:auto;padding:3px 6px;font-size:10.5px;';
+  sel.innerHTML = scanOptsHtml(st.appCfg.sigScanInt);
+  sel.onchange = () => {
+    st.appCfg.sigScanInt = sel.value; save(); applyAutoScans();
+    if (sel.value !== 'off') { toast('🤖 Auto-Scan ON: ' + sel.value); deepScanSignals(true); }
+    else toast('🤖 Auto-Scan OFF');
+  };
+  sWrap.appendChild(sel);
+}
+
+document.getElementById('tfStrip').innerHTML=TFS.map(t=>`<button class="tf-btn ${st.tf===t?'active':''}" onclick="st.tf='${t}';save();document.querySelectorAll('.tf-btn').forEach(x=>x.classList.toggle('active',x.textContent==='${t}'));loadChart();">${t}</button>`).join('');
+window.addEventListener('resize',rsz);
+syncAdm(); renChat(); initPTR();
+makeDraggable(document.getElementById('auditBtn'), 'auditPos', () => openFeat('audit'));
+makeDraggable(document.getElementById('notifFloatBtn'), 'notifPos', () => openFeat('notifs'));
+updateNotifBadge(); setChMode(st.chartMode||'tv'); applyAppCfg(); getNews(); loadMkt(); loadChart(); applyVisualAndPatches(); handleSecretUrl(location.href);
+</script>
+</body>
+</html>
+
+
+On Fri, Dec 25, 2026, 11:11 AM Mast Mastana <mastmastanaa@gmail.com> wrote:
+// === PART 2 START ===
+function closeMs(sec,tf){const fx={'1m':60,'2m':120,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'12h':43200,'1d':86400,'3d':259200,'1w':604800};if(fx[tf])return(sec+fx[tf])*1000;const d=new Date(sec*1000),m=tf==='1M'?1:tf==='2M'?2:3;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+m,1);}
+function tickCd(){document.getElementById('pktClk').textContent=pkt(Date.now());const el=document.getElementById('cdPill');if(!bars.length){el.textContent='⏳ --:--';return;}let df=Math.max(0,Math.floor((closeMs(bars[bars.length-1].time,st.tf)-Date.now())/1000));const p=n=>String(n).padStart(2,'0');el.textContent=df>=86400?`⏳ ${Math.floor(df/86400)}d ${p(Math.floor((df%86400)/3600))}h`:df>=3600?`⏳ ${p(Math.floor(df/3600))}:${p(Math.floor((df%3600)/60))}:${p(df%60)}`:`⏳ ${p(Math.floor(df/60))}:${p(df%60)}`;}
+setInterval(tickCd,1000);
+
+function initPTR(){const ma=document.getElementById('mainArea'),ptr=document.getElementById('ptrPill');let py=0,pd=0,ok=false;ma.addEventListener('touchstart',e=>{if(ma.scrollTop<=0&&!e.target.closest('canvas,.float-btn,#tvWrapCard')){py=e.touches[0].clientY;ok=true;pd=0;}else ok=false;},{passive:true});ma.addEventListener('touchmove',e=>{if(!ok)return;pd=e.touches[0].clientY-py;if(pd>25&&ma.scrollTop<=0){ptr.style.top=Math.min(62,pd-35)+'px';ptr.textContent=pd>90?'Release to Refresh!':'Pull to Refresh...';}},{passive:true});ma.addEventListener('touchend',()=>{if(!ok)return;ok=false;ptr.style.top='-44px';if(pd>90){toast('Refreshing App...');setTimeout(()=>{location.href=location.pathname+'?v='+Date.now();},250);}});}
+function makeDraggable(el,posKey,onClickFn){const setPos=(x,y)=>{el.style.left=Math.max(6,Math.min(window.innerWidth-52,x))+'px';el.style.top=Math.max(50,Math.min(window.innerHeight-106,y))+'px';};setPos(st[posKey]?.x??(window.innerWidth-68),st[posKey]?.y??(posKey==='auditPos'?window.innerHeight-125:window.innerHeight-185));let sx=0,sy=0,bx=0,by=0,moved=false,drg=false;const stD=(x,y)=>{drg=true;moved=false;sx=x;sy=y;bx=parseFloat(el.style.left);by=parseFloat(el.style.top);},mvD=(x,y)=>{if(!drg)return;const dx=x-sx,dy=y-sy;if(Math.abs(dx)>5||Math.abs(dy)>5)moved=true;setPos(bx+dx,by+dy);},enD=()=>{if(!drg)return;drg=false;if(moved){st[posKey]={x:parseFloat(el.style.left),y:parseFloat(el.style.top)};save();}else onClickFn();};el.addEventListener('touchstart',e=>{const t=e.touches[0];stD(t.clientX,t.clientY);},{passive:true});el.addEventListener('touchmove',e=>{if(drg){e.preventDefault();const t=e.touches[0];mvD(t.clientX,t.clientY);}},{passive:false});el.addEventListener('touchend',enD);el.addEventListener('mousedown',e=>stD(e.clientX,e.clientY));window.addEventListener('mousemove',e=>mvD(e.clientX,e.clientY));window.addEventListener('mouseup',enD);}
+function updateNotifBadge(){const un=(st.sigNotifs||[]).filter(x=>!x.read).length,b=document.getElementById('nfBadge'),d=document.getElementById('dNfCnt');if(b){b.textContent=un;b.style.display=un>0?'flex':'none';}if(d)d.textContent=un;}
+function pushSignalNotif(o){const dup=(st.sigNotifs||[]).find(x=>x.sym===o.sym&&x.mkt===o.mkt&&x.tf===o.tf&&x.dir===o.dir&&(Date.now()-x.tm)<1800000);if(dup)return;st.sigNotifs.unshift({...o,id:Date.now()+Math.random(),tm:Date.now(),read:false});st.sigNotifs=st.sigNotifs.slice(0,80);save();updateNotifBadge();if(st.appCfg?.soundAlert)playBeep();}
+function playBeep(){try{const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC(),osc=ctx.createOscillator(),g=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(880,ctx.currentTime);g.gain.setValueAtTime(.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.3);osc.connect(g);g.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.3);}catch{}}
+
+function syncScanControls(){
+  const iv=st.appCfg.sigScanInt||'off',on=iv!=='off',ab=document.getElementById('autoScanBtn');
+  if(ab){ab.textContent=on?`🤖 Auto: ${iv.toUpperCase()}`:'🤖 Auto: OFF';ab.classList.toggle('primary',on);}
+  const el=document.getElementById('sigScanStatus');
+  if(el){const t=lastSigScanAt?` • Last: ${pkt(lastSigScanAt)}`:'';el.textContent=on?`🟢 Auto-Scan ON (${iv})${t}`:`🤖 Auto-Scan: OFF (Manual)${t}`;el.style.color=on?'var(--g1)':'var(--mut)';}
+  const sel=document.getElementById('sigAutoSel');if(sel&&sel.value!==iv)sel.value=iv;
+  const sSel=document.getElementById('sigSensSel');if(sSel&&sSel.value!==(st.appCfg.sigSens||'balanced'))sSel.value=st.appCfg.sigSens||'balanced';
+  const pb=document.getElementById('paperPauseTopBtn');if(pb){const p=!!st.appCfg.paperPaused;pb.textContent=p?'▶️ Paper: PAUSED':'⏸️ Paper: ON';pb.classList.toggle('warn',p);}
+}
+window._togAutoScan=()=>{const off=(st.appCfg.sigScanInt||'off')==='off';st.appCfg.sigScanInt=off?'5m':'off';save();applyAutoScans();syncScanControls();if(off){toast('🤖 Auto-Scan ON (5m) — Scanning...');deepScanSignals(true);}else toast('🤖 Auto-Scan OFF');};
+window._togPaperPause=()=>{st.appCfg.paperPaused=!st.appCfg.paperPaused;save();syncScanControls();if(document.getElementById('audResultsBox'))renderAuditResults();if(bars.length)evalSig();toast(st.appCfg.paperPaused?'⏸️ Paper Trading PAUSED!':'▶️ Paper Trading RESUMED!');};
+function applyAutoScans(){clearInterval(window._nScanInt);clearInterval(window._sScanInt);clearInterval(window._autoMktInt);const nMs=msMap[st.appCfg.newsScanInt]||0,sMs=msMap[st.appCfg.sigScanInt]||0;if(nMs>0)window._nScanInt=setInterval(()=>getNews(),nMs);if(sMs>0)window._sScanInt=setInterval(async()=>{if(!spT.length&&!prT.length)await loadMkt();deepScanSignals(true);},sMs);if(+st.appCfg.autoMktMin>0)window._autoMktInt=setInterval(()=>loadMkt(),(+st.appCfg.autoMktMin)*60000);syncScanControls();}
+function applyAppCfg(){const cfg=st.appCfg||{},onH=document.getElementById('view-home').classList.contains('active');document.getElementById('auditBtn').style.display=(cfg.showAudit!==false&&onH)?'flex':'none';document.getElementById('notifFloatBtn').style.display=(cfg.showNotifBtn!==false&&onH)?'flex':'none';const tt=document.getElementById('newsTicker');if(tt)tt.style.animationDuration=(cfg.tickSpeed||35)+'s';applyAutoScans();}
+
+function applyVisualAndPatches(){
+  const th=prevTheme||st.theme||DEF_TH;let el=document.getElementById('ge-th-style');if(!el){el=document.createElement('style');el.id='ge-th-style';document.head.appendChild(el);}
+  const dk=th.mode==='dark',dkCss=dk?'--bg:#0f172a;--soft:#1e293b;--hov:#334155;--bdr:#334155;--txt:#f8fafc;--mut:#94a3b8;--gbg:#14532d;':'';
+  const patchCss=((st.patchList||[]).map(x=>x.css||'').join('\n')+'\n'+(prevPatch?.css||'')).replace(/background-color\s*:/gi,'background:');
+  el.textContent=`:root{--g1:${th.accent};--g2:${th.accent};${dkCss}}body,.btn,.card{font-size:${th.fontSz}px!important;}.ticker-bar{display:${th.tickShow?'block':'none'}!important;background:${th.tickBg}!important;color:${th.tickTxt}!important;}.topbar{background:${th.headBg}!important;}.bottom-nav{background:${th.botBg}!important;}#candlesBox{height:${th.chH}px!important;}${patchCss}`;
+  if(cSr)cSr.applyOptions({upColor:th.upCol,downColor:th.dnCol,wickUpColor:th.upCol,wickDownColor:th.dnCol});setTimeout(rsz,40);
+  if(!location.search.includes('safemode=1'))(st.patchList||[]).forEach(x=>{if(x.js&&!window['__pj_'+x.id]){try{new Function(x.js)();window['__pj_'+x.id]=1;}catch(e){toast('Patch Err: '+e.message);}}});
+  syncPrevBar();
+}
+function syncPrevBar(){const bar=document.getElementById('prevBar'),act=!!(prevTheme||prevPatch);bar.classList.toggle('on',act);if(!act)return;bar.innerHTML=prevMin?'<span onclick="prevMin=false;syncPrevBar();" style="cursor:pointer;">👁️ ⤢</span>':'<span>👁️ Preview</span><button class="btn primary sm" onclick="saveActivePreview()">💾 Save</button><button class="btn danger sm" onclick="cancelActivePreview()">↩️ Cancel</button><button class="btn sm" onclick="prevMin=true;syncPrevBar();">➖</button>';}
+window.saveActivePreview=()=>{if(prevTheme){st.theme={...prevTheme};prevTheme=null;}if(prevPatch){if(prevPatch.js){try{new Function(prevPatch.js)();}catch(e){return toast('JS Error: '+e.message);}}st.patchList.push({id:Date.now(),label:prevPatch.lbl||'Link Update',css:prevPatch.css||'',js:prevPatch.js||''});prevPatch=null;}save();applyVisualAndPatches();if(document.getElementById('featModal').classList.contains('open')&&document.getElementById('fTit').textContent.includes('Secret'))openFeat('secret');toast('💾 Permanently Saved!');};
+window.cancelActivePreview=()=>{const had=!!(prevPatch&&prevPatch.jsRan);prevTheme=null;prevPatch=null;applyVisualAndPatches();if(had)location.reload();else toast('↩️ Cancel!');};
+function handleSecretUrl(raw){const hi=raw.indexOf('#'),src=hi>=0?raw.slice(hi+1):raw,p=new URLSearchParams(src);if(p.get('upd')!=='1')return false;if((p.get('pin')||'')!==(st.admin.secretPin||'7860')){toast('❌ Ghalat Secret PIN!',3500);return true;}const u={lbl:p.get('lbl')||'Secret Update',css:p.get('css')||'',js:p.get('js')||''};if(u.js){try{new Function(u.js)();}catch(e){toast('❌ Link JS Error: '+e.message);return true;}}if(location.hash)history.replaceState(null,'',location.pathname);openFeat('secret_confirm',u);return true;}
+window.addEventListener('hashchange',()=>handleSecretUrl(location.href));
+
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+let defP=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();defP=e;document.getElementById('pwaInst').style.display='inline-flex';});
+document.getElementById('pwaInst').onclick=async()=>{if(!defP)return;defP.prompt();await defP.userChoice;defP=null;};
+(async()=>{try{const r=await fetch('./manifest.json',{cache:'no-store'});if(r.ok&&JSON.parse(await r.text()).short_name==='MahiMastani')document.getElementById('zipBtn').style.display='none';}catch{}})();
+function mkIcon(sz){return new Promise(res=>{const c=document.createElement('canvas');c.width=sz;c.height=sz;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,sz,sz);g.addColorStop(0,'#15803d');g.addColorStop(1,'#22c55e');x.fillStyle=g;x.fillRect(0,0,sz,sz);x.fillStyle='#fff';x.font=`bold ${sz*.54}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('M',sz/2,sz/2);c.toBlob(res,'image/png');});}
+document.getElementById('zipBtn').onclick=async()=>{toast('App ZIP ban raha hai...',3500);if(!window.JSZip)await new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s);});const hd=['<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><meta name="theme-color" content="#15803d"/><link rel="manifest" href="./manifest.json"/><link rel="icon" type="image/png" href="./icon-192.png"/><link rel="apple-touch-icon" href="./icon-192.png"/><title>Mahi Mastani Trading Signal</title><script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5/dist/lightweight-charts.standalone.production.js"><'+'/script>',document.getElementById('ge-style').outerHTML,'</head>'].join('\n'),html=['<!DOCTYPE html><html lang="en">',hd,'<body>',__CLEAN_ROOT__,'<div class="ptr-pill" id="ptrPill">Pull to Refresh...</div><div class="prev-bar" id="prevBar"></div><div class="toast" id="toast"></div>',document.getElementById('ge-script').outerHTML,'</body></html>'].join('\n'),man={name:'Mahi Mastani Trading Signal',short_name:'MahiMastani',start_url:'./index.html',scope:'./',display:'standalone',background_color:'#fff',theme_color:'#15803d',icons:[{src:'./icon-192.png',sizes:'192x192',type:'image/png'},{src:'./icon-512.png',sizes:'512x512',type:'image/png'}]},sw="self.addEventListener('install',e=>{e.waitUntil(caches.open('mm-v17').then(c=>c.add('./')).catch(()=>{}));self.skipWaiting()});self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./')))});";const[i1,i5]=await Promise.all([mkIcon(192),mkIcon(512)]),z=new JSZip();z.file('index.html',html);z.file('manifest.json',JSON.stringify(man,null,2));z.file('sw.js',sw);z.file('icon-192.png',i1);z.file('icon-512.png',i5);const a=document.createElement('a');a.href=URL.createObjectURL(await z.generateAsync({type:'blob'}));a.download='mahi-mastani-final.zip';a.click();toast('ZIP downloaded!');};
+
+if(st.admin.dp&&st.admin.dp.length>90000){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=160;c.height=160;c.getContext('2d').drawImage(im,0,0,160,160);st.admin.dp=c.toDataURL('image/jpeg',.8);save();syncAdm();};im.src=st.admin.dp;}
+document.getElementById('dpFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=160;c.height=160;c.getContext('2d').drawImage(im,0,0,160,160);st.admin.dp=c.toDataURL('image/jpeg',.8);save();syncAdm();toast('✅ DP Saved!');};im.src=r.result;};r.readAsDataURL(f);};
+
+function genCap(){const a=Math.floor(Math.random()*9)+1,b=Math.floor(Math.random()*9)+1;capVal=a+b;document.getElementById('capQ').textContent=`Check: ${a} + ${b} = ?`;document.getElementById('capAns').value='';}
+document.getElementById('refCapBtn').onclick=genCap;
+document.getElementById('eyeBtn').onclick=()=>{const p=document.getElementById('loginPass');p.type=p.type==='password'?'text':'password';};
+function syncAdm(){document.getElementById('topDp').src=st.admin.dp||DEF_DP;document.getElementById('dDp').src=st.admin.dp||DEF_DP;document.getElementById('topName').textContent=st.admin.name||'Mahi Mastani';document.getElementById('dEmail').textContent=st.admin.email||'Admin';if(!st.admin.loggedIn){document.getElementById('loginScreen').classList.add('open');document.getElementById('loginNote').textContent=st.admin.email?'Admin ID & Passcode se Login karein':'Pehli baar Admin ID & Passcode set karein';if(st.admin.rem&&st.admin.email)document.getElementById('loginEmail').value=st.admin.email;genCap();}else document.getElementById('loginScreen').classList.remove('open');}
+document.getElementById('loginBtn').onclick=()=>{const em=document.getElementById('loginEmail').value.trim(),pw=document.getElementById('loginPass').value,ca=+document.getElementById('capAns').value;if(em.length<3)return toast('Admin ID min 3 chars');if(pw.length<4)return toast('Passcode min 4 chars');if(ca!==capVal){genCap();return toast('Captcha ghalat hai');}if(!st.admin.email){st.admin.email=em;st.admin.pass=pw;}else if(em!==st.admin.email||pw!==st.admin.pass)return toast('Admin ID ya Passcode ghalat!');st.admin.rem=document.getElementById('remChk').checked;st.admin.loggedIn=true;save();syncAdm();};
+window.logoutAdmin=()=>{st.admin.loggedIn=false;save();togDraw(false);syncAdm();};
+window.togDraw=o=>{document.getElementById('sideDrawer').classList.toggle('open',o);document.getElementById('drawerBg').classList.toggle('open',o);};
+window.goTab=t=>{['home','market','trade','futures','signals','chart'].forEach(x=>{document.getElementById('view-'+x).classList.toggle('active',x===t);const n=document.getElementById('nav-'+x);if(n)n.classList.toggle('active',x===t);});applyAppCfg();if(t==='chart'){if(st.chartMode==='tv')renderTvMain();else setTimeout(rsz,50);}if(t==='signals')renderSigList();};
+
+let mRec=null,rChks=[],rSec=0,rInt=null;
+function renChat(){const adm=st.role==='admin';document.getElementById('roleBtn').textContent=`Mode: ${adm?'Admin':'User Preview'}`;const b=document.getElementById('chatMsgs');b.innerHTML=st.chats.map((c,i)=>`<div class="msg-bubble ${c.s==='Admin'?'admin':''}"><div class="msg-meta"><span>${c.s}</span><span>${pkt(c.tm)}</span></div>${c.aud?`<audio controls src="${c.aud}" style="height:28px;max-width:200px;"></audio>`:`<div>${c.t}</div>`}<div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">${Object.entries(c.r||{}).map(([e,n])=>`<button class="react-btn" onclick="react(${i},'${e}')">${e} ${n}</button>`).join('')}<button class="react-btn" onclick="react(${i},'👍')">👍</button><button class="react-btn" onclick="react(${i},'❤️')">❤️</button><button class="react-btn" onclick="react(${i},'🚀')">🚀</button>${adm?`<button class="btn sm" onclick="edMsg(${i})">✏️</button><button class="btn sm danger" onclick="dlMsg(${i})">🗑️</button>`:''}</div></div>`).join('');b.scrollTop=b.scrollHeight;}
+window.togRole=()=>{st.role=st.role==='admin'?'user':'admin';save();renChat();};
+window.react=(i,e)=>{const r=st.chats[i].r||{};r[e]=(r[e]||0)+1;st.chats[i].r=r;save();renChat();};
+window.edMsg=i=>{const n=prompt('Edit:',st.chats[i].t);if(n){st.chats[i].t=n;save();renChat();}};
+window.dlMsg=i=>{st.chats.splice(i,1);save();renChat();};
+document.getElementById('sendBtn').onclick=()=>{const i=document.getElementById('chatInp'),t=i.value.trim();if(!t)return;st.chats.push({id:Date.now(),s:st.role==='admin'?'Admin':'User',t,tm:Date.now(),r:{}});i.value='';save();renChat();};
+document.getElementById('voiceBtn').onclick=async()=>{const ind=document.getElementById('recInd');if(mRec&&mRec.state==='recording'){mRec.stop();ind.classList.remove('on');clearInterval(rInt);document.getElementById('voiceBtn').textContent='🎙️ Voice';return;}try{const s=await navigator.mediaDevices.getUserMedia({audio:true});rChks=[];mRec=new MediaRecorder(s);mRec.ondataavailable=e=>rChks.push(e.data);mRec.onstop=()=>{s.getTracks().forEach(x=>x.stop());const r=new FileReader();r.onload=()=>{st.chats.push({id:Date.now(),s:st.role==='admin'?'Admin':'User',aud:r.result,tm:Date.now(),r:{}});save();renChat();};r.readAsDataURL(new Blob(rChks,{type:'audio/webm'}));};mRec.start();rSec=0;ind.classList.add('on');document.getElementById('voiceBtn').textContent='⏹️ Stop';rInt=setInterval(()=>{rSec++;document.getElementById('recT').textContent=rSec+'s';},1000);}catch{toast('Mic permission allow karein');}};
+
+function renderFngGauge(val,lbl){const v=Math.max(0,Math.min(100,+val||50)),ang=-180+(v/100)*180,rad=ang*Math.PI/180,nx=100+62*Math.cos(rad),ny=95+62*Math.sin(rad),col=v<=24?'#dc2626':v<=44?'#ea580c':v<=55?'#eab308':v<=74?'#65a30d':'#16a34a',w=document.getElementById('fngGaugeWrap');if(w)w.innerHTML=`<svg viewBox="0 0 200 118" style="width:195px;max-width:100%;height:auto;"><path d="M22,95 A78,78 0 0,1 46,38" fill="none" stroke="#dc2626" stroke-width="14" stroke-linecap="round"/><path d="M51,34 A78,78 0 0,1 86,18" fill="none" stroke="#ea580c" stroke-width="14"/><path d="M91,17 A78,78 0 0,1 111,17" fill="none" stroke="#eab308" stroke-width="14"/><path d="M116,18 A78,78 0 0,1 151,34" fill="none" stroke="#84cc16" stroke-width="14"/><path d="M156,38 A78,78 0 0,1 178,95" fill="none" stroke="#16a34a" stroke-width="14" stroke-linecap="round"/><line x1="100" y1="95" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#0d261b" stroke-width="3.5" stroke-linecap="round"/><circle cx="100" cy="95" r="7" fill="${col}" stroke="#fff" stroke-width="2"/><text x="100" y="75" text-anchor="middle" font-size="24" font-weight="900" fill="${col}">${v}</text><text x="100" y="113" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor">${esc(lbl)}</text></svg>`;const pEl=document.getElementById('fngPkt');if(pEl)pEl.textContent=pkt(Date.now());}
+function paintMarketUI(c){if(c?.minisHtml)document.getElementById('miniGrid').innerHTML=c.minisHtml;if(c?.fng)renderFngGauge(c.fng.v,c.fng.l);if(c?.spTop){spT=c.spTop;renderSpot('');}if(c?.prTop){prT=c.prTop;renderPerp('');}if(spT.length||prT.length)renderSigList();}
+async function loadMkt(){
+  try{const fc=JSON.parse(localStorage.getItem(CACHE_K));if(fc)paintMarketUI(fc);}catch{}
+  try{
+    const[rS,rP]=await Promise.all([fetch('https://data-api.binance.vision/api/v3/ticker/24hr').then(r=>r.json()),fetch('https://fapi.binance.com/fapi/v1/ticker/24hr').then(r=>r.json()).catch(()=>[])]);
+    spT=rS.filter(x=>x.symbol.endsWith('USDT')).sort((a,b)=>+b.quoteVolume-+a.quoteVolume);prT=rP.filter(x=>x.symbol.endsWith('USDT')).sort((a,b)=>+b.quoteVolume-+a.quoteVolume);
+    spPairs=spT.map(x=>x.symbol);if(prT.length)prPairs=prT.map(x=>x.symbol);
+    const minisHtml=(await Promise.all(['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT'].map(async sym=>{const t=spT.find(x=>x.symbol===sym)||{lastPrice:'--',priceChangePercent:0},kl=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=1h&limit=24`).then(r=>r.json()).catch(()=>[]),cls=kl.map(k=>+k[4]),c=+t.priceChangePercent;let svg='';if(cls.length>2){const mn=Math.min(...cls),mx=Math.max(...cls),rg=mx-mn||1;svg=`<svg viewBox="0 0 100 30" style="width:100%;height:30px;"><polyline fill="none" stroke="${c>=0?'#16a34a':'#dc2626'}" stroke-width="2" points="${cls.map((v,i)=>`${(i/(cls.length-1))*100},${28-((v-mn)/rg)*24}`).join(' ')}"/></svg>`;}return`<div class="mini-card" onclick="openCoin('${sym}','SPOT')"><div style="display:flex;justify-content:space-between;font-weight:800;font-size:12px;"><span>${sym.replace('USDT','')}</span><span style="color:${c>=0?'var(--g2)':'var(--red)'}">${c>=0?'+':''}${c.toFixed(2)}%</span></div><b style="font-size:14px;">$${Number(t.lastPrice).toLocaleString()}</b>${svg}</div>`;}))).join('');
+    document.getElementById('miniGrid').innerHTML=minisHtml;
+    const up=spT.slice(0,100).filter(x=>+x.priceChangePercent>0).length;
+    document.getElementById('mktSent').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;"><span class="badge b-long">Bullish: ${up}%</span><span class="badge b-short">Bearish: ${100-up}%</span></div>`;
+    document.getElementById('mktMovers').innerHTML=spT.filter(x=>+x.quoteVolume>5e6).slice(0,25).map(t=>rHtml(t,'SPOT')).join('');
+    renderSpot('');renderPerp('');renderSigList();
+    let fngObj=null;try{const d=(await fetch('https://api.alternative.me/fng/?limit=1').then(r=>r.json())).data[0];fngObj={v:d.value,l:d.value_classification};renderFngGauge(d.value,d.value_classification);}catch{}
+    try{localStorage.setItem(CACHE_K,JSON.stringify({minisHtml,fng:fngObj,spTop:spT.slice(0,120),prTop:prT.slice(0,120)}));}catch{}
+  }catch{}
+  try{const g=await fetch('https://api.coingecko.com/api/v3/global').then(r=>r.json());btcDomPct=g.data.market_cap_percentage.btc;document.getElementById('mktBtcd').textContent=`BTC.D: ${btcDomPct.toFixed(2)}%`;}catch{}
+}
+const rHtml=(t,m)=>`<div class="coin-row" onclick="openCoin('${t.symbol}','${m}')"><div><b>${t.symbol}</b> <span class="badge ${m==='PERP'?'b-perp':'b-spot'}">${m}</span><div style="font-size:10px;color:var(--mut);">Vol: $${(+t.quoteVolume/1e6).toFixed(1)}M</div></div><div style="text-align:right;"><b>$${+t.lastPrice}</b><div style="font-size:11px;font-weight:700;color:${+t.priceChangePercent>=0?'var(--g2)':'var(--red)'}">${+t.priceChangePercent>=0?'+':''}${(+t.priceChangePercent).toFixed(2)}%</div></div></div>`;
+window.renderSpot=q=>{document.getElementById('spotList').innerHTML=spT.filter(t=>t.symbol.includes(q.toUpperCase())).slice(0,80).map(t=>rHtml(t,'SPOT')).join('');};
+window.renderPerp=q=>{document.getElementById('perpList').innerHTML=prT.filter(t=>t.symbol.includes(q.toUpperCase())).slice(0,80).map(t=>rHtml(t,'PERP')).join('');};
+let sMkt='ALL';
+document.getElementById('openSearchBtn').onclick=()=>{document.getElementById('recBox').innerHTML=st.hist.slice(0,5).map(h=>`<button class="btn sm" onclick="openCoin('${h.sym}','${h.mkt}')">${h.sym} (${h.mkt})</button>`).join('');renSearchList('');opMod('searchModal');};
+window.setSM=(m,b)=>{sMkt=m;b.parentElement.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');renSearchList(document.getElementById('cSearch').value);};
+window.renSearchList=q=>{q=q.toUpperCase().trim();let l=[];if(sMkt==='ALL'||sMkt==='SPOT')l=l.concat(spPairs.map(s=>({s,m:'SPOT'})));if(sMkt==='ALL'||sMkt==='PERP')l=l.concat(prPairs.map(s=>({s,m:'PERP'})));document.getElementById('sList').innerHTML=l.filter(x=>x.s.includes(q)).slice(0,80).map(x=>`<div class="coin-row" onclick="openCoin('${x.s}','${x.m}')"><span><b>${x.s}</b> <span class="badge ${x.m==='PERP'?'b-perp':'b-spot'}">${x.m}</span></span><span style="color:var(--g1);">Open →</span></div>`).join('');};
+window.openCoin=(s,m='SPOT')=>{st.sym=s.toUpperCase();st.mkt=m;st.hist=[{sym:st.sym,mkt:st.mkt},...st.hist.filter(h=>!(h.sym===st.sym&&h.mkt===st.mkt))].slice(0,5);save();clMod('searchModal');clMod('featModal');goTab('chart');loadChart();};
+window.renderTvMain=function(){const box=document.getElementById('tvMainBox');if(!box||st.chartMode!=='tv')return;const mapTf={'1m':'1','2m':'3','3m':'3','5m':'5','15m':'15','30m':'30','1h':'60','2h':'120','4h':'240','6h':'360','12h':'720','1d':'D','3d':'3D','1w':'W','1M':'M','2M':'M','3M':'M'},tvSym=st.mkt==='PERP'?`BINANCE:${st.sym}.P`:`BINANCE:${st.sym}`;document.getElementById('tvTitle').textContent=`TradingView: ${st.sym} (${st.mkt})`;box.innerHTML='';const w=document.createElement('div');w.className='tradingview-widget-container';w.style.cssText='height:100%;width:100%;';const d=document.createElement('div');d.className='tradingview-widget-container__widget';d.style.cssText='height:100%;width:100%;';const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;sc.innerHTML=JSON.stringify({autosize:true,symbol:tvSym,interval:mapTf[st.tf]||'15',timezone:'Asia/Karachi',theme:'light',style:'1',locale:'en',hide_side_toolbar:false,allow_symbol_change:true,studies:['Volume@tv-basicstudies']});w.appendChild(d);w.appendChild(sc);box.appendChild(w);};
+window.setChMode=m=>{st.chartMode=m;save();const isTv=m==='tv';document.getElementById('tvWrapCard').style.display=isTv?'block':'none';document.getElementById('customStack').style.display=isTv?'none':'flex';document.getElementById('btnTvMode').classList.toggle('active',isTv);document.getElementById('btnCusMode').classList.toggle('active',!isTv);if(isTv)renderTvMain();else setTimeout(rsz,50);};
+
 const sma=(d,p,k='close')=>{let o=[],s=0;for(let i=0;i<d.length;i++){s+=d[i][k];if(i>=p)s-=d[i-p][k];o.push(i>=p-1?{time:d[i].time,value:s/p}:{time:d[i].time});}return o;};
 const ema=(d,p,k='close')=>{if(d.length<p)return d.map(x=>({time:x.time}));let o=[],m=2/(p+1),s=0;for(let i=0;i<p-1;i++){s+=d[i][k];o.push({time:d[i].time});}s+=d[p-1][k];let pr=s/p;o.push({time:d[p-1].time,value:pr});for(let i=p;i<d.length;i++){pr=d[i][k]*m+pr*(1-m);o.push({time:d[i].time,value:pr});}return o;};
 function rsi(d,p){if(d.length<=p)return d.map(x=>({time:x.time}));let o=[],g=0,l=0;for(let i=0;i<p;i++)o.push({time:d[i].time});for(let i=1;i<=p;i++){const df=d[i].close-d[i-1].close;if(df>=0)g+=df;else l-=df;}let ag=g/p,al=l/p;o.push({time:d[p].time,value:al===0?100:100-100/(1+ag/al)});for(let i=p+1;i<d.length;i++){const df=d[i].close-d[i-1].close;ag=(ag*(p-1)+(df>0?df:0))/p;al=(al*(p-1)+(df<0?-df:0))/p;o.push({time:d[i].time,value:al===0?100:100-100/(1+ag/al)});}return o;}
@@ -991,7 +2010,7 @@ function calcBreakoutInfo(bArr,sr,adx,tBuyPct){
   return{pct,dir:nR&&tBuyPct>=52?'UP':(nS&&tBuyPct<=48?'DOWN':(tBuyPct>=53?'UP':'DOWN')),state,why:why.join(' • ')||'مارکیٹ رینج میں ہے'};
 }
 
-function detectPumpDump(bArr){if(!bArr||bArr.length<25)return null;const l=bArr[bArr.length-1],b3=bArr[bArr.length-4],avgV=bArr.slice(-24,-3).reduce((a,b)=>a+b.volume,0)/21,pm=((l.close-b3.open)/b3.open)*100,vm=l.volume/Math.max(1e-9,avgV),qt=bArr.slice(-2).reduce((a,b)=>a+(b.qv||0),0),tb=bArr.slice(-2).reduce((a,b)=>a+(b.tbq||0),0),bp=qt>0?(tb/qt)*100:50;if(vm>=2.4&&pm>=1.8&&bp>=55)return{type:'PUMP',pct:pm,vm};if(vm>=2.4&&pm<=-1.8&&bp<=45)return{type:'DUMP',pct:pm,vm};return null;}
+function detectPumpDump(bArr){if(!bArr||bArr.length<25)return null;const l=bArr[bArr.length-1],b3=bArr[bArr.length-4],avgV=bArr.slice(-24,-3).reduce((a,b)=>a+b.volume,0)/21,pm=((l.close-b3.open)/b3.open)*100,vm=l.volume/Math.max(1e-9,avgV),qt=bArr.slice(-2).reduce((a,b)=>a+(b.qv||0),0),tb=bArr.slice(-2).reduce((a,b)=>a+(b.tbq||0),0),bp=qt>0?(tb/qt)*100:50;if(vm>=2.6&&pm>=1.8&&bp>=56)return{type:'PUMP',pct:pm};if(vm>=2.6&&pm<=-1.8&&bp<=44)return{type:'DUMP',pct:pm};return null;}
 
 async function fetchOrderFlowData(sym){const now=Date.now();if(flowCache[sym]&&(now-flowCache[sym].tm)<90000)return flowCache[sym].data;try{const[fr,oi,tk]=await Promise.all([fetch(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${sym}&limit=1`).then(r=>r.json()),fetch(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${sym}`).then(r=>r.json()),fetch(`https://fapi.binance.com/futures/data/takerlongshortRatio?symbol=${sym}&period=15m&limit=1`).then(r=>r.json())]);const tkP=prT.find(x=>x.symbol===sym),price=tkP?+tkP.lastPrice:(bars[bars.length-1]?.close||1),tB=tk[0]?+tk[0].buyVol*price:0,tS=tk[0]?+tk[0].sellVol*price:0,data={funding:fr[0]?+fr[0].fundingRate*100:null,oiUsd:(+oi.openInterest||0)*price,tRatio:(tB+tS)>0?(tB/(tB+tS))*100:50};flowCache[sym]={tm:now,data};return data;}catch{return null;}}
 
@@ -1016,7 +2035,6 @@ async function updateProGuards(res,crit){const box=document.getElementById('sigP
 window._updRiskCalc=function(en,sl,tp1,tp2){const bE=document.getElementById('rcBal'),rE=document.getElementById('rcRisk'),out=document.getElementById('rcOut');if(!bE||!rE||!out)return;const bal=Math.max(1,+bE.value||100),rsk=Math.max(.1,Math.min(20,+rE.value||1));st.appCfg.paperUsd=bal;st.appCfg.riskPct=rsk;save();const rUsd=bal*(rsk/100),sD=Math.abs(en-sl)/Math.max(1e-12,en),pos=sD>0?rUsd/sD:bal,qty=pos/Math.max(1e-12,en),lev=Math.max(1,Math.ceil(pos/bal)),t1=pos*(Math.abs(tp1-en)/Math.max(1e-12,en)),t2=pos*(Math.abs(tp2-en)/Math.max(1e-12,en));out.innerHTML=`<div>Max Loss (SL): <b style="color:var(--red);">-$${rUsd.toFixed(2)} (${rsk}%)</b> • SL: <b>${(sD*100).toFixed(2)}%</b></div><div>Trade Size: <b style="color:var(--g1);">$${pos.toFixed(2)}</b> (~${qty>=1?qty.toFixed(2):qty.toFixed(5)} coins) • Safe Lev: <b>${lev}x</b> ${lev>5?'<span style="color:var(--red);">(High!)</span>':'✅'}</div><div>Profit: <b style="color:var(--g2);">TP1 +$${t1.toFixed(2)}</b> | <b style="color:var(--g2);">TP2 +$${t2.toFixed(2)}</b> (TP1→BE 🛡️)</div>`;};
 
 function analyzeBarsSignal(bArr,sym,mkt,tf){
-  if(isStableCoin(sym))return{sym,mkt,tf,dir:'WAIT',stableBlocked:true,ur:['• اسٹیبل کوائن (Stablecoin) کے سگنلز بلاک کر دیے گئے ہیں — اس پر سگنل نہیں بنتا'],adx:0,bearTrap:false,bullTrap:false,sr:{sup:[],res:[]},brk:{pct:0,state:'',why:''}};
   if(!bArr||bArr.length<60)return{sym,mkt,tf,dir:'WAIT',ur:['• ڈیٹا لوڈ ہو رہا ہے'],adx:0,bearTrap:false,bullTrap:false,sr:{sup:[],res:[]},brk:{pct:0,state:'',why:''}};
   const i=bArr.length-1,l=bArr[i],prev=bArr[i-1],pf=pfFor(l.close),f=v=>Math.max(0,v).toFixed(pf.precision);
   const rD=rsi(bArr,+st.rsi.p),mD=macd(bArr,+st.macd.f,+st.macd.s,+st.macd.sg),su=supertrend(bArr,+st.adv.stP,+st.adv.stM),e21=ema(bArr,21),e50=ema(bArr,50),e200=ema(bArr,200),adx=calcADX(bArr,14)[i]||0,vwap=calcVWAP(bArr);
@@ -1040,13 +2058,12 @@ function analyzeBarsSignal(bArr,sym,mkt,tf){
   if(fData&&fData.funding!==null){if(fData.funding<-.015)bp+=.6;if(fData.funding>.04)sp+=.5;}
   if(su.dir===1)bp+=.5;else sp+=.5;
 
-  const sens=st.appCfg.sigSens||'balanced',minS=sens==='strict'?6.8:sens==='active'?4.6:5.5,maxPts=mkt==='SPOT'?bp:Math.max(bp,sp),qPct=Math.min(99,Math.round((maxPts/9.5)*100)),grade=qPct>=74?'A+':'B+';
+  const sens=st.appCfg.sigSens||'balanced',minS=sens==='strict'?6.8:sens==='active'?4.6:5.5,qPct=Math.min(99,Math.round((Math.max(bp,sp)/9.5)*100)),grade=qPct>=74?'A+':'B+';
   let dir='WAIT',setupType=nearS||nearR?'🧱 S/R Bounce/Rejection':'📈 Trend / Breakout';
-  const srOk=(nearS&&bullC&&adx>=14)||(mkt!=='SPOT'&&nearR&&bearC&&adx>=14);
-  if(adx<17&&!srOk&&!bearTrap&&!(mkt!=='SPOT'&&bullTrap))ur.unshift(`• مارکیٹ سائیڈ ویز (ADX ${adx.toFixed(0)}) ہے — انتظار کریں`);
+  const srOk=(nearS&&bullC&&adx>=14)||(nearR&&bearC&&adx>=14);
+  if(adx<17&&!srOk&&!bearTrap&&!bullTrap)ur.unshift(`• مارکیٹ سائیڈ ویز (ADX ${adx.toFixed(0)}) ہے — انتظار کریں`);
   else if(bp>=minS&&bp>sp+1.1&&rV<72&&bullC){dir='LONG';setupType=nearS?'🧱 S/R Support Bounce':'📈 Trend Pullback / Breakout';}
-  else if(mkt!=='SPOT'&&sp>=minS&&sp>bp+1.1&&rV>28&&bearC){dir='SHORT';setupType=nearR?'🧱 S/R Resistance Rejection':'📉 Trend Breakdown';}
-  else if(mkt==='SPOT'&&sp>=minS&&sp>bp+1.1){ur.unshift('• اسپاٹ (SPOT) میں مندی کا دباؤ ہے — SPOT میں SHORT سگنل نہیں ہوتا، محفوظ خریداری (LONG) کا انتظار کریں');}
+  else if(sp>=minS&&sp>bp+1.1&&rV>28&&bearC){dir='SHORT';setupType=nearR?'🧱 S/R Resistance Rejection':'📉 Trend Breakdown';}
 
   const en=dir==='LONG'?l.close-atr*.2:(dir==='SHORT'?l.close+atr*.2:l.close),rawSl=dir==='SHORT'?Math.max(swH+atr*.25,en+atr*1.8):Math.min(swL-atr*.25,en-atr*1.8),risk=Math.min(atr*2.5,Math.max(Math.abs(en-rawSl),atr*1.25)),sl=dir==='SHORT'?en+risk:en-risk,tp1=dir==='SHORT'?en-risk*1.45:en+risk*1.45,tp2=dir==='SHORT'?en-risk*2.4:en+risk*2.4,rr=Math.abs(tp1-en)/Math.max(1e-12,Math.abs(en-sl));
   let roadblock=false;
@@ -1055,13 +2072,12 @@ function analyzeBarsSignal(bArr,sym,mkt,tf){
   return{sym,mkt,tf,dir,setupType,grade,qualityPct:qPct,en:+f(en),tp1:+f(tp1),tp2:+f(tp2),sl:+f(sl),rr,f,ur,adx,tBuyPct,wData,bearTrap,bullTrap,sr,pat,pump,brk,liq,roadblock,barT:l.time};
 }
 
-function canLogSignal(r){if(!r||r.dir==='WAIT')return false;if(isStableCoin(r.sym))return false;if(r.mkt==='SPOT'&&r.dir==='SHORT')return false;if(st.sigAudit.find(x=>x.sym===r.sym&&x.mkt===r.mkt&&x.dir===r.dir&&(x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'||x.status==='TP1 HIT')))return false;return!st.sigAudit.find(x=>x.sym===r.sym&&x.mkt===r.mkt&&x.dir===r.dir&&(Math.abs(x.entry-r.en)/Math.max(1e-9,r.en)<.012||(Date.now()-(x.tm||0))<1800000));}
+function canLogSignal(r){if(!r||r.dir==='WAIT')return false;if(st.sigAudit.find(x=>x.sym===r.sym&&x.mkt===r.mkt&&x.dir===r.dir&&(x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'||x.status==='TP1 HIT')))return false;return!st.sigAudit.find(x=>x.sym===r.sym&&x.mkt===r.mkt&&x.dir===r.dir&&(Math.abs(x.entry-r.en)/Math.max(1e-9,r.en)<.012||(Date.now()-(x.tm||0))<1800000));}
 window.copyOneSig=async txt=>{try{await navigator.clipboard.writeText(txt);toast('✅ Signal Copied!');}catch{const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('✅ Signal Copied!');}};
 
 function evalSig(){
-  const res=analyzeBarsSignal(bars,st.sym,st.mkt,st.tf),{dir,setupType,grade,qualityPct,en,tp1,tp2,sl,rr,f,ur,adx,tBuyPct,wData,bearTrap,bullTrap,sr,pat,pump,brk,liq,barT,stableBlocked}=res,crit=checkCoinCriticalEvents(st.sym),rg=checkDailyRiskGuard();
-  if(stableBlocked){document.getElementById('dualBadge').innerHTML='<span class="badge b-caut">🚫 STABLECOIN BLOCKED</span>';sigTxt=`${st.sym}: Stablecoin signals blocked.`;document.getElementById('sigBox').innerHTML=`<div style="padding:10px;background:var(--wbg);border-radius:8px;border:1px solid #f59e0b;"><b>🚫 Stablecoin Signals Blocked — ${st.sym}</b><div style="direction:rtl;text-align:right;font-size:11.5px;margin-top:4px;">${ur.join('<br>')}</div></div>`;return;}
-  const trapTag=bearTrap?'<span class="badge b-long">BEAR TRAP</span>':(bullTrap?'<span class="badge b-short">BULL TRAP</span>':''),newsB=crit.warn?'<span class="badge b-caut">⚠️ Event/News Caution</span>':'',pumpB=pump?`<span class="badge b-pump">${pump.type==='PUMP'?'🚀 LIVE PUMP':'📉 LIVE DUMP'} (${pump.pct>=0?'+':''}${pump.pct.toFixed(1)}%)</span>`:'',grB=dir!=='WAIT'?`<span class="badge ${grade==='A+'?'b-aplus':'b-long'}">${grade==='A+'?'🏆 A+':'✅ B+'} (${qualityPct}%)</span>`:'';
+  const res=analyzeBarsSignal(bars,st.sym,st.mkt,st.tf),{dir,setupType,grade,qualityPct,en,tp1,tp2,sl,rr,f,ur,adx,tBuyPct,wData,bearTrap,bullTrap,sr,pat,pump,brk,liq,barT}=res,crit=checkCoinCriticalEvents(st.sym),rg=checkDailyRiskGuard();
+  const trapTag=bearTrap?'<span class="badge b-long">BEAR TRAP</span>':(bullTrap?'<span class="badge b-short">BULL TRAP</span>':''),newsB=crit.warn?'<span class="badge b-caut">⚠️ Event/News Caution</span>':'',pumpB=pump?`<span class="badge b-pump">${pump.type==='PUMP'?'🚀 PUMP':'📉 DUMP'} (${pump.pct>=0?'+':''}${pump.pct.toFixed(1)}%)</span>`:'',grB=dir!=='WAIT'?`<span class="badge ${grade==='A+'?'b-aplus':'b-long'}">${grade==='A+'?'🏆 A+':'✅ B+'} (${qualityPct}%)</span>`:'';
   document.getElementById('dualBadge').innerHTML=(dir==='LONG'?'<span class="badge b-long">LONG</span>':dir==='SHORT'?'<span class="badge b-short">SHORT</span>':'<span class="badge">WAIT</span>')+' '+grB+' '+pumpB+' '+trapTag+' '+newsB;
   const wh=wData?`Whales ($10K+): <b style="color:var(--g2);">Buy ${fmtUsd(wData.wBuy)}</b> | <b style="color:var(--red);">Sell ${fmtUsd(wData.wSell)}</b>${wData.clusterTxt?` • <b>${wData.clusterTxt}</b>`:''}`:`Buyers: <b>${tBuyPct.toFixed(1)}%</b>`;
   const fmtSR=(a,l,c)=>a.length?a.map((z,i)=>`<span style="color:${c};font-weight:800;">${l}${i+1}: $${f?f(z.p):z.p}</span> (${((z.p-bars[bars.length-1].close)/bars[bars.length-1].close*100).toFixed(2)}%, ${z.cnt}x)`).join(' | '):'Calculating...';
@@ -1072,25 +2088,24 @@ function evalSig(){
   const gBan=st.appCfg.paperPaused?`<div class="pause-banner" style="margin-bottom:6px;"><span>⏸️ Paper Trading PAUSED</span><button class="btn primary sm" onclick="window._togPaperPause()">▶️ Resume</button></div>`:(rg.blocked?`<div class="pause-banner" style="margin-bottom:6px;"><span>🛑 ${rg.reason}</span><button class="btn sm" onclick="openFeat('audit')">📊 Audit</button></div>`:'');
   sigTxt=`MAHI MASTANI (${grade} ${qualityPct}%)\n${st.sym} (${st.mkt} ${st.tf}) | ${setupType}\nSignal: ${dir}\nEntry: ${f?f(en):en}\nTP1: ${f?f(tp1):tp1} | TP2: ${f?f(tp2):tp2}\nSL: ${f?f(sl):sl}\nBreakout: ${brk.pct}% (${brk.dir})\nReason:\n${ur.join('\n')}`;
   const rcH=dir==='WAIT'?'':`<div class="learn-box"><b>4. Position Size &amp; Risk Calculator:</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><div class="field"><label>Balance ($)</label><input type="number" id="rcBal" value="${st.appCfg.paperUsd||100}" oninput="window._updRiskCalc(${en},${sl},${tp1},${tp2})"/></div><div class="field"><label>Risk (%)</label><input type="number" step="0.5" id="rcRisk" value="${st.appCfg.riskPct||1}" oninput="window._updRiskCalc(${en},${sl},${tp1},${tp2})"/></div></div><div id="rcOut" style="background:var(--soft);padding:6px;border-radius:6px;line-height:1.5;"></div></div>`;
-  document.getElementById('sigBox').innerHTML=gBan+(dir==='WAIT'?`<div style="padding:9px;background:var(--wbg);border-radius:8px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;"><b>⏳ WAIT (${st.mkt==='SPOT'?'Spot Long-Only • ':''}${st.appCfg.sigSens||'balanced'}) — ${st.sym}</b><span>${pumpB} ${trapTag} ${newsB}</span></div><div style="font-size:11px;margin:4px 0;">ADX: ${adx.toFixed(1)} • ${wh}</div>${srH}${brkH}${critH}<div id="sigProGuards"></div><div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;background:var(--bg);padding:6px;border-radius:7px;margin-top:6px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div></div>`:`<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;"><b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt} ${st.tf}) ${grB} ${pumpB} ${trapTag} ${newsB}</b><button class="btn primary sm" onclick="copyOneSig(sigTxt)">📋 Copy</button></div><div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);"><b>${setupType}</b> • ADX: ${adx.toFixed(1)} • R:R 1:${rr.toFixed(2)} • 🛡️ TP1→BE</div><div class="sig-grid"><div class="sig-cell"><span>ENTRY TARGET</span><b>${f(en)}</b></div><div class="sig-cell"><span>TP 1 / TP 2</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div><div class="sig-cell"><span>STOP LOSS</span><b style="color:var(--red);">${f(sl)}</b></div></div>${srH}${brkH}${critH}<div id="sigProGuards"></div>${rcH}<div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;margin-top:6px;background:var(--bg);padding:6px;border-radius:7px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div></div>`);
+  document.getElementById('sigBox').innerHTML=gBan+(dir==='WAIT'?`<div style="padding:9px;background:var(--wbg);border-radius:8px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;"><b>⏳ WAIT (${st.appCfg.sigSens||'balanced'}) — ${st.sym}</b><span>${pumpB} ${trapTag} ${newsB}</span></div><div style="font-size:11px;margin:4px 0;">ADX: ${adx.toFixed(1)} • ${wh}</div>${srH}${brkH}${critH}<div id="sigProGuards"></div><div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;background:var(--bg);padding:6px;border-radius:7px;margin-top:6px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div></div>`:`<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;"><b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt} ${st.tf}) ${grB} ${pumpB} ${trapTag} ${newsB}</b><button class="btn primary sm" onclick="copyOneSig(sigTxt)">📋 Copy</button></div><div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);"><b>${setupType}</b> • ADX: ${adx.toFixed(1)} • R:R 1:${rr.toFixed(2)} • 🛡️ TP1→BE</div><div class="sig-grid"><div class="sig-cell"><span>ENTRY TARGET</span><b>${f(en)}</b></div><div class="sig-cell"><span>TP 1 / TP 2</span><b style="color:var(--g2);">${f(tp1)} / ${f(tp2)}</b></div><div class="sig-cell"><span>STOP LOSS</span><b style="color:var(--red);">${f(sl)}</b></div></div>${srH}${brkH}${critH}<div id="sigProGuards"></div>${rcH}<div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.6;margin-top:6px;background:var(--bg);padding:6px;border-radius:7px;"><b>Reason (اردو):</b><br>${ur.join('<br>')}</div></div>`);
   updateProGuards(res,crit);if(dir!=='WAIT')window._updRiskCalc(en,sl,tp1,tp2);
-  if(pump)pushSignalNotif({sym:st.sym,mkt:st.mkt,tf:st.tf,dir:pump.type==='PUMP'?'LONG':(st.mkt==='SPOT'?'WAIT':'SHORT'),entry:en,tp1,tp2,sl,why:`${pump.type==='PUMP'?'🚀 LIVE PUMP':'📉 LIVE DUMP'} (${pump.pct>=0?'+':''}${pump.pct.toFixed(2)}%, Vol ${pump.vm.toFixed(1)}x)`});
   if(!st.appCfg.paperPaused&&!rg.blocked&&canLogSignal(res)){st.sigAudit.unshift({id:Date.now()+Math.random(),sym:st.sym,mkt:st.mkt,tf:st.tf,dir,grade,setupType,entry:en,tp1,tp2,sl,origSl:sl,beMoved:false,barT,tm:Date.now(),status:'READY',pnl:0,tag:'',note:'',rs:ur.join(' | ')});st.sigAudit=st.sigAudit.slice(0,1000);save();pushSignalNotif({sym:st.sym,mkt:st.mkt,tf:st.tf,dir,entry:en,tp1,tp2,sl,why:ur.join(' | ')});if(st.notif&&'Notification'in window&&Notification.permission==='granted')new Notification(`${grade} Signal: ${st.sym}`,{body:`${dir} Entry ${f(en)} (Brk: ${brk.pct}%)`});}
 }
 
 window.togNotif=async()=>{st.notif=!st.notif;if(st.notif&&'Notification'in window&&Notification.permission==='default')await Notification.requestPermission();save();document.getElementById('notifBtn').textContent=`🔔 Alerts: ${st.notif?'ON':'OFF'}`;};
 window.renderSigList=function(){
   syncScanControls();const q=(document.getElementById('sigSearchInp')?.value||'').trim().toUpperCase(),minVol=+(document.getElementById('sigVolFlt')?.value??5000000),mktF=document.getElementById('sigMktFlt')?.value||'ALL',dirF=document.getElementById('sigDirFlt')?.value||'ALL';
-  const base=deepSigList.length?deepSigList:[...spT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).map(t=>({sym:t.symbol,mkt:'SPOT',chg:+t.priceChangePercent,p:+t.lastPrice,qv:+t.quoteVolume,tf:st.tf})),...prT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).map(t=>({sym:t.symbol,mkt:'PERP',chg:+t.priceChangePercent,p:+t.lastPrice,qv:+t.quoteVolume,tf:st.tf}))].sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg));
+  const base=deepSigList.length?deepSigList:[...spT.filter(t=>+t.quoteVolume>=minVol).map(t=>({sym:t.symbol,mkt:'SPOT',chg:+t.priceChangePercent,p:+t.lastPrice,qv:+t.quoteVolume,tf:st.tf})),...prT.filter(t=>+t.quoteVolume>=minVol).map(t=>({sym:t.symbol,mkt:'PERP',chg:+t.priceChangePercent,p:+t.lastPrice,qv:+t.quoteVolume,tf:st.tf}))].sort((a,b)=>Math.abs(b.chg)-Math.abs(a.chg));
   window._s5map={};
-  const flt=base.filter(x=>{if(isStableCoin(x.sym))return false;if(q&&!x.sym.includes(q))return false;if(mktF!=='ALL'&&x.mkt!==mktF)return false;if(x.qv&&x.qv<minVol)return false;let d=x.dir||(x.chg>=0?'LONG':(x.mkt==='SPOT'?'WAIT':'SHORT'));if(x.mkt==='SPOT'&&d==='SHORT')d='WAIT';if(dirF==='PUMP')return!!x.pump||Math.abs(x.chg||0)>=6;if(dirF!=='ALL'&&d!==dirF)return false;if(dirF==='ALL'&&x.mkt==='SPOT'&&d==='WAIT'&&!x.pump)return false;return true;}).slice(0,100);
-  document.getElementById('list5m').innerHTML=flt.map((x,idx)=>{const p=x.en||x.p,pf=pfFor(p),f=v=>Math.max(0,v).toFixed(pf.precision);let dir=x.dir||(x.chg>=0?'LONG':'SHORT');if(x.mkt==='SPOT'&&dir==='SHORT')dir='WAIT';const tp1=x.tp1||(dir==='LONG'?p*1.022:p*.978),tp2=x.tp2||(dir==='LONG'?p*1.042:p*.958),sl=x.sl||(dir==='LONG'?p*.982:p*1.018),cr=checkCoinCriticalEvents(x.sym),why=x.ur?x.ur[0].replace(/^•\s*/,''):(x.chg>=0?'خریداروں کا رجحان مثبت ہے':'فروخت کا دباؤ موجود ہے');window._s5map[idx]=`MAHI MASTANI\n${x.sym} (${x.mkt} ${x.tf||st.tf}) ${dir}\nEntry: ${f(p)} | TP1: ${f(tp1)} | TP2: ${f(tp2)} | SL: ${f(sl)}\n${why}`;const dB=dir==='LONG'?'b-long':dir==='SHORT'?'b-short':'b-caut';return`<div style="border-bottom:1px solid var(--soft);padding:8px 10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><div onclick="openCoin('${x.sym}','${x.mkt}')" style="cursor:pointer;"><b>${x.sym}</b> <span class="badge ${x.mkt==='PERP'?'b-perp':'b-spot'}">${x.mkt}</span> <span class="badge ${dB}">${dir}</span> ${x.grade&&dir!=='WAIT'?`<span class="badge ${x.grade==='A+'?'b-aplus':'b-long'}">${x.grade}</span>`:''} ${x.pump?`<span class="badge b-pump">${x.pump.type} ${x.pump.pct>=0?'+':''}${x.pump.pct.toFixed(1)}%</span>`:''} ${cr.warn?'<span class="badge b-caut">⚠️</span>':''} ${x.brk?`<span style="font-size:10px;font-weight:700;color:var(--g1);">⚡${x.brk.pct}%</span>`:''}<div style="font-size:10px;color:var(--mut);">${dir==='WAIT'?'Spot Watch (No Short)':`En: $${f(p)} | TP1: $${f(tp1)} | TP2: $${f(tp2)} | SL: $${f(sl)}`}</div></div><button class="btn primary sm" onclick="copyOneSig(window._s5map[${idx}])">📋 Copy</button></div><div style="direction:rtl;text-align:right;font-size:11px;color:var(--mut);margin-top:3px;">${why}</div></div>`;}).join('')||'<div style="padding:10px;color:var(--mut);">No matching coins — Deep Scan dabayein.</div>';
+  const flt=base.filter(x=>{if(q&&!x.sym.includes(q))return false;if(mktF!=='ALL'&&x.mkt!==mktF)return false;if(x.qv&&x.qv<minVol)return false;const d=x.dir||(x.chg>=0?'LONG':'SHORT');if(dirF==='PUMP')return!!x.pump||Math.abs(x.chg||0)>=6;if(dirF!=='ALL'&&d!==dirF)return false;return true;}).slice(0,100);
+  document.getElementById('list5m').innerHTML=flt.map((x,idx)=>{const p=x.en||x.p,pf=pfFor(p),f=v=>Math.max(0,v).toFixed(pf.precision),dir=x.dir||(x.chg>=0?'LONG':'SHORT'),tp1=x.tp1||(dir==='LONG'?p*1.022:p*.978),tp2=x.tp2||(dir==='LONG'?p*1.042:p*.958),sl=x.sl||(dir==='LONG'?p*.982:p*1.018),cr=checkCoinCriticalEvents(x.sym),why=x.ur?x.ur[0].replace(/^•\s*/,''):(x.chg>=0?'خریداروں کا رجحان مثبت ہے':'فروخت کا دباؤ موجود ہے');window._s5map[idx]=`MAHI MASTANI\n${x.sym} (${x.mkt} ${x.tf||st.tf}) ${dir}\nEntry: ${f(p)} | TP1: ${f(tp1)} | TP2: ${f(tp2)} | SL: ${f(sl)}\n${why}`;return`<div style="border-bottom:1px solid var(--soft);padding:8px 10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><div onclick="openCoin('${x.sym}','${x.mkt}')" style="cursor:pointer;"><b>${x.sym}</b> <span class="badge ${x.mkt==='PERP'?'b-perp':'b-spot'}">${x.mkt}</span> <span class="badge ${dir==='LONG'?'b-long':'b-short'}">${dir}</span> ${x.grade?`<span class="badge ${x.grade==='A+'?'b-aplus':'b-long'}">${x.grade}</span>`:''} ${x.pump?`<span class="badge b-pump">${x.pump.type}</span>`:''} ${cr.warn?'<span class="badge b-caut">⚠️</span>':''} ${x.brk?`<span style="font-size:10px;font-weight:700;color:var(--g1);">⚡${x.brk.pct}%</span>`:''}<div style="font-size:10px;color:var(--mut);">En: $${f(p)} | TP1: $${f(tp1)} | TP2: $${f(tp2)} | SL: $${f(sl)}</div></div><button class="btn primary sm" onclick="copyOneSig(window._s5map[${idx}])">📋 Copy</button></div><div style="direction:rtl;text-align:right;font-size:11px;color:var(--mut);margin-top:3px;">${why}</div></div>`;}).join('')||'<div style="padding:10px;color:var(--mut);">No matching coins — Deep Scan dabayein.</div>';
 };
 
 window.deepScanSignals=async function(silent=false){
   const btn=document.getElementById('deepScanBtn');if(btn){btn.disabled=true;btn.textContent='⏳ Scanning...';}
-  const minVol=+(document.getElementById('sigVolFlt')?.value??5000000),cands=[...spT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'SPOT',qv:+t.quoteVolume,chg:+t.priceChangePercent})),...prT.filter(t=>!isStableCoin(t.symbol)&&+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'PERP',qv:+t.quoteVolume,chg:+t.priceChangePercent}))],found=[],rg=checkDailyRiskGuard();
-  await Promise.all(cands.map(async c=>{try{const ep=c.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines',raw=await fetch(`${ep}?symbol=${c.sym}&interval=${tfCfg(st.tf).api}&limit=220`).then(r=>r.json());if(!Array.isArray(raw)||raw.length<60)return;const bArr=raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0})),res=analyzeBarsSignal(bArr,c.sym,c.mkt,st.tf);if(res.dir!=='WAIT'||res.pump){found.push({...res,qv:c.qv,chg:c.chg});if(res.pump)pushSignalNotif({sym:res.sym,mkt:res.mkt,tf:res.tf,dir:res.pump.type==='PUMP'?'LONG':(res.mkt==='SPOT'?'WAIT':'SHORT'),entry:res.en,tp1:res.tp1,tp2:res.tp2,sl:res.sl,why:`${res.pump.type==='PUMP'?'🚀 LIVE PUMP':'📉 LIVE DUMP'} (${res.pump.pct>=0?'+':''}${res.pump.pct.toFixed(1)}%, Vol ${res.pump.vm.toFixed(1)}x)`});if(res.dir!=='WAIT'&&!st.appCfg.paperPaused&&!rg.blocked&&canLogSignal(res)){st.sigAudit.unshift({id:Date.now()+Math.random(),sym:res.sym,mkt:res.mkt,tf:res.tf,dir:res.dir,grade:res.grade,setupType:res.setupType,entry:res.en,tp1:res.tp1,tp2:res.tp2,sl:res.sl,origSl:res.sl,beMoved:false,barT:res.barT,tm:Date.now(),status:'READY',pnl:0,tag:'',note:'',rs:res.ur.join(' | ')});pushSignalNotif({sym:res.sym,mkt:res.mkt,tf:res.tf,dir:res.dir,entry:res.en,tp1:res.tp1,tp2:res.tp2,sl:res.sl,why:res.ur.join(' | ')});}}}catch{}}));
+  const minVol=+(document.getElementById('sigVolFlt')?.value??5000000),cands=[...spT.filter(t=>+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'SPOT',qv:+t.quoteVolume,chg:+t.priceChangePercent})),...prT.filter(t=>+t.quoteVolume>=minVol).slice(0,20).map(t=>({sym:t.symbol,mkt:'PERP',qv:+t.quoteVolume,chg:+t.priceChangePercent}))],found=[],rg=checkDailyRiskGuard();
+  await Promise.all(cands.map(async c=>{try{const ep=c.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines',raw=await fetch(`${ep}?symbol=${c.sym}&interval=${tfCfg(st.tf).api}&limit=220`).then(r=>r.json());if(!Array.isArray(raw)||raw.length<60)return;const bArr=raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0})),res=analyzeBarsSignal(bArr,c.sym,c.mkt,st.tf);if(res.dir!=='WAIT'||res.pump){found.push({...res,qv:c.qv,chg:c.chg});if(res.dir!=='WAIT'&&!st.appCfg.paperPaused&&!rg.blocked&&canLogSignal(res)){st.sigAudit.unshift({id:Date.now()+Math.random(),sym:res.sym,mkt:res.mkt,tf:res.tf,dir:res.dir,grade:res.grade,setupType:res.setupType,entry:res.en,tp1:res.tp1,tp2:res.tp2,sl:res.sl,origSl:res.sl,beMoved:false,barT:res.barT,tm:Date.now(),status:'READY',pnl:0,tag:'',note:'',rs:res.ur.join(' | ')});pushSignalNotif({sym:res.sym,mkt:res.mkt,tf:res.tf,dir:res.dir,entry:res.en,tp1:res.tp1,tp2:res.tp2,sl:res.sl,why:res.ur.join(' | ')});}}}catch{}}));
   lastSigScanAt=Date.now();st.sigAudit=st.sigAudit.slice(0,1000);save();deepSigList=found.sort((a,b)=>(b.qualityPct||0)-(a.qualityPct||0)||b.qv-a.qv);if(btn){btn.disabled=false;btn.textContent='⚡ Deep Scan';}renderSigList();if(!silent)toast(`✅ Pro Scan: ${found.length} Signals / Pump Alerts!`);
 };
 
@@ -1099,9 +2114,8 @@ async function processReadyAndActive(){
 }
 setInterval(processReadyAndActive,30000);
 
-function btForBars(bArr,sym,mkt,tf){if(isStableCoin(sym)||!Array.isArray(bArr)||bArr.length<65)return[];const res=[];for(let i=60;i<bArr.length-5;i++){const sig=analyzeBarsSignal(bArr.slice(Math.max(0,i-120),i+1),sym,mkt,tf);if(sig.dir==='WAIT')continue;let ent=false,stt='READY',pnl=0,cSl=sig.sl,be=false;for(let j=i+1;j<Math.min(bArr.length,i+60);j++){if(!ent){if(j-i>12){stt='EXPIRED';break;}if(sig.dir==='LONG'?bArr[j].low<=sig.en:bArr[j].high>=sig.en){ent=true;stt='ACTIVE';}else continue;}if(sig.dir==='LONG'){if(bArr[j].high>=sig.tp2){stt='TP2 HIT';pnl=(sig.tp2-sig.en)/sig.en*100;break;}if(stt!=='TP1 HIT'&&bArr[j].high>=sig.tp1){stt='TP1 HIT';be=true;cSl=sig.en;pnl=(sig.tp1-sig.en)/sig.en*100;}if(bArr[j].low<=cSl){stt=be?'TP1 + BE':'SL HIT';pnl=be?((sig.tp1-sig.en)/sig.en*100)*.5:(cSl-sig.en)/sig.en*100;break;}}else{if(bArr[j].low<=sig.tp2){stt='TP2 HIT';pnl=(sig.en-sig.tp2)/sig.en*100;break;}if(stt!=='TP1 HIT'&&bArr[j].low<=sig.tp1){stt='TP1 HIT';be=true;cSl=sig.en;pnl=(sig.en-sig.tp1)/sig.en*100;}if(bArr[j].high>=cSl){stt=be?'TP1 + BE':'SL HIT';pnl=be?((sig.en-sig.tp1)/sig.en*100)*.5:(sig.en-cSl)/sig.en*100;break;}}}if(ent&&stt!=='ACTIVE'){res.unshift({sym,mkt,tf,dir:sig.dir,grade:sig.grade,entry:sig.en,tp1:sig.tp1,tp2:sig.tp2,sl:cSl,beMoved:be,status:stt,pnl,tm:bArr[i].time*1000});i+=6;}}return res;}
+function btForBars(bArr,sym,mkt,tf){if(!Array.isArray(bArr)||bArr.length<65)return[];const res=[];for(let i=60;i<bArr.length-5;i++){const sig=analyzeBarsSignal(bArr.slice(Math.max(0,i-120),i+1),sym,mkt,tf);if(sig.dir==='WAIT')continue;let ent=false,stt='READY',pnl=0,cSl=sig.sl,be=false;for(let j=i+1;j<Math.min(bArr.length,i+60);j++){if(!ent){if(j-i>12){stt='EXPIRED';break;}if(sig.dir==='LONG'?bArr[j].low<=sig.en:bArr[j].high>=sig.en){ent=true;stt='ACTIVE';}else continue;}if(sig.dir==='LONG'){if(bArr[j].high>=sig.tp2){stt='TP2 HIT';pnl=(sig.tp2-sig.en)/sig.en*100;break;}if(stt!=='TP1 HIT'&&bArr[j].high>=sig.tp1){stt='TP1 HIT';be=true;cSl=sig.en;pnl=(sig.tp1-sig.en)/sig.en*100;}if(bArr[j].low<=cSl){stt=be?'TP1 + BE':'SL HIT';pnl=be?((sig.tp1-sig.en)/sig.en*100)*.5:(cSl-sig.en)/sig.en*100;break;}}else{if(bArr[j].low<=sig.tp2){stt='TP2 HIT';pnl=(sig.en-sig.tp2)/sig.en*100;break;}if(stt!=='TP1 HIT'&&bArr[j].low<=sig.tp1){stt='TP1 HIT';be=true;cSl=sig.en;pnl=(sig.en-sig.tp1)/sig.en*100;}if(bArr[j].high>=cSl){stt=be?'TP1 + BE':'SL HIT';pnl=be?((sig.en-sig.tp1)/sig.en*100)*.5:(sig.en-cSl)/sig.en*100;break;}}}if(ent&&stt!=='ACTIVE'){res.unshift({sym,mkt,tf,dir:sig.dir,grade:sig.grade,entry:sig.en,tp1:sig.tp1,tp2:sig.tp2,sl:cSl,beMoved:be,status:stt,pnl,tm:bArr[i].time*1000});i+=6;}}return res;}
 function btTp12(){return btForBars(bars,st.sym,st.mkt,st.tf);}
-function getBtList(){if(audBtCleared)return[];if(audBtAll.length)return audBtAll;if(!audBtList.length)audBtList=btTp12();return audBtList;}
 
 function applyVis(){document.getElementById('chVol').classList.toggle('active',st.vol.en);document.getElementById('chSup').classList.toggle('active',st.adv.st);document.getElementById('chSar').classList.toggle('active',st.adv.sar);document.getElementById('chBoll').classList.toggle('active',st.adv.boll);setTimeout(rsz,40);}
 window.togInd=(k,f)=>{if(k==='vol')st.vol.en=f!==undefined?f:!st.vol.en;if(k==='supertrend')st.adv.st=!st.adv.st;if(k==='sar')st.adv.sar=!st.adv.sar;if(k==='boll')st.adv.boll=!st.adv.boll;save();buildCharts();};
@@ -1117,44 +2131,27 @@ function renDraws(){if(!cSr)return;pLines.forEach(x=>cSr.removePriceLine(x));pLi
 window.openDraw=()=>{const d=gd();document.getElementById('drawBody').innerHTML=d.h.map((h,i)=>`<div style="display:flex;gap:6px;"><input type="text" value="${h.l}" onchange="gd().h[${i}].l=this.value;save();renDraws();"/><input type="number" step="any" value="${h.p}" onchange="gd().h[${i}].p=+this.value;save();renDraws();"/><button class="btn danger sm" onclick="gd().h.splice(${i},1);save();renDraws();openDraw();">✕</button></div>`).join('')||'Koi line nahi hai.';opMod('drawModal');};
 window.clrDraws=()=>{st.draws[dk()]={h:[],t:[]};save();renDraws();openDraw();};
 
-function impact(t,b=''){
-  const s=(t+' '+b).toLowerCase(),isClickbait=/price prediction|could hit|to watch|opinion:|sponsored|top \d+ crypto|memecoin to buy|millionaire/.test(s);
-  if(s.includes('delist')||s.includes('monitoring tag')||s.includes('suspend'))return{cat:'Delisting',imp:'🔴 Negative',why:'Exchange delisting risk = shadeed girawat!',noise:false};
-  if(s.includes('unlock')||s.includes('vesting')||s.includes('cliff'))return{cat:'Token Unlock',imp:'🔴 Negative',why:'Supply barhegi = price girne ka chance.',noise:false};
-  if(s.includes('upgrade')||s.includes('hard fork')||s.includes('mainnet')||s.includes('migration'))return{cat:'Upgrade',imp:'🟢 Positive',why:'Network upgrade se positive momentum.',noise:false};
-  if(/cpi|fomc|fed|powell|interest rate|inflation|nfp|gdp|tariff|treasury/.test(s))return/cut|cool|lower|pause|dovish/.test(s)?{cat:'US Macro',imp:'🟢 Positive',why:'Low CPI / Rate Cut = Bullish! 📈',noise:isClickbait}:{cat:'US Macro',imp:'🔴 Negative',why:'High CPI / Rate Hike = Bearish! 📉',noise:isClickbait};
-  if(s.includes('burn'))return{cat:'Token Burn',imp:'🟢 Positive',why:'Supply kam hogi = price barhne ka chance.',noise:isClickbait};
-  if(/whale|inflow|outflow|accumulat/.test(s))return/outflow|buy|accumulat/.test(s)?{cat:'Whale',imp:'🟢 Positive',why:'Whale accumulation.',noise:isClickbait}:{cat:'Whale',imp:'🔴 Negative',why:'Whale selling pressure.',noise:isClickbait};
-  if(/hack|exploit|sec|ban|lawsuit|sue|crash|bankrupt/.test(s))return{cat:'Risk/SEC',imp:'🔴 Negative',why:'Fear, exploit ya regulatory pressure.',noise:isClickbait};
-  if(/etf|approv|listing|listed|partner|launch|billion|institutional/.test(s))return{cat:'Bullish',imp:'🟢 Positive',why:'Adoption / inflow se buying barhegi.',noise:isClickbait};
-  return{cat:'Market',imp:'🟡 Neutral',why:'General market noise / update.',noise:true};
-}
-function syncNewsBadge(){const un=newsArr.filter(n=>!n.noise&&!st.readNewsIds.includes(n.url||n.title)).length,btn=Array.from(document.querySelectorAll('.drawer-menu .d-item')).find(b=>b.textContent.includes('News'));if(btn)btn.innerHTML=`📰 Coin &amp; Macro News ${un>0?`<span class="badge b-long" style="margin-left:auto;">${un}</span>`:''}`;}
-async function getNews(){try{const r=await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN').then(x=>x.json());if(r?.Data?.length)newsArr=r.Data.slice(0,65).map(n=>({...n,...impact(n.title,(n.body||'')+' '+n.source),pkt:pkt(n.published_on*1000)}));}catch{}if(!newsArr.length){try{const rss=await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://cointelegraph.com/rss').then(x=>x.json());if(rss?.items?.length)newsArr=rss.items.map(n=>({title:n.title,source:'Cointelegraph',url:n.link,categories:n.categories?.join(' ')||'',...impact(n.title,n.description||''),pkt:pkt(Date.parse(n.pubDate)||Date.now())}));}catch{}}if(newsArr.length){const cleanTick=newsArr.filter(n=>!n.noise).slice(0,8),tickSrc=cleanTick.length?cleanTick:newsArr.slice(0,6);document.getElementById('newsTicker').textContent=tickSrc.map(n=>`${n.imp} [${n.cat}] ${n.title} (${n.pkt})`).join('   ⚡   ');syncNewsBadge();const top=tickSrc[0],key=top.url||top.title;if(lastTopNewsUrl&&key!==lastTopNewsUrl&&st.appCfg.newsAlert&&!top.noise){toast(`📰 Breaking ${top.cat}: ${top.title.slice(0,55)}...`,4000);if(st.appCfg.soundAlert)playBeep();}lastTopNewsUrl=key;}}
+function impact(t,b=''){const s=(t+' '+b).toLowerCase();if(s.includes('delist')||s.includes('monitoring tag'))return{cat:'Delisting',imp:'🔴 Negative',why:'Exchange delisting risk = shadeed girawat!'};if(s.includes('unlock')||s.includes('vesting'))return{cat:'Token Unlock',imp:'🔴 Negative',why:'Supply barhegi = price girne ka chance.'};if(s.includes('upgrade')||s.includes('hard fork')||s.includes('mainnet'))return{cat:'Upgrade',imp:'🟢 Positive',why:'Network upgrade se positive momentum.'};if(/cpi|fomc|fed|interest rate|inflation/.test(s))return/cut|cool|lower/.test(s)?{cat:'US Macro',imp:'🟢 Positive',why:'Low CPI / Rate Cut = Bullish! 📈'}:{cat:'US Macro',imp:'🔴 Negative',why:'High CPI / Rate Hike = Bearish! 📉'};if(s.includes('burn'))return{cat:'Token Burn',imp:'🟢 Positive',why:'Supply kam hogi = price barhne ka chance.'};if(/whale|inflow|outflow/.test(s))return/outflow|buy/.test(s)?{cat:'Whale',imp:'🟢 Positive',why:'Whale accumulation.'}:{cat:'Whale',imp:'🔴 Negative',why:'Whale selling pressure.'};if(/etf|approv|list|partner|rally|surge/.test(s))return{cat:'Bullish',imp:'🟢 Positive',why:'Adoption / inflow se buying barhegi.'};if(/hack|sec|ban|sue|crash/.test(s))return{cat:'Risk/SEC',imp:'🔴 Negative',why:'Fear aur regulatory pressure.'};return{cat:'Market',imp:'🟡 Neutral',why:'General market update.'};}
+function syncNewsBadge(){const un=newsArr.filter(n=>!st.readNewsIds.includes(n.url||n.title)).length,btn=Array.from(document.querySelectorAll('.drawer-menu .d-item')).find(b=>b.textContent.includes('News'));if(btn)btn.innerHTML=`📰 Coin &amp; Macro News ${un>0?`<span class="badge b-long" style="margin-left:auto;">${un}</span>`:''}`;}
+async function getNews(){try{const r=await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN').then(x=>x.json());if(r?.Data?.length)newsArr=r.Data.slice(0,60).map(n=>({...n,...impact(n.title,(n.body||'')+' '+n.source),pkt:pkt(n.published_on*1000)}));}catch{}if(!newsArr.length){try{const rss=await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://cointelegraph.com/rss').then(x=>x.json());if(rss?.items?.length)newsArr=rss.items.map(n=>({title:n.title,source:'Cointelegraph',url:n.link,categories:n.categories?.join(' ')||'',...impact(n.title,n.description||''),pkt:pkt(Date.parse(n.pubDate)||Date.now())}));}catch{}}if(newsArr.length){document.getElementById('newsTicker').textContent=newsArr.slice(0,8).map(n=>`${n.imp} [${n.cat}] ${n.title} (${n.pkt})`).join('   ⚡   ');syncNewsBadge();const top=newsArr[0],key=top.url||top.title;if(lastTopNewsUrl&&key!==lastTopNewsUrl&&st.appCfg.newsAlert&&top.cat!=='Market'){toast(`📰 Breaking ${top.cat}: ${top.title.slice(0,55)}...`,4000);if(st.appCfg.soundAlert)playBeep();}lastTopNewsUrl=key;}}
 
 window._audDelOne=idx=>{if(idx<0||idx>=st.sigAudit.length)return;st.sigAudit.splice(idx,1);save();renderAuditResults();toast('🗑️ Trade Deleted!');};
 window._audDelOpen=()=>{const c=st.sigAudit.filter(x=>x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN').length;if(!c)return toast('Koi open/ready trade nahi.');if(!confirm(`Tamaam ${c} Open/Ready trades delete karein?`))return;st.sigAudit=st.sigAudit.filter(x=>!(x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'));save();renderAuditResults();toast(`🗑️ ${c} Open Trades Deleted!`);};
 window._audDelClosed=()=>{const c=st.sigAudit.filter(x=>!(x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN')).length;if(!c)return toast('Koi audited trade nahi.');if(!confirm(`Tamaam ${c} audited trades delete karein?`))return;st.sigAudit=st.sigAudit.filter(x=>(x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN'));save();renderAuditResults();toast(`🗑️ ${c} Audited Trades Deleted!`);};
 window._audDelAll=()=>{if(!st.sigAudit.length)return toast('Audit list khali hai.');if(!confirm('Poori Audit History delete karein?'))return;st.sigAudit=[];save();renderAuditResults();toast('🗑️ Poori Audit History Deleted!');};
-window._audDelBtOne=idx=>{const list=getBtList();if(idx<0||idx>=list.length)return;list.splice(idx,1);if(!list.length)audBtCleared=true;renderAuditResults();toast('🗑️ Backtest Trade Deleted!');};
-window._audDelBtAll=()=>{const list=getBtList();if(!list.length)return toast('Backtest list khali hai.');if(!confirm(`Tamaam ${list.length} Backtest results aik click par delete karein?`))return;audBtAll=[];audBtList=[];audBtCleared=true;renderAuditResults();toast('🗑️ Tamaam Backtest Results Deleted!');};
-window._audRerunBt=()=>{audBtCleared=false;audBtAll=[];audBtList=btTp12();renderAuditResults();toast('🔄 Current Coin Backtest Refreshed!');};
-window._audSetTag=(idx,v)=>{if(st.sigAudit[idx]){st.sigAudit[idx].tag=v;save();renderAuditResults();toast('📓 Tag Saved!');}};
+window._audSetTag=(idx,v)=>{if(st.sigAudit[idx]){st.sigAudit[idx].tag=v;save();toast('📓 Tag Saved!');}};
 window._audEditNote=idx=>{if(!st.sigAudit[idx])return;const n=prompt('Is trade se kya seekha? (Learning Note):',st.sigAudit[idx].note||'');if(n!==null){st.sigAudit[idx].note=n.trim();save();renderAuditResults();toast('📓 Note Saved!');}};
 
 function renderAuditResults(){
   const resBox=document.getElementById('audResultsBox');if(!resBox)return;
-  const q=audQuery.trim().toUpperCase(),usd=+(st.appCfg?.paperUsd||100),baseLive=st.sigAudit||[],baseBt=getBtList(),srcList=aTab==='bt'?baseBt:baseLive,coinCounts={};
+  const q=audQuery.trim().toUpperCase(),usd=+(st.appCfg?.paperUsd||100),baseLive=st.sigAudit||[],baseBt=audBtAll.length?audBtAll:btTp12(),srcList=aTab==='bt'?baseBt:baseLive,coinCounts={};
   srcList.forEach(x=>{const s=(x.sym||st.sym||'').toUpperCase();if(s)coinCounts[s]=(coinCounts[s]||0)+1;});
   const topCoins=Object.entries(coinCounts).sort((a,b)=>b[1]-a[1]);
-  const filtered=srcList.filter(x=>{const hay=`${x.sym||''} ${x.mkt||''} ${x.tf||''} ${x.dir||''} ${x.tag||''} ${x.note||''}`.toUpperCase();if(q&&!hay.includes(q))return false;if(aTab==='live'&&audTagFilter!=='ALL'&&(x.tag||'')!==audTagFilter)return false;if(audStFilter==='READY')return x.status==='READY';if(audStFilter==='ACTIVE')return x.status==='ACTIVE'||x.status==='OPEN';if(audStFilter==='TP1')return String(x.status||'').includes('TP1');if(audStFilter==='TP2')return String(x.status||'').includes('TP2');if(audStFilter==='SL')return String(x.status||'').includes('SL');if(audStFilter==='EXP')return x.status==='EXPIRED';return true;});
+  const filtered=srcList.filter(x=>{const hay=`${x.sym||''} ${x.mkt||''} ${x.tf||''} ${x.dir||''}`.toUpperCase();if(q&&!hay.includes(q))return false;if(audStFilter==='READY')return x.status==='READY';if(audStFilter==='ACTIVE')return x.status==='ACTIVE'||x.status==='OPEN';if(audStFilter==='TP1')return String(x.status||'').includes('TP1');if(audStFilter==='TP2')return String(x.status||'').includes('TP2');if(audStFilter==='SL')return String(x.status||'').includes('SL');if(audStFilter==='EXP')return x.status==='EXPIRED';return true;});
   const statBase=srcList.filter(x=>!q||`${x.sym||''} ${x.mkt||''} ${x.tf||''} ${x.dir||''}`.toUpperCase().includes(q)),rdyC=statBase.filter(x=>x.status==='READY').length,actList=statBase.filter(x=>x.status==='ACTIVE'||x.status==='OPEN'),tp1C=statBase.filter(x=>String(x.status||'').includes('TP1')).length,tp2C=statBase.filter(x=>String(x.status||'').includes('TP2')).length,slC=statBase.filter(x=>String(x.status||'').includes('SL')).length,expC=statBase.filter(x=>x.status==='EXPIRED').length,cls=tp1C+tp2C+slC,wr=cls?(((tp1C+tp2C)/cls)*100).toFixed(1):'0.0',liveUsd=actList.reduce((a,x)=>a+usd*((x.pnl||0)/100),0);
   const openTotal=baseLive.filter(x=>x.status==='READY'||x.status==='ACTIVE'||x.status==='OPEN').length,closedTotal=baseLive.length-openTotal,rg=checkDailyRiskGuard();
   const tabsEl=document.getElementById('audTabsBox');if(tabsEl)tabsEl.innerHTML=`<button class="tab-btn ${aTab==='live'?'active':''}" onclick="aTab='live';window._ra();">📡 Live Paper (${baseLive.length})</button><button class="tab-btn ${aTab==='bt'?'active':''}" onclick="aTab='bt';window._ra();">📈 Backtest (${baseBt.length})</button>`;
-  const ruleT=baseLive.filter(x=>x.tag==='Followed Rules ✅'||x.tag==='A+ Setup 🏆'),ruleW=ruleT.filter(x=>String(x.status).includes('TP')).length,ruleC=ruleT.filter(x=>String(x.status).includes('TP')||String(x.status).includes('SL')).length;
-  const fomoT=baseLive.filter(x=>x.tag==='FOMO ❌'||x.tag==='Counter-Trend ❌'||x.tag==='News Ignored ⚠️'),fomoW=fomoT.filter(x=>String(x.status).includes('TP')).length,fomoC=fomoT.filter(x=>String(x.status).includes('TP')||String(x.status).includes('SL')).length,notedCnt=baseLive.filter(x=>x.note||x.tag).length;
-  const liveCtrlBar=aTab==='live'?`<div class="${st.appCfg.paperPaused?'pause-banner':'aud-bar'}"><span>${st.appCfg.paperPaused?'⏸️ Paper Trading PAUSED':'▶️ Paper Trading ACTIVE (TP1→BE ON)'}</span><button class="btn sm ${st.appCfg.paperPaused?'primary':'warn'}" onclick="window._togPaperPause()">${st.appCfg.paperPaused?'▶️ Resume Paper':'⏸️ Pause Paper'}</button></div><div class="aud-bar" style="justify-content:space-between;"><span>🛑 Guard: <b>SL ${rg.slToday}/${rg.maxSl}</b> • <b>Open ${rg.openNow}/${rg.maxOp}</b></span><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn danger sm" onclick="window._audDelOpen()">🗑️ Clear Open (${openTotal})</button><button class="btn danger sm" onclick="window._audDelClosed()">🗑️ Clear Audited (${closedTotal})</button><button class="btn danger sm" onclick="window._audDelAll()">🗑️ Delete All (${baseLive.length})</button></div></div><div class="aud-bar" style="justify-content:space-between;"><span>📓 Learning (${notedCnt}) • Rules WR: <b>${ruleC?((ruleW/ruleC)*100).toFixed(0)+'%':'--'}</b> | Mistake WR: <b>${fomoC?((fomoW/fomoC)*100).toFixed(0)+'%':'--'}</b></span><select style="width:auto;padding:2px 6px;font-size:10px;" onchange="audTagFilter=this.value;window._ra();"><option value="ALL" ${audTagFilter==='ALL'?'selected':''}>All Tags</option>${['Followed Rules ✅','A+ Setup 🏆','FOMO ❌','Counter-Trend ❌','News Ignored ⚠️'].map(t=>`<option value="${t}" ${audTagFilter===t?'selected':''}>${t}</option>`).join('')}</select></div>`:'';
-  const btCtrlBar=aTab==='bt'?`<div class="aud-bar" style="justify-content:space-between;"><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn sm" onclick="window._audRerunBt()">🔄 Refresh Coin BT</button><button class="btn primary sm" onclick="window._audRunMultiBt()" ${audBtLoading?'disabled':''}>${audBtLoading?'⏳ Scanning...':'🌐 Top Coins Scan'}</button></div><button class="btn danger sm" onclick="window._audDelBtAll()">🗑️ Delete All Backtest (${baseBt.length})</button></div>`:'';
+  const liveCtrlBar=aTab==='live'?`<div class="${st.appCfg.paperPaused?'pause-banner':'aud-bar'}"><span>${st.appCfg.paperPaused?'⏸️ Paper Trading PAUSED':'▶️ Paper Trading ACTIVE (TP1→BE ON)'}</span><button class="btn sm ${st.appCfg.paperPaused?'primary':'warn'}" onclick="window._togPaperPause()">${st.appCfg.paperPaused?'▶️ Resume Paper':'⏸️ Pause Paper'}</button></div><div class="aud-bar" style="justify-content:space-between;"><span>🛑 Guard: <b>SL ${rg.slToday}/${rg.maxSl}</b> • <b>Open ${rg.openNow}/${rg.maxOp}</b></span><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn danger sm" onclick="window._audDelOpen()">🗑️ Clear Open (${openTotal})</button><button class="btn danger sm" onclick="window._audDelClosed()">🗑️ Clear Audited (${closedTotal})</button><button class="btn danger sm" onclick="window._audDelAll()">🗑️ Delete All (${baseLive.length})</button></div></div>`:'';
   const chipsHtml=topCoins.length?`<div class="aud-chips"><button class="aud-chip ${!q?'active':''}" onclick="window._audClrSearch()">All (${srcList.length})</button>${topCoins.map(([c,n])=>`<button class="aud-chip ${q===c?'active':''}" onclick="window._audPickCoin('${esc(c)}')">${esc(c.replace('USDT',''))} (${n})</button>`).join('')}</div>`:'';
   const stFilters=`<div style="display:flex;gap:4px;flex-wrap:wrap;">${[['ALL','All'],['READY',`⏳ Ready (${rdyC})`],['ACTIVE',`📈 Active (${actList.length})`],['TP1',`TP1 (${tp1C})`],['TP2',`TP2 (${tp2C})`],['SL',`SL (${slC})`],['EXP',`⌛ Exp (${expC})`]].map(([k,l])=>`<button class="btn sm ${audStFilter===k?'active':''}" onclick="window._audSetSt('${k}')">${l}</button>`).join('')}</div>`;
   const fmtP=v=>{const n=+v;return!Number.isFinite(n)?'--':n>=1000?n.toFixed(2):n>=1?n.toFixed(4):n>=.01?n.toFixed(5):n.toFixed(8);};
@@ -1163,30 +2160,28 @@ function renderAuditResults(){
     const isRdy=x.status==='READY',isAct=x.status==='ACTIVE'||x.status==='OPEN',pd=usd*((x.pnl||0)/100);
     const stTxt=isRdy?'⏳ WAITING ENTRY':x.status==='EXPIRED'?'⌛ EXPIRED':isAct?`📈 LIVE (${(x.pnl||0)>=0?'+':''}${(x.pnl||0).toFixed(2)}% / ${pd>=0?'+':''}$${pd.toFixed(2)})`:`${esc(x.status)} (${(x.pnl||0)>=0?'+':''}${(x.pnl||0).toFixed(2)}% / ${pd>=0?'+':''}$${pd.toFixed(2)})`;
     const stCol=isRdy?'#0284c7':x.status==='EXPIRED'?'var(--mut)':String(x.status).includes('TP')?'var(--g2)':String(x.status).includes('SL')?'var(--red)':'var(--warn)';
-    const realIdx=aTab==='live'?st.sigAudit.indexOf(x):-1,btIdx=aTab==='bt'?baseBt.indexOf(x):-1;
-    const delBtn=realIdx>=0?`<button class="btn danger sm" onclick="window._audDelOne(${realIdx})">🗑️</button>`:(btIdx>=0?`<button class="btn danger sm" onclick="window._audDelBtOne(${btIdx})">🗑️</button>`:'');
+    const realIdx=aTab==='live'?st.sigAudit.indexOf(x):-1,delBtn=realIdx>=0?`<button class="btn danger sm" onclick="window._audDelOne(${realIdx})">🗑️</button>`:'';
     const jBar=realIdx>=0?`<div style="display:flex;gap:4px;align-items:center;margin-top:4px;flex-wrap:wrap;"><select style="width:auto;padding:2px 5px;font-size:10px;" onchange="window._audSetTag(${realIdx},this.value)">${tagOpts(x.tag||'')}</select><button class="btn sm" onclick="window._audEditNote(${realIdx})">📝 ${x.note?'Edit':'Note'}</button>${x.note?`<span style="font-size:10px;color:var(--g1);font-weight:700;">"${esc(x.note)}"</span>`:''}</div>`:'';
     return`<div style="border:1px solid ${isAct?'var(--g2)':isRdy?'#38bdf8':'var(--bdr)'};border-radius:8px;padding:7px;font-size:11px;background:var(--bg);"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;font-weight:800;"><span>${esc(x.sym||st.sym)} <span class="badge ${(x.mkt||st.mkt)==='PERP'?'b-perp':'b-spot'}">${esc(x.mkt||st.mkt)}</span> <span class="badge ${x.dir==='LONG'?'b-long':'b-short'}">${esc(x.dir)}</span> ${x.grade?`<span class="badge b-aplus">${x.grade}</span>`:''} ${x.beMoved?'<span class="badge b-be">🛡️ BE</span>':''}</span><span style="display:flex;align-items:center;gap:4px;"><span style="color:${stCol};">${stTxt}</span>${delBtn}</span></div><div style="color:var(--mut);margin-top:2px;">Entry: ${fmtP(x.entry)} ${x.curP?`• Now: <b>${fmtP(x.curP)}</b>`:''} • TP1: ${fmtP(x.tp1)} • TP2: ${fmtP(x.tp2||x.tp1)} • SL: ${fmtP(x.sl)}</div><div style="font-size:10px;color:var(--mut);margin-top:2px;">${x.tm?pkt(x.tm):'--'} ${x.setupType?`• ${esc(x.setupType)}`:''}</div>${jBar}</div>`;
   }).join('')||'<div style="padding:10px;color:var(--mut);text-align:center;">Is list mein koi trade nahi hai.</div>';
-  resBox.innerHTML=`${liveCtrlBar}${btCtrlBar}${chipsHtml}${stFilters}<div class="sig-grid"><div class="sig-cell"><span>WIN RATE</span><b style="color:var(--g2);font-size:13px;">${wr}%</b></div><div class="sig-cell"><span>READY / ACTIVE</span><b>${rdyC} / ${actList.length}</b></div><div class="sig-cell"><span>LIVE P&amp;L</span><b style="color:${liveUsd>=0?'var(--g2)':'var(--red)'};">${liveUsd>=0?'+':''}$${liveUsd.toFixed(2)}</b></div><div class="sig-cell"><span>TP1 / TP2 / SL</span><b>${tp1C} / ${tp2C} / <span style="color:var(--red);">${slC}</span></b></div></div><div style="display:flex;flex-direction:column;gap:5px;max-height:245px;overflow-y:auto;">${rows}</div>`;
+  resBox.innerHTML=`${liveCtrlBar}${aTab==='bt'?`<div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn primary sm" onclick="window._audRunMultiBt()" ${audBtLoading?'disabled':''}>${audBtLoading?'⏳ Scanning...':'🌐 Top Coins Scan'}</button></div>`:''}${chipsHtml}${stFilters}<div class="sig-grid"><div class="sig-cell"><span>WIN RATE</span><b style="color:var(--g2);font-size:13px;">${wr}%</b></div><div class="sig-cell"><span>READY / ACTIVE</span><b>${rdyC} / ${actList.length}</b></div><div class="sig-cell"><span>LIVE P&amp;L</span><b style="color:${liveUsd>=0?'var(--g2)':'var(--red)'};">${liveUsd>=0?'+':''}$${liveUsd.toFixed(2)}</b></div><div class="sig-cell"><span>TP1 / TP2 / SL</span><b>${tp1C} / ${tp2C} / <span style="color:var(--red);">${slC}</span></b></div></div><div style="display:flex;flex-direction:column;gap:5px;max-height:245px;overflow-y:auto;">${rows}</div>`;
 }
 window._ra=renderAuditResults;window._audSyncClr=()=>{const i=document.getElementById('audSearchInp'),c=document.getElementById('audClrBtn');if(i&&c)c.style.display=i.value.trim()?'inline-flex':'none';};window._audDoSearch=()=>{audQuery=(document.getElementById('audSearchInp')?.value||'').trim().toUpperCase();renderAuditResults();};window._audClrSearch=()=>{audQuery='';const i=document.getElementById('audSearchInp');if(i)i.value='';renderAuditResults();};window._audPickCoin=s=>{audQuery=s;const i=document.getElementById('audSearchInp');if(i)i.value=s;renderAuditResults();};window._audSetSt=s=>{audStFilter=s;renderAuditResults();};
-window._audRunMultiBt=async()=>{if(audBtLoading)return;audBtCleared=false;audBtLoading=true;renderAuditResults();const coins=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','SUIUSDT'],ep=st.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines',comb=[];await Promise.all(coins.map(async sym=>{try{const raw=await fetch(`${ep}?symbol=${sym}&interval=${tfCfg(st.tf).api}&limit=200`).then(r=>r.json());if(Array.isArray(raw)&&raw.length>65){const b=raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));comb.push(...btForBars(b,sym,st.mkt,st.tf));}}catch{}}));audBtAll=comb.sort((a,b)=>(b.tm||0)-(a.tm||0));audBtLoading=false;renderAuditResults();toast(`✅ ${coins.length} coins scanned!`);};
+window._audRunMultiBt=async()=>{if(audBtLoading)return;audBtLoading=true;renderAuditResults();const coins=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','SUIUSDT'],ep=st.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines',comb=[];await Promise.all(coins.map(async sym=>{try{const raw=await fetch(`${ep}?symbol=${sym}&interval=${tfCfg(st.tf).api}&limit=200`).then(r=>r.json());if(Array.isArray(raw)&&raw.length>65){const b=raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],qv:+k[7]||0,tbq:+k[10]||0}));comb.push(...btForBars(b,sym,st.mkt,st.tf));}}catch{}}));audBtAll=comb.sort((a,b)=>(b.tm||0)-(a.tm||0));audBtLoading=false;renderAuditResults();toast(`✅ ${coins.length} coins scanned!`);};
 
 window.openFeat=async(f,extra)=>{
   togDraw(false);const t=document.getElementById('fTit'),b=document.getElementById('fBody');opMod('featModal');
-  if(f==='audit'){t.textContent='📊 Signal Audit & Paper Trading Journal';b.innerHTML=`<div class="tabs" id="audTabsBox"></div><div style="display:flex;gap:5px;align-items:center;"><input type="text" id="audSearchInp" placeholder="Coin, tag ya note search..." value="${esc(audQuery)}" oninput="window._audSyncClr()" onkeydown="if(event.key==='Enter')window._audDoSearch();" /><button class="btn primary sm" onclick="window._audDoSearch()">🔍</button><button class="btn sm" id="audClrBtn" style="display:${audQuery?'inline-flex':'none'};" onclick="window._audClrSearch()">✕</button></div><div id="audResultsBox" style="display:flex;flex-direction:column;gap:7px;"></div>`;renderAuditResults();await processReadyAndActive();renderAuditResults();}
-  else if(f==='notifs'){t.textContent='🔔 Signal Notifications';const renNf=()=>{const list=st.sigNotifs||[],un=list.filter(x=>!x.read).length;b.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><b>Unread: ${un} / Total: ${list.length}</b><div style="display:flex;gap:4px;"><button class="btn primary sm" onclick="st.sigNotifs.forEach(x=>x.read=true);save();updateNotifBadge();window._renNf();">✓ Read All</button><button class="btn danger sm" onclick="st.sigNotifs=[];save();updateNotifBadge();window._renNf();">🗑️ Clear</button></div></div>`+(list.map((n,i)=>`<div onclick="st.sigNotifs[${i}].read=true;save();updateNotifBadge();openCoin('${n.sym}','${n.mkt}');" style="cursor:pointer;border:1.5px solid ${n.read?'var(--bdr)':'var(--g2)'};background:${n.read?'var(--bg)':'var(--soft)'};opacity:${n.read?'.72':'1'};border-radius:9px;padding:8px;font-size:11px;"><div style="display:flex;justify-content:space-between;font-weight:800;"><span>${n.read?'':'🟢 '}${n.sym} (${n.mkt} ${n.tf}) <span class="badge ${n.dir==='LONG'?'b-long':n.dir==='SHORT'?'b-short':'b-caut'}">${n.dir}</span></span><span>${pkt(n.tm)}</span></div><div style="color:var(--mut);margin-top:2px;">Entry: ${n.entry} • TP1: ${n.tp1} • TP2: ${n.tp2} • SL: ${n.sl}</div><div style="direction:rtl;text-align:right;margin-top:2px;">${esc((n.why||'').split('|')[0])}</div></div>`).join('')||'<div style="padding:12px;color:var(--mut);text-align:center;">Koi notification nahi.</div>');};window._renNf=renNf;renNf();}
+  if(f==='audit'){t.textContent='📊 Signal Audit & Paper Trading Journal';b.innerHTML=`<div class="tabs" id="audTabsBox"></div><div style="display:flex;gap:5px;align-items:center;"><input type="text" id="audSearchInp" placeholder="Coin search..." value="${esc(audQuery)}" oninput="window._audSyncClr()" onkeydown="if(event.key==='Enter')window._audDoSearch();" /><button class="btn primary sm" onclick="window._audDoSearch()">🔍</button><button class="btn sm" id="audClrBtn" style="display:${audQuery?'inline-flex':'none'};" onclick="window._audClrSearch()">✕</button></div><div id="audResultsBox" style="display:flex;flex-direction:column;gap:7px;"></div>`;renderAuditResults();await processReadyAndActive();renderAuditResults();}
+  else if(f==='notifs'){t.textContent='🔔 Signal Notifications';const renNf=()=>{const list=st.sigNotifs||[],un=list.filter(x=>!x.read).length;b.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><b>Unread: ${un} / Total: ${list.length}</b><div style="display:flex;gap:4px;"><button class="btn primary sm" onclick="st.sigNotifs.forEach(x=>x.read=true);save();updateNotifBadge();window._renNf();">✓ Read All</button><button class="btn danger sm" onclick="st.sigNotifs=[];save();updateNotifBadge();window._renNf();">🗑️ Clear</button></div></div>`+(list.map((n,i)=>`<div onclick="st.sigNotifs[${i}].read=true;save();updateNotifBadge();openCoin('${n.sym}','${n.mkt}');" style="cursor:pointer;border:1.5px solid ${n.read?'var(--bdr)':'var(--g2)'};background:${n.read?'var(--bg)':'var(--soft)'};opacity:${n.read?'.72':'1'};border-radius:9px;padding:8px;font-size:11px;"><div style="display:flex;justify-content:space-between;font-weight:800;"><span>${n.read?'':'🟢 '}${n.sym} (${n.mkt} ${n.tf}) <span class="badge ${n.dir==='LONG'?'b-long':'b-short'}">${n.dir}</span></span><span>${pkt(n.tm)}</span></div><div style="color:var(--mut);margin-top:2px;">Entry: ${n.entry} • TP1: ${n.tp1} • TP2: ${n.tp2} • SL: ${n.sl}</div><div style="direction:rtl;text-align:right;margin-top:2px;">${esc((n.why||'').split('|')[0])}</div></div>`).join('')||'<div style="padding:12px;color:var(--mut);text-align:center;">Koi notification nahi.</div>');};window._renNf=renNf;renNf();}
   else if(f==='news'){
-    t.textContent='📰 0-Noise Coin & Macro News (PKT)';const baseCoin=st.sym.replace(/USDT$/i,'').replace(/^1000/,'');
+    t.textContent='📰 Smart Coin & Macro News (PKT)';const baseCoin=st.sym.replace(/USDT$/i,'').replace(/^1000/,'');
     const renN=(q='')=>{
       const u=q.toUpperCase().trim();let scoped=newsArr;
       if(newsTab==='coin')scoped=newsArr.filter(n=>matchesCoinNews(n,u||st.sym));else if(newsTab==='macro')scoped=newsArr.filter(n=>isMacroNews(n));else if(newsTab==='crit')scoped=newsArr.filter(n=>['Delisting','Token Unlock','Upgrade','Risk/SEC'].includes(n.cat));
-      const baseAll=scoped.filter(n=>!u||newsTab==='coin'||(n.title+' '+(n.categories||'')).toUpperCase().includes(u)),noiseCnt=baseAll.filter(x=>x.noise).length,base=newsZeroNoise?baseAll.filter(x=>!x.noise):baseAll;
-      const pos=base.filter(x=>x.imp.includes('Positive')).length,neg=base.filter(x=>x.imp.includes('Negative')).length,neu=base.length-pos-neg,list=newsImpFlt==='ALL'?base:base.filter(x=>x.imp.includes(newsImpFlt)),un=base.filter(n=>!st.readNewsIds.includes(n.url||n.title)).length;
+      const base=scoped.filter(n=>!u||newsTab==='coin'||(n.title+' '+(n.categories||'')).toUpperCase().includes(u)),pos=base.filter(x=>x.imp.includes('Positive')).length,neg=base.filter(x=>x.imp.includes('Negative')).length,neu=base.length-pos-neg,list=newsImpFlt==='ALL'?base:base.filter(x=>x.imp.includes(newsImpFlt)),un=base.filter(n=>!st.readNewsIds.includes(n.url||n.title)).length;
       const mGuide=newsTab==='macro'?`<div class="learn-box" style="background:var(--soft);"><b>🏛️ US Macro Impact (CPI / FOMC / Fed):</b><div>• <b>CPI Kam / Rate Cut:</b> Dollar kamzor → Crypto 🟢 Bullish</div><div>• <b>CPI Zyada / Rate Hike:</b> Liquidity tight → Crypto 🔴 Bearish</div><div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap;"><a class="btn sm" href="https://www.forexfactory.com/calendar" target="_blank">📅 ForexFactory</a><a class="btn sm" href="https://www.investing.com/economic-calendar/" target="_blank">📅 Investing Calendar</a></div></div>`:'';
-      document.getElementById('nTopCtrl').innerHTML=`<div class="tabs"><button class="tab-btn ${newsTab==='coin'?'active':''}" onclick="newsTab='coin';window._rn(nFltInp.value);">🪙 ${esc(u||baseCoin)} Only</button><button class="tab-btn ${newsTab==='macro'?'active':''}" onclick="newsTab='macro';window._rn(nFltInp.value);">🏛️ Macro</button><button class="tab-btn ${newsTab==='crit'?'active':''}" onclick="newsTab='crit';window._rn(nFltInp.value);">🚨 Unlocks/Delist</button><button class="tab-btn ${newsTab==='all'?'active':''}" onclick="newsTab='all';window._rn(nFltInp.value);">🌐 All (${base.length})</button></div>${mGuide}<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;"><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn sm ${newsZeroNoise?'primary':''}" onclick="newsZeroNoise=!newsZeroNoise;window._rn(nFltInp.value);">🔇 0-Noise: ${newsZeroNoise?'ON':'OFF'} (${noiseCnt} hidden)</button><button class="btn sm ${newsImpFlt==='ALL'?'active':''}" onclick="window._setNImp('ALL')">All (${base.length})</button><button class="btn sm ${newsImpFlt==='Positive'?'active':''}" onclick="window._setNImp('Positive')">🟢 (${pos})</button><button class="btn sm ${newsImpFlt==='Negative'?'active':''}" onclick="window._setNImp('Negative')">🔴 (${neg})</button><button class="btn sm ${newsImpFlt==='Neutral'?'active':''}" onclick="window._setNImp('Neutral')">🟡 (${neu})</button></div><div style="display:flex;gap:4px;"><button class="btn sm ${st.appCfg.newsAlert?'primary':''}" onclick="st.appCfg.newsAlert=!st.appCfg.newsAlert;save();window._rn(nFltInp.value);">🔔 ${st.appCfg.newsAlert?'ON':'OFF'}</button><button class="btn sm" onclick="base.forEach(n=>{const k=n.url||n.title;if(!st.readNewsIds.includes(k))st.readNewsIds.push(k);});st.readNewsIds=st.readNewsIds.slice(-120);save();syncNewsBadge();window._rn(nFltInp.value);">✓ Read (${un})</button></div></div>`;
-      document.getElementById('nFeed').innerHTML=list.map(n=>{const idx=newsArr.indexOf(n),k=n.url||n.title,isR=st.readNewsIds.includes(k),bg=n.imp.includes('Positive')?'#dcfce7':n.imp.includes('Negative')?'#fee2e2':'#fef3c7',tc=n.imp.includes('Positive')?'#15803d':n.imp.includes('Negative')?'#dc2626':'#b45309';return`<div class="news-item" onclick="window._markNR(${idx})" style="cursor:pointer;border:1.5px solid ${isR?'var(--bdr)':tc};opacity:${isR?'.78':'1'};"><div style="background:${bg};color:${tc};padding:4px 7px;border-radius:6px;font-size:10.5px;font-weight:800;">${isR?'':'🔵 NEW • '}${n.imp} — ${n.why}</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:2px;"><b>${esc(n.source)} • ${n.cat}</b><span>${n.pkt}</span></div><b style="font-size:12px;">${esc(n.title)}</b><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;"><a class="btn sm" href="${n.url}" target="_blank" onclick="event.stopPropagation();window._markNR(${idx});">Source</a><a class="btn sm" href="https://tokenomist.ai" target="_blank" onclick="event.stopPropagation();">Tokenomist</a><a class="btn sm" href="https://www.binance.com/en/support/announcement/delisting-c-161" target="_blank" onclick="event.stopPropagation();">Binance Delistings</a></div></div>`;}).join('')||'<div style="padding:12px;text-align:center;color:var(--mut);">Is 0-Noise filter mein news nahi mili — "0-Noise: OFF" ya "🌐 All" check karein.</div>';
+      document.getElementById('nTopCtrl').innerHTML=`<div class="tabs"><button class="tab-btn ${newsTab==='coin'?'active':''}" onclick="newsTab='coin';window._rn(nFltInp.value);">🪙 ${esc(u||baseCoin)} Only</button><button class="tab-btn ${newsTab==='macro'?'active':''}" onclick="newsTab='macro';window._rn(nFltInp.value);">🏛️ Macro</button><button class="tab-btn ${newsTab==='crit'?'active':''}" onclick="newsTab='crit';window._rn(nFltInp.value);">🚨 Unlocks/Delist</button><button class="tab-btn ${newsTab==='all'?'active':''}" onclick="newsTab='all';window._rn(nFltInp.value);">🌐 All (${newsArr.length})</button></div>${mGuide}<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;"><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn sm ${newsImpFlt==='ALL'?'active':''}" onclick="window._setNImp('ALL')">All (${base.length})</button><button class="btn sm ${newsImpFlt==='Positive'?'active':''}" onclick="window._setNImp('Positive')">🟢 (${pos})</button><button class="btn sm ${newsImpFlt==='Negative'?'active':''}" onclick="window._setNImp('Negative')">🔴 (${neg})</button><button class="btn sm ${newsImpFlt==='Neutral'?'active':''}" onclick="window._setNImp('Neutral')">🟡 (${neu})</button></div><div style="display:flex;gap:4px;"><button class="btn sm ${st.appCfg.newsAlert?'primary':''}" onclick="st.appCfg.newsAlert=!st.appCfg.newsAlert;save();window._rn(nFltInp.value);">🔔 ${st.appCfg.newsAlert?'ON':'OFF'}</button><button class="btn sm" onclick="base.forEach(n=>{const k=n.url||n.title;if(!st.readNewsIds.includes(k))st.readNewsIds.push(k);});st.readNewsIds=st.readNewsIds.slice(-120);save();syncNewsBadge();window._rn(nFltInp.value);">✓ Read (${un})</button></div></div>`;
+      document.getElementById('nFeed').innerHTML=list.map(n=>{const idx=newsArr.indexOf(n),k=n.url||n.title,isR=st.readNewsIds.includes(k),bg=n.imp.includes('Positive')?'#dcfce7':n.imp.includes('Negative')?'#fee2e2':'#fef3c7',tc=n.imp.includes('Positive')?'#15803d':n.imp.includes('Negative')?'#dc2626':'#b45309';return`<div class="news-item" onclick="window._markNR(${idx})" style="cursor:pointer;border:1.5px solid ${isR?'var(--bdr)':tc};opacity:${isR?'.78':'1'};"><div style="background:${bg};color:${tc};padding:4px 7px;border-radius:6px;font-size:10.5px;font-weight:800;">${isR?'':'🔵 NEW • '}${n.imp} — ${n.why}</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:2px;"><b>${esc(n.source)} • ${n.cat}</b><span>${n.pkt}</span></div><b style="font-size:12px;">${esc(n.title)}</b><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;"><a class="btn sm" href="${n.url}" target="_blank" onclick="event.stopPropagation();window._markNR(${idx});">Source</a><a class="btn sm" href="https://tokenomist.ai" target="_blank" onclick="event.stopPropagation();">Tokenomist</a><a class="btn sm" href="https://www.binance.com/en/support/announcement/delisting-c-161" target="_blank" onclick="event.stopPropagation();">Binance Delistings</a></div></div>`;}).join('')||'<div style="padding:12px;text-align:center;color:var(--mut);">Is filter mein news nahi mili — "🌐 All" check karein.</div>';
     };
     window._setNImp=v=>{newsImpFlt=v;renN(document.getElementById('nFltInp')?.value||'');};window._markNR=idx=>{const n=newsArr[idx];if(!n)return;const k=n.url||n.title;if(!st.readNewsIds.includes(k)){st.readNewsIds.push(k);st.readNewsIds=st.readNewsIds.slice(-120);save();syncNewsBadge();renN(document.getElementById('nFltInp')?.value||'');}};window._rn=renN;
     b.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;"><input type="text" id="nFltInp" style="flex:1;min-width:130px;" placeholder="Coin likhein e.g. SOL, PEPE..." oninput="window._rn(this.value)"/><select style="width:auto;" onchange="st.appCfg.newsScanInt=this.value;save();applyAutoScans();toast('News Scan: '+this.value);">${scanOptsHtml(st.appCfg.newsScanInt)}</select><button class="btn primary sm" onclick="newsArr=[];getNews().then(()=>window._rn(nFltInp.value))">↻</button></div><div id="nTopCtrl" style="display:flex;flex-direction:column;gap:6px;"></div><div id="nFeed" style="display:flex;flex-direction:column;gap:7px;">Loading news...</div>`;
@@ -1226,7 +2221,6 @@ window.openFeat=async(f,extra)=>{
 };
 
 async function loadChart(){
-  audBtList=[];audBtCleared=false;
   if(st.chartMode==='tv')renderTvMain();
   try{
     const c=tfCfg(st.tf),ep=st.mkt==='PERP'?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines';
