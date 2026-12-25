@@ -1955,6 +1955,14 @@ const COIN_FULL_NAMES = {
 let vwapCache = {};
 if (!Array.isArray(st.zoneWatches)) st.zoneWatches = [];
 
+function vwapSpanLabel(tf) {
+  const m = {
+    '1m':'48m','2m':'1.6H','3m':'2.4H','5m':'4H','15m':'12H','30m':'24H',
+    '1h':'2D','2h':'4D','4h':'8D','6h':'12D','12h':'24D','1d':'48D'
+  };
+  return m[tf] || '48 bars';
+}
+
 function planValidityInfo(tf) {
   const m = {
     '1m':[1800000,'30 min'],'2m':[2700000,'45 min'],'3m':[2700000,'45 min'],'5m':[5400000,'1.5 hr'],
@@ -1982,7 +1990,7 @@ async function fetchMultiVwap(sym, mkt) {
   try {
     const ep = mkt === 'PERP' ? 'https://fapi.binance.com/fapi/v1/klines' : 'https://data-api.binance.vision/api/v3/klines';
     const [k15, k1h, k4h, k1d] = await Promise.all([
-      fetch(`${ep}?symbol=${sym}&interval=15m&limit=96`).then(r=>r.json()),
+      fetch(`${ep}?symbol=${sym}&interval=15m&limit=48`).then(r=>r.json()),
       fetch(`${ep}?symbol=${sym}&interval=1h&limit=24`).then(r=>r.json()),
       fetch(`${ep}?symbol=${sym}&interval=4h&limit=18`).then(r=>r.json()),
       fetch(`${ep}?symbol=${sym}&interval=1d&limit=7`).then(r=>r.json())
@@ -2000,8 +2008,12 @@ function formatVwapLine(curP, f, tf, vwapCur, mv) {
     const col = diff >= 0 ? 'var(--g2)' : 'var(--red)';
     return `<b>${lbl}:</b> $${f(val)} <span style="color:${col};font-weight:700;">(${diff>=0?'+':''}${diff.toFixed(1)}%)</span>`;
   };
-  if (!mv) return `${tag(tf, vwapCur)} | <span style="color:var(--mut);">15m / 1h / 4h / 1d loading...</span>`;
-  return [tag('15m', mv.v15m), tag('1h', mv.v1h), tag('4h', mv.v4h), tag('1d', mv.v1d)].join(' &nbsp;|&nbsp; ');
+  const v15 = tf === '15m' && vwapCur ? vwapCur : mv?.v15m;
+  const v1h = tf === '1h' && vwapCur ? vwapCur : mv?.v1h;
+  const v4h = tf === '4h' && vwapCur ? vwapCur : mv?.v4h;
+  const v1d = tf === '1d' && vwapCur ? vwapCur : mv?.v1d;
+  if (!mv) return `${tag(`${tf} (${vwapSpanLabel(tf)})`, vwapCur)} | <span style="color:var(--mut);">15m / 1h / 4h / 1d loading...</span>`;
+  return [tag('15m (12H)', v15), tag('1h (24H)', v1h), tag('4h (3D)', v4h), tag('1d (7D)', v1d)].join(' &nbsp;|&nbsp; ');
 }
 
 function upsertZoneWatch(res) {
@@ -2248,8 +2260,10 @@ async function fetchBtcGuard() {
       dist200 = ((btcP - ema200) / Math.max(1e-9, ema200)) * 100;
     }
     await updateBtcDomInfo();
+    if (btcDomPct !== null) { st.lastBtcDom = btcDomPct; save(); }
+    const domVal = btcDomPct ?? st.lastBtcDom ?? null;
     const btcTk = spT.find(x => x.symbol === 'BTCUSDT');
-    const data = { t1h, btcP, ema200, above200, dist200, chg24: btcTk ? +btcTk.priceChangePercent : 0, btcd: btcDomPct, domDir: btcDomDir };
+    const data = { t1h, btcP, ema200, above200, dist200, chg24: btcTk ? +btcTk.priceChangePercent : 0, btcd: domVal, domDir: btcDomDir };
     btcGuardCache = { tm: now, data };
     return data;
   } catch { return null; }
@@ -2282,7 +2296,8 @@ function renderProGuardsHtml(sym, dir, tfTrend, rsiVal, mtf, btc) {
 
   let btcLine = '⏳ BTC Trend (1H EMA200) &amp; BTC.D Guard check ho raha hai...';
   if (btc) {
-    const domTxt = btc.btcd !== null ? `${btc.btcd.toFixed(2)}%` : '--';
+    const domVal = btc.btcd ?? st.lastBtcDom ?? null;
+    const domTxt = domVal !== null ? `${Number(domVal).toFixed(2)}%` : '--';
     const dDir = btc.domDir || btcDomDir || 'FLAT';
     const dLbl = dDir==='UP' ? '<b style="color:var(--g2);">▲ Barh raha hai</b>' : dDir==='DOWN' ? '<b style="color:var(--red);">▼ Ghat raha hai</b>' : '<b style="color:var(--warn);">▬ Stable</b>';
     const btcEmaHtml = btc.ema200 ? `<b style="color:${btc.above200?'var(--g2)':'var(--red)'};">${btc.above200?'🟢 BTC ABOVE 1H EMA200':'🔴 BTC BELOW 1H EMA200'} (${btc.dist200>=0?'+':''}${btc.dist200.toFixed(2)}%)</b>` : '';
@@ -2291,7 +2306,7 @@ function renderProGuardsHtml(sym, dir, tfTrend, rsiVal, mtf, btc) {
     if (sym !== 'BTCUSDT') {
       if (dir === 'LONG' && (!btc.above200 || btc.t1h === 'BEARISH')) bNote = '🚨 Warning: BTC 1H EMA200 se neeche / Bearish hai — Altcoin LONG risky hai!';
       else if (dir === 'LONG' && btc.above200 && btc.t1h === 'BULLISH' && dDir !== 'UP') bNote = '✅ Support: BTC 1H EMA200 ke upar Bullish hai aur BTC.D altcoins ko allow kar raha hai.';
-      else if (dir === 'LONG' && (dDir === 'UP' || btc.btcd >= 60)) bNote = `⚠️ Caution: BTC.D (${domTxt}) barh raha hai — altcoins slow move kar sakte hain.`;
+      else if (dir === 'LONG' && (dDir === 'UP' || domVal >= 60)) bNote = `⚠️ Caution: BTC.D (${domTxt}) barh raha hai — altcoins slow move kar sakte hain.`;
       else if (dir === 'SHORT' && (btc.above200 && btc.t1h === 'BULLISH')) bNote = '🚨 Warning: BTC 1H EMA200 ke upar Bullish hai — Altcoin SHORT risky hai!';
       else if (dir === 'SHORT' && !btc.above200) bNote = '✅ Support: BTC 1H EMA200 se neeche hai — SHORT ko support mil rahi hai.';
       else bNote = `${btc.above200?'BTC 1H EMA200 ke upar hai':'BTC 1H EMA200 se neeche hai'} • ${dDir==='UP'?'BTC.D barh raha hai (paisa BTC mein ja raha hai).':dDir==='DOWN'?'BTC.D ghat raha hai (Altcoins mein liquidity aa rahi hai).':'BTC.D stable hai.'}`;
@@ -2353,12 +2368,13 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
   }
   if (!bArr || bArr.length < 60) return { dir:'WAIT', stopKey:'SCORE', stopReason:'Data loading', ur:['Data abhi load ho raha hai.'], adx:0, rsiVal:50, vwapDist:0, chg24:0, bearTrap:false, bullTrap:false, pump:null };
   const i = bArr.length - 1, l = bArr[i], prev = bArr[i-1], pf = pfFor(l.close), f = v => Math.max(0,v).toFixed(pf.precision);
-  const rD = rsi(bArr, +st.rsi.p), mD = macd(bArr, +st.macd.f, +st.macd.s, +st.macd.sg), su = supertrend(bArr, +st.adv.stP, +st.adv.stM);
+  const curP = l.close, vwLbl = `${tf} VWAP (${vwapSpanLabel(tf)})`;
+  const rD = rsi(bArr, +st.rsi.p), mD = macd(bArr, +st.macd.f, +st.macd.s, +st.macd.sg);
   const e21 = ema(bArr, 21), e50 = ema(bArr, 50), e200 = ema(bArr, 200), adxA = calcADX(bArr, 14);
-  const v21 = e21[i]?.value||l.close, v50 = e50[i]?.value||v21, v200 = e200[i]?.value||v50, adx = adxA[i]||0;
+  const v21 = e21[i]?.value||curP, v50 = e50[i]?.value||v21, v200 = e200[i]?.value||v50, adx = adxA[i]||0;
   const vwap = calcVWAP(bArr);
-  const vwapDist = ((l.close - vwap) / Math.max(1e-12, vwap)) * 100;
-  const tfTrend = (l.close > v21 && v21 > v50) ? 'BULLISH' : (l.close < v21 && v21 < v50) ? 'BEARISH' : 'MIXED';
+  const vwapDist = ((curP - vwap) / Math.max(1e-12, vwap)) * 100;
+  const tfTrend = (curP > v21 && v21 > v50) ? 'BULLISH' : (curP < v21 && v21 < v50) ? 'BEARISH' : 'MIXED';
   const rV = rD[i]?.value??50, mV = mD.mL[i]?.value??0, sV = mD.sL[i]?.value??0, hV = mD.h[i]?.value??0, hP = mD.h[i-1]?.value??0;
   const avgVol = bArr.slice(-21,-1).reduce((a,b)=>a+b.volume,0)/20;
   const atr = bArr.slice(-14).reduce((a,b)=>a+(b.high-b.low),0)/14;
@@ -2378,9 +2394,21 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
   const tk = (mkt==='PERP'?prT:spT).find(x=>x.symbol===sym);
   const chg24 = chg24Arg !== null ? +chg24Arg : (tk ? +tk.priceChangePercent : 0);
   const b12 = bArr[Math.max(0, i-12)];
-  const imp12 = b12 ? ((l.close - b12.open) / Math.max(1e-12, b12.open)) * 100 : 0;
+  const imp12 = b12 ? ((curP - b12.open) / Math.max(1e-12, b12.open)) * 100 : 0;
   const b3 = bArr[Math.max(0, i-3)];
-  const move3 = b3 ? ((l.close - b3.open) / Math.max(1e-12, b3.open)) * 100 : 0;
+  const move3 = b3 ? ((curP - b3.open) / Math.max(1e-12, b3.open)) * 100 : 0;
+
+  // Tight Pullback Zones (0.5% - 1.5%) computed first so Location Score can use them
+  const halfW = Math.min(curP * 0.0065, Math.max(curP * 0.0025, atr * 0.4));
+  const bullAnchor = (v21 <= curP && v21 >= curP * 0.96) ? v21 : ((vwap <= curP && vwap >= curP * 0.96) ? vwap : curP * 0.992);
+  const bullPbHigh = Math.min(curP * 0.997, bullAnchor + halfW);
+  const bullPbLow = Math.max(bullPbHigh * 0.986, bullAnchor - halfW);
+  const bullInval = Math.min(bullPbLow - Math.max(atr * 0.45, curP * 0.004), Math.max(bullPbLow * 0.975, swL - atr * 0.2));
+
+  const bearAnchor = (v21 >= curP && v21 <= curP * 1.04) ? v21 : ((vwap >= curP && vwap <= curP * 1.04) ? vwap : curP * 1.008);
+  const bearPbLow = Math.max(curP * 1.003, bearAnchor - halfW);
+  const bearPbHigh = Math.min(bearPbLow * 1.014, bearAnchor + halfW);
+  const bearInval = Math.max(bearPbHigh + Math.max(atr * 0.45, curP * 0.004), Math.min(bearPbHigh * 1.025, swH + atr * 0.2));
 
   const lq = getLiqStats(sym);
   const liqThresh = sym==='BTCUSDT'||sym==='ETHUSDT' ? 250000 : 50000;
@@ -2392,46 +2420,75 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
   const shortCascade = (shortLiqStream && (l.close > l.open || move3 > 0.5)) || shortVelCasc;
 
   let bp=0, sp=0, ur=[];
-  const ribbonBull = l.close > v21 && v21 > v50 && (bArr.length<200 || v50 >= v200*0.998);
-  const ribbonBear = l.close < v21 && v21 < v50 && (bArr.length<200 || v50 <= v200*1.002);
+  const ribbonBull = curP > v21 && v21 > v50 && (bArr.length<200 || v50 >= v200*0.998);
+  const ribbonBear = curP < v21 && v21 < v50 && (bArr.length<200 || v50 <= v200*1.002);
 
-  if (bearTrap) { bp+=2.5; ur.push(`${tf} mein neeche jhoota breakout (Bear Trap) hua aur bare buyers kharidari kar rahe hain.`); }
-  if (bullTrap) { sp+=2.5; ur.push(`${tf} mein upar jhoota breakout (Bull Trap) hua aur bare sellers bech rahe hain.`); }
-  if (ribbonBull) { bp+=2; ur.push(`${tf} ki teeno EMA (21, 50, 200) mukammal tezi ke rujhan mein hain.`); }
-  else if (ribbonBear) { sp+=2; ur.push(`${tf} ki teeno EMA (21, 50, 200) mukammal mandi ke rujhan mein hain.`); }
+  // 1. Trap: +1.5
+  if (bearTrap) { bp+=1.5; ur.push(`${tf} mein neeche jhoota breakout (Bear Trap) hua aur bare buyers kharidari kar rahe hain.`); }
+  if (bullTrap) { sp+=1.5; ur.push(`${tf} mein upar jhoota breakout (Bull Trap) hua aur bare sellers bech rahe hain.`); }
 
-  if (vwapDist >= 4.0) {
-    bp+=0.5;
-    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar hai — itna door ho to aksar price wapis VWAP ki taraf khinchta hai, top par entry risky hai.`);
-  } else if (l.close > vwap) {
-    bp+=1;
-    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar mazboot support par hai.`);
-  } else if (vwapDist <= -4.0) {
-    sp+=0.5;
-    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche hai — itna door ho to aksar price wapis VWAP ki taraf bounce kar sakta hai.`);
-  } else {
-    sp+=1;
-    ur.push(`Price ${tf} VWAP ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche dabao mein hai.`);
+  // 2. EMA Ribbon: +2.0
+  if (ribbonBull) { bp+=2.0; ur.push(`${tf} ki teeno EMA (21, 50, 200) mukammal tezi ke rujhan mein hain.`); }
+  else if (ribbonBear) { sp+=2.0; ur.push(`${tf} ki teeno EMA (21, 50, 200) mukammal mandi ke rujhan mein hain.`); }
+
+  // 3. Location Score (+1.5 at Zone/Support, -1.5 Penalty if >6% away from VWAP)
+  const distBullZone = curP <= bullPbHigh ? 0 : (curP - bullPbHigh) / Math.max(1e-12, curP);
+  const distBearZone = curP >= bearPbLow ? 0 : (bearPbLow - curP) / Math.max(1e-12, curP);
+  const distSup = (curP - swL) / Math.max(1e-12, curP);
+  const distRes = (swH - curP) / Math.max(1e-12, curP);
+  const bullNearZone = distBullZone <= 0.008 || distSup <= 0.01;
+  const bearNearZone = distBearZone <= 0.008 || distRes <= 0.01;
+
+  if (vwapDist >= 6.0) {
+    bp -= 1.5;
+    ur.push(`Price ${vwLbl} ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar hai — itna door ho to aksar price wapis VWAP ki taraf khinchta hai, location risky hai (-1.5 score).`);
+  } else if (bullNearZone) {
+    bp += 1.5;
+    ur.push(`Location zabardast hai: price Pullback Zone / strong support ke bilkul qareeb hai (+1.5).`);
+  } else if (distBullZone <= 0.018) {
+    bp += 0.75;
+    ur.push(`Price Pullback Zone ke qareeb (${(distBullZone*100).toFixed(1)}% upar) maujood hai.`);
   }
 
-  if (l.volume >= avgVol*1.25 && bullCandle && tBuyPct>=53) { bp+=1.5; ur.push(`${tf} mein average se 25%+ zyada volume aur mazboot kharidari (${tBuyPct.toFixed(0)}%) hai.`); }
-  else if (l.volume >= avgVol*1.25 && bearCandle && tBuyPct<=47) { sp+=1.5; ur.push(`${tf} mein average se 25%+ zyada farokht ka volume (${(100-tBuyPct).toFixed(0)}%) hai.`); }
-
-  if (rV>=45 && rV<=66 && ribbonBull) { bp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) pullback kharidari ke behtareen zone mein hai.`); }
-  else if (rV>=34 && rV<=55 && ribbonBear) { sp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) farokht ke behtareen zone mein hai.`); }
-  else if (rV<=30 && !longCascade) { bp+=1; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai oversold hai — breakdown chase mana hai, sirf Pullback Zone rejection ka intezar karen.`); }
-  else if (rV>=68) {
-    if (!shortCascade && rV>=72) sp+=1;
-    ur.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai overbought hai — breakout chase mana hai, sirf Pullback Zone bounce ka intezar karen.`);
+  if (vwapDist <= -6.0) {
+    sp -= 1.5;
+    ur.push(`Price ${vwLbl} ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche hai — itna door ho to aksar price wapis VWAP ki taraf bounce karta hai, location risky hai (-1.5 score).`);
+  } else if (bearNearZone) {
+    sp += 1.5;
+    ur.push(`Location zabardast hai: price Bearish Pullback Zone / strong resistance ke bilkul qareeb hai (+1.5).`);
+  } else if (distBearZone <= 0.018) {
+    sp += 0.75;
+    ur.push(`Price Bearish Pullback Zone ke qareeb maujood hai.`);
   }
 
-  if (mV>sV && hV>hP) { bp+=1; ur.push(`${tf} mein MACD upar ki taraf tezi se phail raha hai.`); }
-  else if (mV<sV && hV<hP) { sp+=1; ur.push(`${tf} mein MACD neeche ki taraf kamzori dikha raha hai.`); }
-  if (su.dir===1) bp+=0.5; else sp+=0.5;
+  // 4. VWAP Alignment (+1.0 only if NOT stretched >= 6%)
+  if (curP > vwap && vwapDist < 6.0) {
+    bp += 1.0;
+    ur.push(`Price ${vwLbl} ($${f(vwap)}) se +${vwapDist.toFixed(1)}% upar mazboot support par hai.`);
+  } else if (curP < vwap && vwapDist > -6.0) {
+    sp += 1.0;
+    ur.push(`Price ${vwLbl} ($${f(vwap)}) se ${vwapDist.toFixed(1)}% neeche dabao mein hai.`);
+  }
+
+  // 5. Volume (+0.75) & Candle (+0.75) split independently
+  if (l.volume >= avgVol*1.25 && tBuyPct>=53) { bp+=0.75; ur.push(`${tf} mein average se 25%+ zyada buyer volume (${tBuyPct.toFixed(0)}%) hai.`); }
+  else if (l.volume >= avgVol*1.25 && tBuyPct<=47) { sp+=0.75; ur.push(`${tf} mein average se 25%+ zyada seller volume (${(100-tBuyPct).toFixed(0)}%) hai.`); }
+  if (bullCandle) { bp+=0.75; ur.push(`${tf} mein mazboot bullish candle close hui hai.`); }
+  if (bearCandle) { sp+=0.75; ur.push(`${tf} mein mazboot bearish candle close hui hai.`); }
+
+  // 6. RSI (Healthy pullback 45-66 / 34-55 ONLY; extreme +1.0 removed!)
+  if (rV>=45 && rV<=66 && (ribbonBull || bullNearZone)) { bp+=1.0; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) pullback kharidari ke behtareen zone mein hai.`); }
+  else if (rV>=34 && rV<=55 && (ribbonBear || bearNearZone)) { sp+=1.0; ur.push(`RSI (${tf}: ${rV.toFixed(1)}) farokht ke behtareen zone mein hai.`); }
+  else if (rV>=68) { ur.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai overbought hai — breakout chase mana hai, sirf Pullback Zone bounce ka intezar karen.`); }
+  else if (rV<=32) { ur.push(`RSI (${tf}: ${rV.toFixed(1)}) intehai oversold hai — breakdown chase mana hai, sirf Pullback Zone rejection ka intezar karen.`); }
+
+  // 7. MACD Momentum (+1.0; Supertrend removed)
+  if (mV>sV && hV>hP) { bp+=1.0; ur.push(`${tf} mein MACD upar ki taraf tezi se phail raha hai.`); }
+  else if (mV<sV && hV<hP) { sp+=1.0; ur.push(`${tf} mein MACD neeche ki taraf kamzori dikha raha hai.`); }
 
   let dir = 'WAIT', overext = null, liqBlock = null, stopKey = 'SCORE', stopReason = '';
-  const wantLong = bp >= 5.5 && bp > sp + 1.5;
-  const wantShort = sp >= 5.5 && sp > bp + 1.5;
+  const wantLong = bp >= 4.5 && bp > sp + 1.2;
+  const wantShort = sp >= 4.5 && sp > bp + 1.2;
 
   if (adx < 20 && !bearTrap && !bullTrap) {
     stopKey = 'ADX'; stopReason = `ADX ${adx.toFixed(1)} < 20 (Sideways market)`;
@@ -2445,7 +2502,7 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
     else if (!bearCandle) { stopKey='CANDLE'; stopReason='Strong bearish candle confirm nahi hui'; }
     else dir = 'SHORT';
   } else {
-    stopKey = 'SCORE'; stopReason = `Score kam (Bull ${bp.toFixed(1)} / Bear ${sp.toFixed(1)} < 5.5)`;
+    stopKey = 'SCORE'; stopReason = `Score kam (Bull ${bp.toFixed(2)} / Bear ${sp.toFixed(2)} < 4.5)`;
   }
 
   if (mkt === 'SPOT' && (dir === 'SHORT' || (wantShort && !wantLong))) {
@@ -2453,8 +2510,8 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
     ur.unshift('Spot market mein SHORT signal band hain — sirf LONG (kharidari) ke signals diye jate hain.');
   }
 
-  const overUp = chg24 >= 15 || imp12 >= 12 || (l.close - v21) > atr * 3.0;
-  const overDn = chg24 <= -15 || imp12 <= -12 || (v21 - l.close) > atr * 3.0;
+  const overUp = chg24 >= 15 || imp12 >= 12 || (curP - v21) > atr * 3.0;
+  const overDn = chg24 <= -15 || imp12 <= -12 || (v21 - curP) > atr * 3.0;
   if (dir === 'LONG' && overUp) {
     dir = 'WAIT'; overext = 'UP'; stopKey = 'OVEREXT';
     const pctStrU = chg24 >= 15 ? `+${chg24.toFixed(1)}%` : `+${imp12.toFixed(1)}%`;
@@ -2481,20 +2538,8 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
 
   if (dir !== 'WAIT') {
     stopKey = 'PASSED';
-    stopReason = `${dir} Signal Passed (Score ${Math.max(bp,sp).toFixed(1)}, ADX ${adx.toFixed(0)}, RSI ${rV.toFixed(1)})`;
+    stopReason = `${dir} Signal Passed (Score ${Math.max(bp,sp).toFixed(2)}, ADX ${adx.toFixed(0)}, RSI ${rV.toFixed(1)})`;
   }
-
-  const curP = l.close;
-  const halfW = Math.min(curP * 0.0065, Math.max(curP * 0.0025, atr * 0.4));
-  const bullAnchor = (v21 <= curP && v21 >= curP * 0.96) ? v21 : ((vwap <= curP && vwap >= curP * 0.96) ? vwap : curP * 0.992);
-  const bullPbHigh = Math.min(curP * 0.997, bullAnchor + halfW);
-  const bullPbLow = Math.max(bullPbHigh * 0.986, bullAnchor - halfW);
-  const bullInval = Math.min(bullPbLow - Math.max(atr * 0.45, curP * 0.004), Math.max(bullPbLow * 0.975, swL - atr * 0.2));
-
-  const bearAnchor = (v21 >= curP && v21 <= curP * 1.04) ? v21 : ((vwap >= curP && vwap <= curP * 1.04) ? vwap : curP * 1.008);
-  const bearPbLow = Math.max(curP * 1.003, bearAnchor - halfW);
-  const bearPbHigh = Math.min(bearPbLow * 1.014, bearAnchor + halfW);
-  const bearInval = Math.max(bearPbHigh + Math.max(atr * 0.45, curP * 0.004), Math.min(bearPbHigh * 1.025, swH + atr * 0.2));
 
   const biasShort = (mkt === 'PERP') && (dir === 'SHORT' || (dir === 'WAIT' && sp > bp + 0.5 && !overDn && !shortCascade));
   const pbLow = biasShort ? bearPbLow : bullPbLow;
@@ -2502,7 +2547,6 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
   const confirmLong = Math.max(l.high + atr * 0.15, curP * 1.004);
   const confirmShort = Math.min(l.low - atr * 0.15, curP * 0.996);
 
-  // Zone Bounce Entry -> TP1 & TP2 (so WAIT plan also has exact profit targets!)
   const zoneEn = biasShort ? pbLow : pbHigh;
   const zoneInval = biasShort ? bearInval : bullInval;
   const zoneRisk = Math.max(atr * 1.0, Math.abs(zoneEn - zoneInval));
@@ -2517,7 +2561,7 @@ function analyzeBarsSignal(bArr, sym, mkt, tf, chg24Arg=null) {
 
   return {
     sym, mkt, tf, dir, curP, vwap, vwapDist, rsiVal: rV, tfTrend, chg24, overext, liqBlock, liqStats: lq,
-    stopKey, stopReason,
+    bp, sp, stopKey, stopReason,
     pbLow:+f(pbLow), pbHigh:+f(pbHigh), pbBias: biasShort?'BEAR':'BULL',
     invalLong:+f(bullInval), invalShort:+f(bearInval),
     zoneTp1:+f(zoneTp1), zoneTp2:+f(zoneTp2),
@@ -2549,7 +2593,7 @@ function evalSig() {
     return;
   }
   const res = analyzeBarsSignal(bars, st.sym, st.mkt, st.tf);
-  const { dir, curP, vwap, vwapDist, rsiVal, tfTrend, chg24, overext, liqBlock, liqStats, pbLow, pbHigh, pbBias, invalLong, invalShort, zoneTp1, zoneTp2, confirmLong, confirmShort, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT } = res;
+  const { dir, curP, vwap, vwapDist, rsiVal, tfTrend, chg24, overext, liqBlock, liqStats, bp, sp, pbLow, pbHigh, pbBias, invalLong, invalShort, zoneTp1, zoneTp2, confirmLong, confirmShort, en, tp1, tp2, sl, f, ur, adx, tBuyPct, wData, bearTrap, bullTrap, pump, barT } = res;
   if (pump) triggerPumpAlert(st.sym, st.mkt, st.tf, pump.type, pump.pct, pump.price, `${pump.dur} (${st.tf}) ${pump.volMult.toFixed(1)}x Vol`);
   if (curP && dir === 'WAIT') { upsertZoneWatch(res); checkZoneTouch(st.sym, st.mkt, curP); }
 
@@ -2570,6 +2614,7 @@ function evalSig() {
 
   const livePFmt = curP && f ? `$${f(curP)}` : '--';
   const whaleHtml = wData ? `Whale Orders ($10K+ recent 500 trades): <b style="color:var(--g2);">Buy ${fmtUsd(wData.wBuy)}</b> | <b style="color:var(--red);">Sell ${fmtUsd(wData.wSell)}</b>` : `Buyer Volume (${st.tf} last 3 candles): <b>${tBuyPct.toFixed(1)}%</b>`;
+  const scoreHtml = `Score: <b>Bull ${(bp||0).toFixed(2)} / Bear ${(sp||0).toFixed(2)}</b> (Need 4.5+)`;
   const pbWidthPct = curP ? (((pbHigh - pbLow) / Math.max(1e-12, pbLow)) * 100).toFixed(2) : '0';
   const valInfo = planValidityInfo(st.tf);
   const zw = (st.zoneWatches || []).find(w => w.sym === st.sym && w.mkt === st.mkt);
@@ -2630,7 +2675,7 @@ function evalSig() {
     ? `<div style="padding:9px;background:var(--wbg);border-radius:8px;border:1.5px solid #f59e0b;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><b>⏳ WAIT — ${st.sym} (${st.mkt} ${st.tf})</b> ${liveBadgeRight}</div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${overBadge} ${pumpBadge} ${trapTag} ${newsBadge}</div>
-        <div style="font-size:11px;margin:4px 0;">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${whaleHtml}</div>
+        <div style="font-size:11px;margin:4px 0;">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${scoreHtml} • ${whaleHtml}</div>
         ${liqBanner}${overBanner}${levelsBox}${newsBox}
         <div id="sigProGuards"></div>
         ${renderUrduBullets(ur)}
@@ -2638,7 +2683,7 @@ function evalSig() {
     : `<div style="border:1.5px solid ${dir==='LONG'?'var(--g2)':'var(--red)'};border-radius:9px;padding:9px;background:${dir==='LONG'?'var(--soft)':'#fff5f5'};">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><b>${dir==='LONG'?'🟢 LONG':'🔴 SHORT'} — ${st.sym} (${st.mkt} ${st.tf})</b> ${liveBadgeRight}</div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${pumpBadge} ${trapTag} ${newsBadge}</div>
-        <div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${whaleHtml} • 🛡️ TP1 → Breakeven</div>
+        <div style="font-size:11px;margin-top:4px;padding:4px 6px;background:var(--bg);border-radius:6px;border:1px solid var(--bdr);">ADX (${st.tf}): <b>${adx.toFixed(1)}</b> • RSI (${st.tf}): <b>${rsiVal.toFixed(1)}</b> • ${scoreHtml} • ${whaleHtml} • 🛡️ TP1 → Breakeven</div>
         ${liqBanner}${levelsBox}${newsBox}
         <div class="sig-grid">
           <div class="sig-cell"><span>ENTRY TARGET</span><b>${f(en)}</b></div>
@@ -2811,12 +2856,10 @@ window.deepScanSignals = async function(silent=false) {
   if (!silent) toast(`✅ Scan Done: ${passedCnt} Signals / ${stoppedCnt} Stopped (Report Saved!)`);
 };
 
-// Live Zone Touch Watcher (checks open chart every 3s)
 setInterval(() => {
   if (bars.length) checkZoneTouch(st.sym, st.mkt, bars[bars.length-1].close);
 }, 3000);
 
-// Mount Auto-Scan selector & Boot App
 const sWrap = document.getElementById('sigAutoWrap');
 if (sWrap && !document.getElementById('sigAutoSel')) {
   const sel = document.createElement('select');
