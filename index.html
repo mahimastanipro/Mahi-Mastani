@@ -3800,3 +3800,263 @@ if (!window.__mahiQuant) {
   });
 }
 </script>
+<script>
+if (!window.__mahiDesk) {
+  window.__mahiDesk = 1;
+
+  const dCss = document.createElement("style");
+  dCss.textContent = `
+    #mdFab{background:linear-gradient(135deg,#059669,#047857);color:#fff!important;border:0;border-radius:99px;padding:4px 8px;font:700 11px sans-serif;cursor:pointer}
+    #mdFloat{position:fixed;right:10px;bottom:152px;z-index:9991;background:linear-gradient(135deg,#059669,#047857);color:#fff;border:1px solid #34d399;border-radius:99px;padding:7px 12px;font:700 11px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer}
+    #mdMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
+    #mdMod.open{display:flex}
+    #mdBox{width:100%;max-width:540px;max-height:88vh;overflow:auto;background:#060b14;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #10b981}
+    .mdTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
+    .mdTab{padding:7px 10px;border-radius:8px;border:1px solid #1e293b;background:#0f172a;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
+    .mdTab.act{background:#10b981;color:#022c22;border-color:#34d399}
+    .mdInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
+    .mdCard{background:#0f172a;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
+    .mdRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:12px}
+    .mdGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .mdBtn{padding:8px 12px;border-radius:8px;border:0;background:#10b981;color:#022c22;font:700 12px sans-serif;cursor:pointer}
+  `;
+  document.head.appendChild(dCss);
+
+  const mod = document.createElement("div");
+  mod.id = "mdMod";
+  mod.innerHTML = `
+    <div id="mdBox">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="color:#34d399;font-size:15px">🏛️ MAHI INSTITUTIONAL DESK</b>
+        <button id="mdCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
+      </div>
+      <div class="mdTabs">
+        <button class="mdTab act" data-t="conf">⚡ 4-TF Matrix</button>
+        <button class="mdTab" data-t="zsc">📐 Z-Score</button>
+        <button class="mdTab" data-t="mc">🧮 Monte Carlo</button>
+        <button class="mdTab" data-t="pair">⚖️ Pairs Hedge</button>
+      </div>
+      <div id="mdBody"></div>
+    </div>`;
+  document.body.appendChild(mod);
+
+  const openDesk = () => { mod.classList.add("open"); renderD(); };
+  const bar = document.getElementById("mtBar");
+  if (bar) {
+    const btn = document.createElement("button");
+    btn.id = "mdFab"; btn.textContent = "🏛️ DESK";
+    btn.onclick = openDesk;
+    const thBtn = document.getElementById("mtTh");
+    bar.insertBefore(btn, thBtn || null);
+  } else {
+    const fl = document.createElement("button");
+    fl.id = "mdFloat"; fl.textContent = "🏛️ DESK";
+    fl.onclick = openDesk;
+    document.body.appendChild(fl);
+  }
+
+  document.getElementById("mdCls").onclick = () => mod.classList.remove("open");
+  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("open"); };
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Escape" || e.key === "Backspace") && mod.classList.contains("open") && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")) {
+      mod.classList.remove("open");
+    }
+  });
+
+  let dTab = "conf";
+  const emaVal = (arr, p) => {
+    const k = 2 / (p + 1);
+    let prev = arr[0];
+    for (let i = 1; i < arr.length; i++) prev = arr[i] * k + prev * (1 - k);
+    return prev;
+  };
+  const tfSig = (kl) => {
+    if (!Array.isArray(kl) || kl.length < 52) return 0;
+    const c = kl.map(k => +k[4]), cur = c[c.length - 1];
+    const e21 = emaVal(c.slice(-40), 21), e50 = emaVal(c, 50);
+    if (cur > e21 && e21 > e50) return 1;
+    if (cur < e21 && e21 < e50) return -1;
+    return 0;
+  };
+
+  const renderD = async () => {
+    const b = document.getElementById("mdBody");
+
+    // 1. 4-TIMEFRAME INSTITUTIONAL CONFLUENCE MATRIX
+    if (dTab === "conf") {
+      b.innerHTML = `<small style="color:#94a3b8">Top 10 High-Vol Coins ke 4 Timeframes (15m, 1h, 4h, 1D) scan ho rahe hain...</small>`;
+      try {
+        const all = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr").then(r => r.json());
+        const top = all.filter(t => t.symbol.endsWith("USDT") && !/^(USDC|FDUSD|TUSD|USDP|DAI|EUR)USDT$/.test(t.symbol)).sort((a, z) => +z.quoteVolume - +a.quoteVolume).slice(0, 10);
+        const rows = [];
+        for (let i = 0; i < top.length; i += 5) {
+          const ch = top.slice(i, i + 5);
+          const part = await Promise.all(ch.map(async (t) => {
+            const [k15, k1h, k4h, k1d] = await Promise.all(["15m","1h","4h","1d"].map(tf => fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${t.symbol}&interval=${tf}&limit=55`).then(r => r.json())));
+            const s = [tfSig(k15), tfSig(k1h), tfSig(k4h), tfSig(k1d)];
+            const sum = s[0] + s[1] + s[2] + s[3];
+            return { sym: t.symbol, p: +t.lastPrice, chg: +t.priceChangePercent, s, sum, abs: Math.abs(sum) };
+          }));
+          rows.push(...part);
+        }
+        rows.sort((a, z) => z.abs - a.abs || Math.abs(z.chg) - Math.abs(a.chg));
+        const dot = (v) => v === 1 ? "🟢" : v === -1 ? "🔴" : "🟡";
+        const best = rows[0];
+        b.innerHTML = `
+          <div class="mdCard" style="display:flex;justify-content:space-between;align-items:center">
+            <span><b>#1 Top Setup:</b> ${best.sym} (${best.sum > 0 ? "BULL" : best.sum < 0 ? "BEAR" : "MIX"} ${Math.round(best.abs * 25)}%)</span>
+            <button id="sendTop" class="mdBtn" style="padding:5px 10px;font-size:11px">📢 Send ntfy</button>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;display:flex;justify-content:space-between;padding:0 6px"><span>Coin</span><span>15m · 1h · 4h · 1D</span><span>Score</span></div>
+          ${rows.map(r => {
+            const sc = Math.round(r.abs * 25);
+            const lbl = r.sum > 0 ? "BULL" : r.sum < 0 ? "BEAR" : "MIX";
+            return `<div class="mdRow"><span><b>${r.sym.replace("USDT","")}</b> <small style="color:${r.chg>=0?'#22c55e':'#ef4444'}">${r.chg>=0?'+':''}${r.chg.toFixed(1)}%</small></span><span>${r.s.map(dot).join(" ")}</span><b style="color:${r.sum>0?'#22c55e':r.sum<0?'#ef4444':'#fbbf24'}">${lbl} ${sc}%</b></div>`;
+          }).join("")}`;
+        document.getElementById("sendTop").onclick = () => {
+          fetch("https://ntfy.sh/mahi-signal-pk", {
+            method: "POST",
+            headers: { Title: `Desk Top Confluence: ${best.sym}`, Priority: "urgent", Tags: "zap" },
+            body: `${best.sym} | Price: $${best.p} | 4-TF Alignment: ${best.sum > 0 ? "BULLISH" : "BEARISH"} (${Math.round(best.abs * 25)}%) | 24h: ${best.chg.toFixed(2)}%`
+          }).then(() => alert("Top Confluence ntfy par bhej diya gaya!"));
+        };
+      } catch { b.innerHTML = `<small style="color:#f87171">Matrix load error.</small>`; }
+
+    // 2. STATISTICAL Z-SCORE & VOLATILITY SQUEEZE SCANNER
+    } else if (dTab === "zsc") {
+      b.innerHTML = `<small style="color:#94a3b8">Statistical Z-Score & Squeeze calculate ho raha hai (1h)...</small>`;
+      try {
+        const all = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr").then(r => r.json());
+        const top = all.filter(t => t.symbol.endsWith("USDT") && !/^(USDC|FDUSD|TUSD|USDP|DAI|EUR)USDT$/.test(t.symbol)).sort((a, z) => +z.quoteVolume - +a.quoteVolume).slice(0, 12);
+        const list = await Promise.all(top.map(async (t) => {
+          const kl = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${t.symbol}&interval=1h&limit=50`).then(r => r.json());
+          const c = kl.map(k => +k[4]), cur = c[c.length - 1];
+          const mean = c.reduce((a, x) => a + x, 0) / c.length;
+          const sd = Math.sqrt(c.reduce((a, x) => a + (x - mean) ** 2, 0) / c.length);
+          const z = (cur - mean) / Math.max(1e-12, sd);
+          const c20 = c.slice(-20), m20 = c20.reduce((a, x) => a + x, 0) / 20;
+          const sd20 = Math.sqrt(c20.reduce((a, x) => a + (x - m20) ** 2, 0) / 20);
+          const bbw = ((4 * sd20) / Math.max(1e-12, m20)) * 100;
+          return { sym: t.symbol, p: cur, z, bbw };
+        }));
+        list.sort((a, z) => Math.abs(z.z) - Math.abs(a.z));
+        b.innerHTML = `<div class="mdCard" style="font-size:11px;color:#94a3b8"><b>Z &gt; +2.0</b>: Extreme Overbought · <b>Z &lt; -2.0</b>: Oversold · <b>🔥 SQUEEZE</b>: Breakout kareeb hai!</div>` +
+          list.map(x => {
+            const sq = x.bbw < 2.5 ? `<span style="background:#7c2d12;color:#fb923c;padding:2px 6px;border-radius:99px;font-size:10px">🔥 SQUEEZE</span>` : "";
+            const st = x.z >= 2 ? "Overbought" : x.z <= -2 ? "Oversold" : "Normal";
+            return `<div class="mdRow"><span><b>${x.sym.replace("USDT","")}</b> ($${x.p >= 100 ? x.p.toFixed(2) : x.p.toFixed(4)}) ${sq}<br><small style="color:#94a3b8">BB Width: ${x.bbw.toFixed(2)}% · ${st}</small></span><b style="color:${x.z>=2?'#ef4444':x.z<=-2?'#22c55e':'#cbd5e1'}">Z: ${x.z>=0?'+':''}${x.z.toFixed(2)}</b></div>`;
+          }).join("");
+      } catch { b.innerHTML = `<small style="color:#f87171">Z-Score error.</small>`; }
+
+    // 3. MONTE CARLO & KELLY CRITERION ENGINE
+    } else if (dTab === "mc") {
+      b.innerHTML = `
+        <div class="mdGrid">
+          <div><small>Capital ($)</small><input id="mcCap" class="mdInp" type="number" value="1000"></div>
+          <div><small>Win Rate (%)</small><input id="mcWr" class="mdInp" type="number" value="55"></div>
+          <div><small>Reward:Risk (e.g. 2)</small><input id="mcRr" class="mdInp" type="number" value="2" step="0.1"></div>
+          <div><small>Risk / Trade (%)</small><input id="mcRk" class="mdInp" type="number" value="2" step="0.5"></div>
+        </div>
+        <button id="mcRun" class="mdBtn" style="width:100%;margin-bottom:8px">🎲 Run 300 Monte Carlo Simulations (100 Trades)</button>
+        <div id="mcRes"></div>`;
+      const runMC = () => {
+        const cap = Math.max(10, +document.getElementById("mcCap").value || 1000);
+        const wr = Math.min(95, Math.max(5, +document.getElementById("mcWr").value || 55)) / 100;
+        const rr = Math.max(0.2, +document.getElementById("mcRr").value || 2);
+        const rk = Math.min(50, Math.max(0.2, +document.getElementById("mcRk").value || 2)) / 100;
+        const kelly = Math.max(0, (wr - (1 - wr) / rr) * 100);
+        const sims = [], finals = [];
+        let ruins = 0;
+        for (let s = 0; s < 300; s++) {
+          let eq = cap, ruined = false;
+          const path = [cap];
+          for (let t = 0; t < 100; t++) {
+            eq *= Math.random() < wr ? (1 + rk * rr) : (1 - rk);
+            if (eq <= cap * 0.5) ruined = true;
+            if (s < 25) path.push(eq);
+          }
+          if (ruined) ruins++;
+          if (s < 25) sims.push(path);
+          finals.push(eq);
+        }
+        finals.sort((a, z) => a - z);
+        const med = finals[150], worst = finals[15], best = finals[285], ruinPct = (ruins / 300) * 100;
+        document.getElementById("mcRes").innerHTML = `
+          <div class="mdCard">
+            <div style="display:flex;justify-content:space-between"><span>Half-Kelly Safe Risk: <b style="color:#f0b90b">${(kelly / 2).toFixed(1)}%</b></span><span>Ruin Risk (-50%): <b style="color:${ruinPct > 10 ? '#ef4444' : '#22c55e'}">${ruinPct.toFixed(1)}%</b></span></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px"><span>Median (100T): <b style="color:#34d399">$${med.toFixed(0)}</b></span><span>Worst 5%: <b style="color:#f87171">$${worst.toFixed(0)}</b> · Best 5%: <b style="color:#38bdf8">$${best.toFixed(0)}</b></span></div>
+            <canvas id="mcCv" width="440" height="110" style="width:100%;height:105px;margin-top:8px"></canvas>
+          </div>`;
+        const cv = document.getElementById("mcCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+        const hi = Math.max(...sims.flat(), cap * 1.2), lo = Math.min(...sims.flat(), cap * 0.5), rng = Math.max(1, hi - lo);
+        sims.forEach((p) => {
+          ctx.strokeStyle = p[p.length - 1] >= cap ? "rgba(52,211,153,0.28)" : "rgba(248,113,113,0.28)";
+          ctx.lineWidth = 1; ctx.beginPath();
+          p.forEach((v, i) => {
+            const x = (i / 100) * W, y = H - 6 - ((v - lo) / rng) * (H - 12);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        });
+      };
+      document.getElementById("mcRun").onclick = runMC;
+      runMC();
+
+    // 4. PAIRS TRADING & VOLATILITY HEDGE RATIO
+    } else {
+      b.innerHTML = `
+        <div class="mdGrid">
+          <div><small>Coin A (Long/Short)</small><input id="prA" class="mdInp" value="SOLUSDT"></div>
+          <div><small>Coin B (Hedge)</small><input id="prB" class="mdInp" value="ETHUSDT"></div>
+        </div>
+        <button id="prGo" class="mdBtn" style="width:100%;margin-bottom:8px">⚖️ Analyze Pair Spread (1h · 80 Bars)</button>
+        <div id="prOut"></div>`;
+      const runPair = async () => {
+        const sA = (document.getElementById("prA").value || "SOLUSDT").trim().toUpperCase();
+        const sB = (document.getElementById("prB").value || "ETHUSDT").trim().toUpperCase();
+        const out = document.getElementById("prOut"); out.innerHTML = `<small style="color:#94a3b8">Pair spread calculate ho raha hai...</small>`;
+        try {
+          const [kA, kB] = await Promise.all([
+            fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sA}&interval=1h&limit=80`).then(r => r.json()),
+            fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sB}&interval=1h&limit=80`).then(r => r.json()),
+          ]);
+          const cA = kA.map(k => +k[4]), cB = kB.map(k => +k[4]);
+          const n = Math.min(cA.length, cB.length), ratios = [];
+          for (let i = 0; i < n; i++) ratios.push(cA[i] / cB[i]);
+          const mean = ratios.reduce((a, x) => a + x, 0) / n;
+          const sd = Math.sqrt(ratios.reduce((a, x) => a + (x - mean) ** 2, 0) / n);
+          const z = (ratios[n - 1] - mean) / Math.max(1e-12, sd);
+          const retStd = (arr) => {
+            const r = []; for (let i = 1; i < arr.length; i++) r.push((arr[i] - arr[i - 1]) / arr[i - 1]);
+            const m = r.reduce((a, x) => a + x, 0) / r.length;
+            return Math.sqrt(r.reduce((a, x) => a + (x - m) ** 2, 0) / r.length);
+          };
+          const hedgeRatio = retStd(cA) / Math.max(1e-9, retStd(cB));
+          const sig = z >= 1.8 ? `🔴 SHORT ${sA.replace("USDT","")} / LONG ${sB.replace("USDT","")}` : z <= -1.8 ? `🟢 LONG ${sA.replace("USDT","")} / SHORT ${sB.replace("USDT","")}` : "⚪ Spread Normal Range mein hai";
+          out.innerHTML = `
+            <div class="mdCard">
+              <div style="display:flex;justify-content:space-between"><span>Pair Z-Score: <b style="color:${Math.abs(z)>=1.8?'#f0b90b':'#cbd5e1'}">${z>=0?'+':''}${z.toFixed(2)}σ</b></span><b>${sig}</b></div>
+              <div style="font-size:11px;color:#94a3b8;margin-top:4px">Vol-Neutral Hedge: Har <b>$1,000 ${sA.replace("USDT","")}</b> ke sath <b>$${(1000 * hedgeRatio).toFixed(0)} ${sB.replace("USDT","")}</b> opposite lagayein.</div>
+              <canvas id="prCv" width="440" height="100" style="width:100%;height:95px;margin-top:8px"></canvas>
+            </div>`;
+          const cv = document.getElementById("prCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+          const hi = Math.max(...ratios, mean + 2 * sd), lo = Math.min(...ratios, mean - 2 * sd), rng = Math.max(1e-12, hi - lo);
+          const yP = (v) => H - 6 - ((v - lo) / rng) * (H - 12);
+          ctx.strokeStyle = "#475569"; ctx.setLineDash([4, 4]);
+          [mean + 2 * sd, mean, mean - 2 * sd].forEach((lv) => { ctx.beginPath(); ctx.moveTo(0, yP(lv)); ctx.lineTo(W, yP(lv)); ctx.stroke(); });
+          ctx.setLineDash([]); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath();
+          ratios.forEach((v, i) => { const x = (i / (n - 1)) * W; if (i === 0) ctx.moveTo(x, yP(v)); else ctx.lineTo(x, yP(v)); });
+          ctx.stroke();
+        } catch { out.innerHTML = `<small style="color:#f87171">Pair load error.</small>`; }
+      };
+      document.getElementById("prGo").onclick = runPair;
+      runPair();
+    }
+  };
+
+  mod.querySelectorAll(".mdTab").forEach(t => t.onclick = () => {
+    mod.querySelectorAll(".mdTab").forEach(x => x.classList.remove("act"));
+    t.classList.add("act"); dTab = t.dataset.t; renderD();
+  });
+}
+</script>
