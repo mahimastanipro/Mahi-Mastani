@@ -4447,5 +4447,189 @@ if (!window.__mahiPaperArch) {
   };
 }
 </script>
+<script>
+if (!window.__mahiCleanNav) {
+  window.__mahiCleanNav = 1;
+  const CK = "mahi_ui_cfg_v1";
+  let uCfg = { t: "def", blur: 0, fit: 0 };
+  try { uCfg = { ...uCfg, ...JSON.parse(localStorage.getItem(CK) || "{}") }; } catch {}
+  const svU = () => { try { localStorage.setItem(CK, JSON.stringify(uCfg)); } catch {} };
+
+  // 1. Neeche wale floating bars hide karein + Pro Themes apply karein
+  const st = document.createElement("style");
+  st.textContent = `
+    #mBar,#mpBar,#mtBar,#mqFloat,#mdFloat,#mhFloat,#msFab{display:none!important}
+    *{font-variant-numeric:tabular-nums}
+    body.mu-oled{--bg:#05070a;--card:#0d1117;--soft:#161b22;--txt:#e6edf3;--mut:#8b949e;--g1:#00d084;background:#05070a!important;color:#e6edf3!important}
+    body.mu-gold{--bg:#0b0e11;--card:#181a20;--soft:#2b3139;--txt:#eaecef;--mut:#848e9c;--g1:#f0b90b;background:#0b0e11!important;color:#eaecef!important}
+    body.mu-cyber{--bg:#060b19;--card:#0f172a;--soft:#1e293b;--txt:#f8fafc;--mut:#94a3b8;--g1:#38bdf8;background:#060b19!important;color:#f8fafc!important}
+    body.mu-oled .card,body.mu-gold .card,body.mu-cyber .card{background:var(--card)!important;border-color:var(--soft)!important}
+    body.mu-fit *{line-height:1.25!important}
+    body.mu-blur b,body.mu-blur strong{filter:blur(4px);transition:.2s}
+    #mahi3DotMenu{margin-top:12px;padding-top:10px;border-top:1px solid rgba(128,128,128,.25)}
+    .m3Hdr{font:700 11px sans-serif;letter-spacing:.6px;opacity:.65;margin:0 0 6px 4px;text-transform:uppercase}
+    .m3Btn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:9px 10px;margin-bottom:4px;border:0;border-radius:10px;background:rgba(128,128,128,.08);color:inherit;font:600 13px sans-serif;cursor:pointer;text-align:left}
+    .m3Grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+    .m3Chip{padding:8px;border:0;border-radius:8px;background:#0f172a;color:#f8fafc;font:700 11px sans-serif;cursor:pointer;text-align:center}
+  `;
+  document.head.appendChild(st);
+
+  const applyU = () => {
+    document.body.classList.remove("mu-oled", "mu-gold", "mu-cyber", "mu-fit", "mu-blur", "po", "pg", "pc", "pb");
+    if (uCfg.t !== "def") document.body.classList.add("mu-" + uCfg.t);
+    if (uCfg.fit) document.body.classList.add("mu-fit");
+    if (uCfg.blur) document.body.classList.add("mu-blur");
+  };
+  applyU();
+
+  // 2. Smart Back & Backspace Navigation (Previous Window/Tab/Modal)
+  const navStack = [];
+  let skipPop = 0;
+
+  const getBottomNavBtns = () =>
+    Array.from(document.querySelectorAll("button,a,[onclick]")).filter((el) => {
+      if (!el.offsetParent) return false;
+      const r = el.getBoundingClientRect();
+      return r.top > window.innerHeight - 85 && r.height > 20 && r.width > 30;
+    });
+
+  // Shuru ka tab (Home) record karein
+  setTimeout(() => {
+    const btns = getBottomNavBtns();
+    const act = btns.find((b) => /active|sel|on/i.test(b.className)) || btns[0];
+    if (act) navStack.push(act);
+    try { history.replaceState({ m: 0 }, ""); history.pushState({ m: 1 }, ""); } catch {}
+  }, 500);
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button,a,[onclick]");
+    if (!b || b.closest("#mahi3DotMenu")) return;
+    const r = b.getBoundingClientRect();
+    if (r.top > window.innerHeight - 85 && !skipPop) {
+      if (navStack[navStack.length - 1] !== b) {
+        navStack.push(b);
+        if (navStack.length > 30) navStack.shift();
+        try { history.pushState({ m: 1 }, ""); } catch {}
+      }
+    } else if (r.top <= window.innerHeight - 85 && !skipPop) {
+      const tx = (b.textContent || "").trim();
+      if (tx !== "×" && tx !== "✕" && tx !== "X") {
+        try { history.pushState({ m: 2 }, ""); } catch {}
+      }
+    }
+  }, true);
+
+  const goPrevWindow = () => {
+    // 1. Pehle hamare Pro Modals band karein agar khule hon
+    for (const id of ["mtMod", "mqMod", "mdMod", "mhMod", "mpArchMod"]) {
+      const m = document.getElementById(id);
+      if (m && m.classList.contains("open")) { m.classList.remove("open"); return; }
+    }
+    // 2. App ki koi open window, chart, modal ya 3-dots drawer band karein
+    const closeBtn = Array.from(document.querySelectorAll("button,[onclick]")).find((z) => {
+      if (!z.offsetParent || z.closest("#mahi3DotMenu")) return false;
+      const t = (z.textContent || "").trim();
+      const ar = (z.getAttribute("aria-label") || "").toLowerCase();
+      const isCloseTxt = t === "\u00d7" || t === "\u2715" || t === "X" || t === "Close";
+      return (isCloseTxt || ar.includes("close")) && z.getBoundingClientRect().top < window.innerHeight - 85;
+    });
+    if (closeBtn) { closeBtn.click(); return; }
+
+    // 3. Pichle Tab / Window par wapis jayein
+    if (navStack.length > 1) {
+      navStack.pop();
+      const prev = navStack[navStack.length - 1];
+      if (prev && prev.isConnected) {
+        skipPop = 1;
+        prev.click();
+        skipPop = 0;
+        return;
+      }
+    }
+    try { history.pushState({ m: 1 }, ""); } catch {}
+  };
+
+  window.addEventListener("popstate", goPrevWindow);
+  document.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement || {}).tagName || "";
+    if ((e.key === "Backspace" || e.key === "Escape") && !/INPUT|TEXTAREA|SELECT/.test(tag)) {
+      e.preventDefault();
+      goPrevWindow();
+    }
+  });
+
+  // 3. 3-Dots Menu ke andar Pro Controls daalna
+  const injectInMenu = () => {
+    if (document.getElementById("mahi3DotMenu")) return;
+    const anchor = Array.from(document.querySelectorAll("div,span,button,a")).find(
+      (el) => (el.textContent || "").trim() === "Secret Update Links"
+    );
+    if (!anchor) return;
+    const rowBox = anchor.closest("div[onclick],button,a,div.menu-item") || anchor.parentElement;
+    const listBox = rowBox && rowBox.parentElement;
+    if (!listBox) return;
+
+    const wrap = document.createElement("div");
+    wrap.id = "mahi3DotMenu";
+    const thNames = { def: "Default", oled: "OLED Dark", gold: "Binance Gold", cyber: "Cyber Blue" };
+    wrap.innerHTML = `
+      <div class="m3Hdr">PRO CONTROLS & DESIGN</div>
+      <button class="m3Btn" id="m3Th"><span>🎨 UI Theme</span><span id="m3ThV">${thNames[uCfg.t]}</span></button>
+      <button class="m3Btn" id="m3Bl"><span>👁️ Privacy Blur</span><span id="m3BlV">${uCfg.blur ? "ON" : "OFF"}</span></button>
+      <button class="m3Btn" id="m3Ft"><span>📏 Compact Fit</span><span id="m3FtV">${uCfg.fit ? "ON" : "OFF"}</span></button>
+      <button class="m3Btn" id="m3Bk"><span>↩️ Previous Window (Back)</span><span>›</span></button>
+      <div class="m3Grid" id="m3Tools"></div>
+    `;
+    listBox.appendChild(wrap);
+
+    document.getElementById("m3Th").onclick = (e) => {
+      e.stopPropagation();
+      const ts = ["def", "oled", "gold", "cyber"];
+      uCfg.t = ts[(ts.indexOf(uCfg.t) + 1) % ts.length];
+      svU(); applyU();
+      document.getElementById("m3ThV").textContent = thNames[uCfg.t];
+    };
+    document.getElementById("m3Bl").onclick = (e) => {
+      e.stopPropagation();
+      uCfg.blur = uCfg.blur ? 0 : 1; svU(); applyU();
+      document.getElementById("m3BlV").textContent = uCfg.blur ? "ON" : "OFF";
+    };
+    document.getElementById("m3Ft").onclick = (e) => {
+      e.stopPropagation();
+      uCfg.fit = uCfg.fit ? 0 : 1; svU(); applyU();
+      document.getElementById("m3FtV").textContent = uCfg.fit ? "ON" : "OFF";
+    };
+    document.getElementById("m3Bk").onclick = (e) => {
+      e.stopPropagation();
+      goPrevWindow();
+      setTimeout(goPrevWindow, 120);
+    };
+
+    const toolsBox = document.getElementById("m3Tools");
+    const tools = [
+      { mod: "mtMod", btn: "mtOpen", lbl: "⚡ PRO Suite" },
+      { mod: "mqMod", btn: "mqFab", lbl: "🧠 QUANT" },
+      { mod: "mdMod", btn: "mdFab", lbl: "🏛️ DESK" },
+      { mod: "mhMod", btn: "mhFab", lbl: "⚡ HFT" },
+      { mod: "mpArchMod", btn: "mpArchBtn", lbl: "📜 Paper History" },
+    ];
+    tools.forEach((t) => {
+      if (document.getElementById(t.mod)) {
+        const c = document.createElement("button");
+        c.className = "m3Chip"; c.textContent = t.lbl;
+        c.onclick = () => {
+          const orig = document.getElementById(t.btn);
+          if (orig) orig.click();
+          else document.getElementById(t.mod).classList.add("open");
+        };
+        toolsBox.appendChild(c);
+      }
+    });
+  };
+
+  new MutationObserver(injectInMenu).observe(document.body, { childList: true, subtree: true });
+  setTimeout(injectInMenu, 600);
+}
+</script>
 </body>
 </html>
