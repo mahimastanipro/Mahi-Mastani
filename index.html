@@ -3159,3 +3159,96 @@ updateNotifBadge(); setChMode(st.chartMode||'tv'); applyAppCfg(); connectLiqStre
 </script>
 </body>
 </html>
+<script>
+if (!window.__mahiSuite) {
+  window.__mahiSuite = 1;
+  const SK = "mahi_suite_v1";
+  let cfg = { alerts: [] };
+  try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(SK) || "{}") }; } catch (e) {}
+  const svS = () => { try { localStorage.setItem(SK, JSON.stringify(cfg)); } catch (e) {} };
+
+  const css = document.createElement("style");
+  css.textContent = `
+    #msFab{position:fixed;right:10px;bottom:115px;z-index:9991;background:linear-gradient(135deg,#0f172a,#1e293b);color:#f0b90b;border:1px solid #f0b90b;border-radius:99px;padding:7px 12px;font:700 11px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer}
+    #msMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+    #msMod.open{display:flex}
+    #msBox{width:100%;max-width:480px;max-height:82vh;overflow:auto;background:#111827;color:#f9fafb;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #f0b90b}
+    .msTabs{display:flex;gap:6px;margin:10px 0}.msTab{flex:1;padding:7px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#9ca3af;font:700 11px sans-serif;cursor:pointer}
+    .msTab.act{background:#f0b90b;color:#111827;border-color:#f0b90b}
+    .msInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #374151;background:#0b0f19;color:#fff;font-size:13px}
+    .msRow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#1f2937;border-radius:10px;margin-bottom:6px;font-size:12px}
+  `;
+  document.head.appendChild(css);
+
+  const fab = document.createElement("button");
+  fab.id = "msFab"; fab.textContent = "⚡ PRO";
+  document.body.appendChild(fab);
+
+  const mod = document.createElement("div");
+  mod.id = "msMod";
+  mod.innerHTML = `<div id="msBox"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#f0b90b">⚡ Mahi Pro Trading Suite</b><button id="msCls" style="background:#374151;color:#fff;border:0;border-radius:8px;padding:4px 10px">✕</button></div><div class="msTabs"><button class="msTab act" data-t="calc">📐 Calc</button><button class="msTab" data-t="pkt">🌍 PKT</button><button class="msTab" data-t="alrt">🔔 Alerts</button><button class="msTab" data-t="bkp">💾 Backup</button></div><div id="msBody"></div></div>`;
+  document.body.appendChild(mod);
+
+  let tab = "calc";
+  const ren = () => {
+    const b = document.getElementById("msBody");
+    if (tab === "calc") {
+      b.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><small>Balance ($)</small><input id="mcB" class="msInp" type="number" value="1000"></div><div><small>Risk (%)</small><input id="mcR" class="msInp" type="number" value="2"></div><div><small>Entry ($)</small><input id="mcE" class="msInp" type="number" value="100"></div><div><small>Stop Loss ($)</small><input id="mcS" class="msInp" type="number" value="98"></div></div><small>Target ($)</small><input id="mcT" class="msInp" type="number" value="105"><div id="mcO" style="background:#0b0f19;padding:10px;border-radius:10px;font-size:12px;line-height:1.6"></div>`;
+      const go = () => {
+        const bl = +document.getElementById("mcB").value||0, rk = +document.getElementById("mcR").value||0, en = +document.getElementById("mcE").value||0, sl = +document.getElementById("mcS").value||0, tp = +document.getElementById("mcT").value||0;
+        const rU = bl*rk/100, sP = en?Math.abs(en-sl)/en:0, pos = sP>0?rU/sP:0, qty = en?pos/en:0, lev = bl?Math.max(1,Math.ceil(pos/bl)):1, rr = Math.abs(en-sl)>0?Math.abs(tp-en)/Math.abs(en-sl):0, pr = en?pos*(Math.abs(tp-en)/en):0;
+        document.getElementById("mcO").innerHTML = `Max Loss: <b style="color:#f87171">$${rU.toFixed(2)}</b> | SL: <b>${(sP*100).toFixed(2)}%</b><br>Size: <b style="color:#34d399">$${pos.toFixed(2)}</b> (${qty.toFixed(4)} qty)<br>Safe Lev: <b style="color:#f0b90b">${lev}x</b> | R:R <b>1:${rr.toFixed(2)}</b><br>Est. Profit: <b style="color:#34d399">+$${pr.toFixed(2)}</b>`;
+      };
+      b.querySelectorAll("input").forEach(i => i.oninput = go); go();
+    } else if (tab === "pkt") {
+      const d = new Date(), pH = Number(d.toLocaleString("en-GB", {timeZone:"Asia/Karachi",hour:"2-digit",hour12:false})), pS = d.toLocaleTimeString("en-GB", {timeZone:"Asia/Karachi",hour:"2-digit",minute:"2-digit",hour12:false});
+      const on = (x, y) => x < y ? (pH >= x && pH < y) : (pH >= x || pH < y);
+      const rw = (n, t, ok) => `<div class="msRow"><span><b>${n}</b><br><small style="color:#9ca3af">${t}</small></span><b style="color:${ok?'#34d399':'#9ca3af'}">${ok?'🟢 OPEN':'CLOSED'}</b></div>`;
+      b.innerHTML = `<div class="msRow"><span>🇵🇰 Pakistan Time (PKT)</span><b>${pS}</b></div>${rw("Tokyo","05:00 - 14:00 PKT",on(5,14))}${rw("London","13:00 - 22:00 PKT",on(13,22))}${rw("New York","18:00 - 03:00 PKT",on(18,3))}${rw("🔥 London+NY Killzone","18:00 - 22:00 PKT",on(18,22))}`;
+    } else if (tab === "alrt") {
+      const ls = cfg.alerts.map((a,i)=>`<div class="msRow"><span><b>${a.s}</b> ${a.op} $${a.p}</span><button onclick="this.dataset.i=${i}" data-d="${i}" style="background:#ef4444;color:#fff;border:0;border-radius:6px;padding:3px 8px">✕</button></div>`).join("") || "<small style='color:#9ca3af'>Abhi koi price alert nahi.</small>";
+      b.innerHTML = `<div style="display:flex;gap:6px"><input id="maS" class="msInp" placeholder="BTCUSDT" style="flex:1.2"><select id="maO" class="msInp" style="flex:.8"><option value=">=">Above >=</option><option value="<=">Below <=</option></select><input id="maP" class="msInp" type="number" placeholder="Price" style="flex:1"></div><button id="maA" style="width:100%;padding:9px;border-radius:8px;border:0;background:#10b981;color:#fff;font-weight:700;margin-bottom:10px">+ Add Price Alert (ntfy)</button>${ls}`;
+      document.getElementById("maA").onclick = () => {
+        const s = (document.getElementById("maS").value||"").trim().toUpperCase(), op = document.getElementById("maO").value, p = +document.getElementById("maP").value;
+        if (!s || !p) return; cfg.alerts.push({s,op,p}); svS(); ren();
+      };
+      b.querySelectorAll("[data-d]").forEach(x => x.onclick = () => { cfg.alerts.splice(+x.dataset.d,1); svS(); ren(); });
+    } else {
+      b.innerHTML = `<button id="msExp" style="width:100%;padding:10px;border-radius:8px;border:0;background:#3b82f6;color:#fff;font-weight:700">💾 Download Full App Backup (.json)</button>`;
+      document.getElementById("msExp").onclick = () => {
+        const bl = new Blob([localStorage.getItem("mahi_mastani_v8")||"{}"], {type:"application/json"});
+        const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "mahi_backup.json"; a.click();
+      };
+    }
+  };
+
+  fab.onclick = () => { mod.classList.add("open"); ren(); };
+  document.getElementById("msCls").onclick = () => mod.classList.remove("open");
+  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("o
+                                                                    pen"); };
+  mod.querySelectorAll(".msTab").forEach(t => t.onclick = () => {
+    mod.querySelectorAll(".msTab").forEach(x => x.classList.remove("act"));
+    t.classList.add("act"); tab = t.dataset.t; ren();
+  });
+
+  setInterval(async () => {
+    if (!cfg.alerts.length) return;
+    try {
+      const syms = [...new Set(cfg.alerts.map(a => a.s))];
+      const all = await fetch("https://data-api.binance.vision/api/v3/ticker/price").then(r => r.json());
+      const mp = {}; all.forEach(x => { if (syms.includes(x.symbol)) mp[x.symbol] = +x.price; });
+      let ch = 0;
+      cfg.alerts = cfg.alerts.filter(a => {
+        const cp = mp[a.s]; if (!cp) return true;
+        if (a.op === ">=" ? cp >= a.p : cp <= a.p) {
+          ch = 1;
+          fetch("https://ntfy.sh/mahi-signal-pk", { method:"POST", headers:{Title:`Price Hit: ${a.s}`,Priority:"urgent",Tags:"bell"}, body:`${a.s} target $${a.p} hit! Live: $${cp}` }).catch(()=>{});
+          return false;
+        }
+        return true;
+      });
+      if (ch) svS();
+    } catch (e) {}
+  }, 15000);
+}
+</script>
