@@ -3252,3 +3252,285 @@ if (!window.__mahiSuite) {
   }, 15000);
 }
 </script>
+<script>
+if (!window.__mahiTerminal) {
+  window.__mahiTerminal = 1;
+  document.getElementById("msFab")?.remove();
+  document.getElementById("mpBar")?.remove();
+
+  const TK = "mahi_terminal_v2";
+  let cfg = { theme: "def", compact: 0, blur: 0, vib: 1, alerts: [], journal: [] };
+  try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(TK) || "{}") }; } catch (e) {}
+  const svT = () => { try { localStorage.setItem(TK, JSON.stringify(cfg)); } catch (e) {} };
+
+  const st = document.createElement("style");
+  st.textContent = `
+    *{font-variant-numeric:tabular-nums}
+    body.mt-oled{--bg:#05070a;--card:#0d1117;--soft:#161b22;--txt:#e6edf3;--mut:#8b949e;--g1:#00d084;--g2:#3fb950;background:#05070a!important;color:#e6edf3!important}
+    body.mt-gold{--bg:#0b0e11;--card:#181a20;--soft:#2b3139;--txt:#eaecef;--mut:#848e9c;--g1:#f0b90b;--g2:#0ecb81;background:#0b0e11!important;color:#eaecef!important}
+    body.mt-cyber{--bg:#060b19;--card:#0f172a;--soft:#1e293b;--txt:#f8fafc;--mut:#94a3b8;--g1:#38bdf8;--g2:#22d3ee;background:#060b19!important;color:#f8fafc!important}
+    body.mt-oled .card,body.mt-gold .card,body.mt-cyber .card{background:var(--card)!important;border-color:var(--soft)!important}
+    body.mt-cmp *{line-height:1.25!important}
+    body.mt-blr b,body.mt-blr strong{filter:blur(4px);transition:.2s}
+    #mtBar{position:fixed;right:10px;bottom:74px;z-index:9991;display:flex;align-items:center;gap:4px;background:rgba(15,23,42,.95);padding:5px 8px;border-radius:99px;border:1px solid rgba(240,185,11,.6);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+    #mtBar button{background:none;border:0;color:#f8fafc;font:700 11px sans-serif;padding:4px 6px;cursor:pointer;border-radius:99px}
+    #mtBar button.pro{background:linear-gradient(135deg,#f0b90b,#d97706);color:#111827}
+    #mtMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(5px)}
+    #mtMod.open{display:flex}
+    #mtBox{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#0f172a;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #f0b90b}
+    .mtTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
+    .mtTab{padding:7px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
+    .mtTab.act{background:#f0b90b;color:#0f172a;border-color:#f0b90b}
+    .mtInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
+    .mtRow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#1e293b;border-radius:10px;margin-bottom:6px;font-size:12px}
+    .mtBtn{padding:8px 12px;border-radius:8px;border:0;background:#10b981;color:#fff;font:700 12px sans-serif;cursor:pointer}
+    .mtGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .mtCard{background:#1e293b;border-radius:10px;padding:8px;border:1px solid #334155}
+    #mtToast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10000;background:#0f172a;color:#fff;border:1px solid #f0b90b;padding:8px 14px;border-radius:99px;font:600 12px sans-serif;display:none}
+  `;
+  document.head.appendChild(st);
+
+  const applyCfg = () => {
+    document.body.classList.remove("mt-oled", "mt-gold", "mt-cyber", "mt-cmp", "mt-blr");
+    if (cfg.theme !== "def") document.body.classList.add("mt-" + cfg.theme);
+    if (cfg.compact) document.body.classList.add("mt-cmp");
+    if (cfg.blur) document.body.classList.add("mt-blr");
+  };
+  applyCfg();
+
+  const note = (m) => {
+    let t = document.getElementById("mtToast");
+    if (!t) { t = document.createElement("div"); t.id = "mtToast"; document.body.appendChild(t); }
+    t.textContent = m; t.style.display = "block";
+    clearTimeout(window.__mtTt); window.__mtTt = setTimeout(() => { t.style.display = "none"; }, 2200);
+  };
+
+  // Smart Back & Backspace History Navigation
+  const navStack = [];
+  let skipPop = 0, lastBack = 0;
+  document.addEventListener("click", (e) => {
+    if (cfg.vib && navigator.vibrate && e.target.closest("button,a")) navigator.vibrate(10);
+    const b = e.target.closest("button,a,[onclick]");
+    if (!b || b.closest("#mtMod") || b.closest("#mtBar")) return;
+    if (b.getBoundingClientRect().top > window.innerHeight - 85 && !skipPop) {
+      if (navStack[navStack.length - 1] !== b) {
+        navStack.push(b); if (navStack.length > 20) navStack.shift();
+        try { history.pushState({ mt: 1 }, ""); } catch (err) {}
+      }
+    }
+  }, true);
+
+  const doBack = () => {
+    const mod = document.getElementById("mtMod");
+    if (mod && mod.classList.contains("open")) { mod.classList.remove("open"); return; }
+    const cls = [...document.querySelectorAll("button")].find((x) => {
+      if (x.closest("#mtMod") || x.closest("#mtBar") || !x.offsetParent) return false;
+      const tx = (x.textContent || "").trim();
+      return (tx === "\u00d7" || tx === "\u2715" || tx === "X") && x.getBoundingClientRect().top < window.innerHeight - 85;
+    });
+    if (cls) { cls.click(); return; }
+    if (navStack.length > 1) {
+      navStack.pop();
+      const prev = navStack[navStack.length - 1];
+      if (prev && prev.isConnected) { skipPop = 1; prev.click(); skipPop = 0; return; }
+    }
+    const nw = Date.now();
+    if (nw - lastBack < 2000) history.back();
+    else { lastBack = nw; note("Dobara Back dabayein bahar jane ke liye"); try { history.pushState({ mt: 1 }, ""); } catch (e) {} }
+  };
+  try { history.replaceState({ mt: 0 }, ""); history.pushState({ mt: 1 }, ""); } catch (e) {}
+  window.addEventListener("popstate", doBack);
+  document.addEventListener("keydown", (e) => {
+    const tg = (document.activeElement || {}).tagName || "";
+    if ((e.key === "Backspace" || e.key === "Escape") && !/INPUT|TEXTAREA|SELECT/.test(tg)) { e.preventDefault(); doBack(); }
+  });
+
+  // Floating Bar
+  const bar = document.createElement("div");
+  bar.id = "mtBar";
+  bar.innerHTML = `<button class="pro" id="mtOpen">⚡ PRO</button><button id="mtTh">UI</button><button id="mtBl">Blur</button><button id="mtBk">↩</button>`;
+  document.body.appendChild(bar);
+
+  const mod = document.createElement("div");
+  mod.id = "mtMod";
+  mod.innerHTML = `
+    <div id="mtBox">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="color:#f0b90b;font-size:15px">⚡ MAHI PRO TERMINAL</b>
+        <button id="mtCls" style="background:#334155;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
+      </div>
+      <div class="mtTabs">
+        <button class="mtTab act" data-t="depth">🧱 Depth</button>
+        <button class="mtTab" data-t="fund">🔥 Funding</button>
+        <button class="mtTab" data-t="charts">📊 Charts</button>
+        <button class="mtTab" data-t="jrn">📓 Journal</button>
+        <button class="mtTab" data-t="calc">📐 Calc</button>
+        <button class="mtTab" data-t="pkt">🌍 PKT</button>
+        <button class="mtTab" data-t="alrt">🔔 Alerts</button>
+        <button class="mtTab" data-t="cfg">⚙️ UI</button>
+      </div>
+      <div id="mtBody"></div>
+    </div>`;
+  document.body.appendChild(mod);
+
+  let curTab = "depth", dSym = "BTCUSDT", cTf = "15m";
+
+  const drawCandles = (canvas, raw) => {
+    const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    if (!Array.isArray(raw) || raw.length < 5) return;
+    const bars = raw.slice(-32).map((k) => ({ o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+    const hi = Math.max(...bars.map((b) => b.h)), lo = Math.min(...bars.map((b) => b.l));
+    const rng = Math.max(1e-12, hi - lo), pad = 6, cw = (W - 8) / bars.length;
+    const y = (p) => H - pad - ((p - lo) / rng) * (H - pad * 2);
+    bars.forEach((b, idx) => {
+      const x = 4 + idx * cw + cw / 2, up = b.c >= b.o;
+      ctx.strokeStyle = up ? "#22c55e" : "#ef4444";
+      ctx.fillStyle = up ? "#22c55e" : "#ef4444";
+      ctx.beginPath(); ctx.moveTo(x, y(b.h)); ctx.lineTo(x, y(b.l)); ctx.stroke();
+      const top = Math.min(y(b.o), y(b.c)), ht = Math.max(1.5, Math.abs(y(b.c) - y(b.o)));
+      ctx.fillRect(x - cw * 0.3, top, Math.max(2, cw * 0.6), ht);
+    });
+  };
+
+  const render = async () => {
+    const b = document.getElementById("mtBody");
+    if (curTab === "depth") {
+      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="dpIn" class="mtInp" value="${dSym}" style="margin:0;flex:1"><button id="dpGo" class="mtBtn">Scan Walls</button></div><div style="display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap">${["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT"].map((s)=>`<button class="mtTab dpQ" data-s="${s}" style="padding:4px 8px">${s.replace("USDT","")}</button>`).join("")}</div><div id="dpOut"><small style="color:#94a3b8">Live Orderbook load ho raha hai...</small></div>`;
+      const loadDepth = async (sym) => {
+        dSym = sym.toUpperCase().trim();
+        try {
+          const d = await fetch(`https://data-api.binance.vision/api/v3/depth?symbol=${dSym}&limit=50`).then((r) => r.json());
+          if (!d.bids || !d.asks) throw 0;
+          let bSum = 0, aSum = 0, maxB = { p: 0, u: 0 }, maxA = { p: 0, u: 0 };
+          d.bids.forEach(([p, q]) => { const u = +p * +q; bSum += u; if (u > maxB.u) maxB = { p: +p, u }; });
+          d.asks.forEach(([p, q]) => { const u = +p * +q; aSum += u; if (u > maxA.u) maxA = { p: +p, u }; });
+          const pct = (bSum / Math.max(1, bSum + aSum)) * 100;
+          const fmtU = (u) => u >= 1e6 ? `$${(u / 1e6).toFixed(2)}M` : `$${(u / 1e3).toFixed(1)}K`;
+          document.getElementById("dpOut").innerHTML = `
+            <div class="mtCard" style="margin-bottom:8px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><b style="color:#22c55e">Buyers ${pct.toFixed(1)}% (${fmtU(bSum)})</b><b style="color:#ef4444">${(100 - pct).toFixed(1)}% Sellers (${fmtU(aSum)})</b></div>
+              <div style="height:10px;background:#ef4444;border-radius:99px;overflow:hidden"><div style="width:${pct}%;height:100%;background:#22c55e"></div></div>
+            </div>
+            <div class="mtGrid">
+              <div class="mtCard"><small style="color:#94a3b8">🟢 Biggest Buy Wall</small><div style="font:700 14px sans-serif;color:#22c55e;margin-top:3px">$${maxB.p}</div><small>${fmtU(maxB.u)}</small></div>
+              <div class="mtCard"><small style="color:#94a3b8">🔴 Biggest Sell Wall</small><div style="font:700 14px sans-serif;color:#ef4444;margin-top:3px">$${maxA.p}</div><small>${fmtU(maxA.u)}</small></div>
+            </div>`;
+        } catch { document.getElementById("dpOut").innerHTML = `<small style="color:#f87171">Symbol ghalat hai ya Binance API issue.</small>`; }
+      };
+      document.getElementById("dpGo").onclick = () => loadDepth(document.getElementById("dpIn").value);
+      b.querySelectorAll(".dpQ").forEach((q) => q.onclick = () => { document.getElementById("dpIn").value = q.dataset.s; loadDepth(q.dataset.s); });
+      loadDepth(dSym);
+
+    } else if (curTab === "fund") {
+      b.innerHTML = `<small style="color:#94a3b8">Live Futures Funding Rates scan ho rahe hain...</small>`;
+      try {
+        const res = await fetch("https://fapi.binance.com/fapi/v1/premiumIndex").then((r) => r.json());
+        const top = res.filter((x) => x.symbol && x.symbol.endsWith("USDT")).sort((a, z) => Math.abs(+z.lastFundingRate) - Math.abs(+a.lastFundingRate)).slice(0, 12);
+        b.innerHTML = top.map((x) => {
+          const r = +x.lastFundingRate * 100;
+          const tag = r >= 0.03 ? `<span style="color:#f87171">Long Squeeze Risk</span>` : r <= -0.03 ? `<span style="color:#34d399">Short Squeeze Risk</span>` : `<span style="color:#94a3b8">Neutral</span>`;
+          return `<div class="mtRow"><span><b>${x.symbol}</b> · $${(+x.markPrice).toFixed(+x.markPrice >= 10 ? 2 : 4)}<br>${tag}</span><b style="color:${r >= 0 ? "#f87171" : "#34d399"}">${r >= 0 ? "+" : ""}${r.toFixed(4)}%</b></div>`;
+        }).join("");
+      } catch {
+        b.innerHTML = `<div class="mtCard" style="color:#fbbf24;font-size:12px">Futures API (fapi.binance.com) aapke network par blocked hai. Spot Depth aur Multi-Chart 100% kaam kar rahe hain!</div>`;
+      }
+
+    } else if (curTab === "charts") {
+      const syms = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"];
+      b.innerHTML = `<div style="display:flex;gap:5px;margin-bottom:8px">${["5m","15m","1h","4h"].map((tf)=>`<button class="mtTab ${cTf===tf?"act":""} cTfB" data-tf="${tf}">${tf}</button>`).join("")}</div><div class="mtGrid">${syms.map((s)=>`<div class="mtCard"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><b>${s.replace("USDT","")}</b><span id="cp_${s}">...</span></div><canvas id="cv_${s}" width="200" height="90" style="width:100%;height:85px"></canvas></div>`).join("")}</div>`;
+      b.querySelectorAll(".cTfB").forEach((x) => x.onclick = () => { cTf = x.dataset.tf; render(); });
+      syms.forEach(async (s) => {
+        try {
+          const kl = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${cTf}&limit=32`).then((r) => r.json());
+          const first = +kl[0][1], last = +kl[kl.length - 1][4], pct = ((last - first) / first) * 100;
+          const el = document.getElementById(`cp_${s}`);
+          if (el) el.innerHTML = `$${last >= 100 ? last.toFixed(0) : last.toFixed(2)} <b style="color:${pct >= 0 ? "#22c55e" : "#ef4444"}">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</b>`;
+          const cv = document.getElementById(`cv_${s}`);
+          if (cv) drawCandles(cv, kl);
+        } catch {}
+      });
+
+    } else if (curTab === "jrn") {
+      let wins = 0, losses = 0, gWin = 0, gLoss = 0, net = 0;
+      cfg.journal.forEach((j) => { net += j.pnl; if (j.pnl >= 0) { wins++; gWin += j.pnl; } else { losses++; gLoss += Math.abs(j.pnl); } });
+      const tot = cfg.journal.length, wr = tot ? (wins / tot) * 100 : 0, pf = gLoss > 0 ? gWin / gLoss : gWin > 0 ? 9.9 : 0;
+      const list = cfg.journal.slice(0, 15).map((j, idx) => `<div class="mtRow"><span><b>${j.sym}</b> (${j.side})</span><span><b style="color:${j.pnl >= 0 ? "#22c55e" : "#ef4444"}">${j.pnl >= 0 ? "+" : ""}$${j.pnl.toFixed(2)}</b> <button data-jd="${idx}" style="margin-left:6px;background:#ef4444;color:#fff;border:0;border-radius:6px;padding:2px 6px">✕</button></span></div>`).join("") || `<small style="color:#94a3b8">Apni trades yahan record karein.</small>`;
+      b.innerHTML = `<div class="mtGrid" style="margin-bottom:8px"><div class="mtCard"><small>Win Rate</small><div style="font:700 15px sans-serif;color:#f0b90b">${wr.toFixed(1)}% (${wins}W/${losses}L)</div></div><div class="mtCard"><small>Net PnL · PF ${pf.toFixed(2)}</small><div style="font:700 15px sans-serif;color:${net >= 0 ? "#22c55e" : "#ef4444"}">${net >= 0 ? "+" : ""}$${net.toFixed(2)}</div></div></div><div style="display:flex;gap:5px"><input id="jSym" class="mtInp" placeholder="BTC" style="flex:1"><select id="jSide" class="mtInp" style="flex:1"><option>LONG</option><option>SHORT</option></select><input id="jPnl" class="mtInp" type="number" placeholder="PnL $" style="flex:1"></div><button id="jAdd" class="mtBtn" style="width:100%;margin-bottom:10px">+ Log Trade</button>${list}`;
+      document.getElementById("jAdd").onclick = () => {
+        const sym = (document.getElementById("jSym").value || "").trim().toUpperCase(), side = document.getElementById("jSide").value, pnl = +document.getElementById("jPnl").value;
+        if (!sym || isNaN(pnl)) return note("Coin aur PnL likhein!");
+        cfg.journal.unshift({ sym, side, pnl, tm: Date.now() }); svT(); render();
+      };
+      b.querySelectorAll("[data-jd]").forEach((x) => x.onclick = () => { cfg.journal.splice(+x.dataset.jd, 1); svT(); render(); });
+
+    } else if (curTab === "calc") {
+      b.innerHTML = `<div class="mtGrid"><div><small>Balance ($)</small><input id="mcB" class="mtInp" type="number" value="1000"></div><div><small>Risk (%)</small><input id="mcR" class="mtInp" type="number" value="2"></div><div><small>Entry ($)</small><input id="mcE" class="mtInp" type="number" value="100"></div><div><small>Stop Loss ($)</small><input id="mcS" class="mtInp" type="number" value="98"></div></div><small>Target ($)</small><input id="mcT" class="mtInp" type="number" value="105"><div id="mcO" class="mtCard" style="font-size:12px;line-height:1.6"></div>`;
+      const go = () => {
+        const bl = +document.getElementById("mcB").value||0, rk = +document.getElementById("mcR").value||0, en = +document.getElementById("mcE").value||0, sl = +document.getElementById("mcS").value||0, tp = +document.getElementById("mcT").value||0;
+        const rU = bl*rk/100, sP = en?Math.abs(en-sl)/en:0, pos = sP>0?rU/sP:0, qty = en?pos/en:0, lev = bl?Math.max(1,Math.ceil(pos/bl)):1, rr = Math.abs(en-sl)>0?Math.abs(tp-en)/Math.abs(en-sl):0, pr = en?pos*(Math.abs(tp-en)/en):0;
+        document.getElementById("mcO").innerHTML = `Max Loss: <b style="color:#f87171">$${rU.toFixed(2)}</b> | SL: <b>${(sP*100).toFixed(2)}%</b><br>Size: <b style="color:#34d399">$${pos.toFixed(2)}</b> (${qty.toFixed(4)} qty)<br>Safe Lev: <b style="color:#f0b90b">${lev}x</b> | R:R <b>1:${rr.toFixed(2)}</b><br>Est. Profit: <b style="color:#34d399">+$${pr.toFixed(2)}</b>`;
+      };
+      b.querySelectorAll("input").forEach((i) => i.oninput = go); go();
+
+    } else if (curTab === "pkt") {
+      const d = new Date(), pH = Number(d.toLocaleString("en-GB", {timeZone:"Asia/Karachi",hour:"2-digit",hour12:false})), pS = d.toLocaleTimeString("en-GB", {timeZone:"Asia/Karachi",hour:"2-digit",minute:"2-digit",hour12:false});
+      const on = (x, y) => x < y ? (pH >= x && pH < y) : (pH >= x || pH < y);
+      const rw = (n, t, ok) => `<div class="mtRow"><span><b>${n}</b><br><small style="color:#94a3b8">${t}</small></span><b style="color:${ok?"#34d399":"#94a3b8"}">${ok?"🟢 OPEN":"CLOSED"}</b></div>`;
+      b.innerHTML = `<div class="mtRow"><span>🇵🇰 Pakistan Time (PKT)</span><b>${pS}</b></div>${rw("Tokyo","05:00 - 14:00 PKT",on(5,14))}${rw("London","13:00 - 22:00 PKT",on(13,22))}${rw("New York","18:00 - 03:00 PKT",on(18,3))}${rw("🔥 London+NY Killzone","18:00 - 22:00 PKT",on(18,22))}`;
+
+    } else if (curTab === "alrt") {
+      const ls = cfg.alerts.map((a,i)=>`<div class="mtRow"><span><b>${a.s}</b> ${a.op} $${a.p}</span><button data-d="${i}" style="background:#ef4444;color:#fff;border:0;border-radius:6px;padding:3px 8px">✕</button></div>`).join("") || `<small style="color:#94a3b8">Abhi koi price alert nahi laga.</small>`;
+      b.innerHTML = `<div style="display:flex;gap:6px"><input id="maS" class="mtInp" placeholder="BTCUSDT" style="flex:1.2"><select id="maO" class="mtInp" style="flex:.8"><option value=">=">Above >=</option><option value="<=">Below <=</option></select><input id="maP" class="mtInp" type="number" placeholder="Price" style="flex:1"></div><button id="maA" class="mtBtn" style="width:100%;margin-bottom:10px">+ Add Price Alert (ntfy)</button>${ls}`;
+      document.getElementById("maA").onclick = () => {
+        const s = (document.getElementById("maS").value||"").trim().toUpperCase(), op = document.getElementById("maO").value, p = +document.getElementById("maP").value;
+        if (!s || !p) return note("Coin aur Price likhein!"); cfg.alerts.push({s,op,p}); svT(); render();
+      };
+      b.querySelectorAll("[data-d]").forEach((x) => x.onclick = () => { cfg.alerts.splice(+x.dataset.d,1); svT(); render(); });
+
+    } else {
+      b.innerHTML = `<div class="mtRow"><span>Pro Theme</span><select id="tTh" style="background:#020617;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px"><option value="def">Default</option><option value="oled">OLED Black</option><option value="gold">Binance Gold</option><option value="cyber">Cyber Blue</option></select></div><div class="mtRow"><span>Compact Pro Mode</span><input id="tCm" type="checkbox" ${cfg.compact?"checked":""}></div><div class="mtRow"><span>Privacy Balance Blur</span><input id="tBl" type="checkbox" ${cfg.blur?"checked":""}></div><div class="mtRow"><span>Haptic Vibration</span><input id="tVb" type="checkbox" ${cfg.vib?"checked":""}></div><button id="tEx" class="mtBtn" style="width:100%;background:#3b82f6">💾 Download Full App Backup (.json)</button>`;
+      document.getElementById("tTh").value = cfg.theme;
+      document.getElementById("tTh").onchange = (e) => { cfg.theme = e.target.value; svT(); applyCfg(); };
+      document.getElementById("tCm").onchange = (e) => { cfg.compact = e.target.checked?1:0; svT(); applyCfg(); };
+      document.getElementById("tBl").onchange = (e) => { cfg.blur = e.target.checked?1:0; svT(); applyCfg(); };
+      document.getElementById("tVb").onchange = (e) => { cfg.vib = e.target.checked?1:0; svT(); };
+      document.getElementById("tEx").onclick = () => {
+        const bl = new Blob([localStorage.getItem("mahi_mastani_v8")||"{}"], {type:"application/json"});
+        const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "mahi_backup.json"; a.click();
+      };
+    }
+  };
+
+  document.getElementById("mtOpen").onclick = () => { mod.classList.add("open"); render(); };
+  document.getElementById("mtTh").onclick = () => { const ts = ["def","oled","gold","cyber"]; cfg.theme = ts[(ts.indexOf(cfg.theme) + 1) % ts.length]; svT(); applyCfg(); note(`Theme: ${cfg.theme.toUpperCase()}`); };
+  document.getElementById("mtBl").onclick = () => { cfg.blur = cfg.blur ? 0 : 1; svT(); applyCfg(); };
+  document.getElementById("mtBk").onclick = doBack;
+  document.getElementById("mtCls").onclick = () => mod.classList.remove("open");
+  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("open"); };
+  mod.querySelectorAll(".mtTab").forEach((t) => t.onclick = () => {
+    mod.querySelectorAll(".mtTab").forEach((x) => x.classList.remove("act"));
+    t.classList.add("act"); curTab = t.dataset.t; render();
+  });
+
+  setInterval(async () => {
+    if (!cfg.alerts.length) return;
+    try {
+      const syms = [...new Set(cfg.alerts.map((a) => a.s))];
+      const all = await fetch("https://data-api.binance.vision/api/v3/ticker/price").then((r) => r.json());
+      const mp = {}; all.forEach((x) => { if (syms.includes(x.symbol)) mp[x.symbol] = +x.price; });
+      let ch = 0;
+      cfg.alerts = cfg.alerts.filter((a) => {
+        const cp = mp[a.s]; if (!cp) return true;
+        if (a.op === ">=" ? cp >= a.p : cp <= a.p) {
+          ch = 1; note(`🔔 ${a.s} hit $${cp}!`);
+          fetch("https://ntfy.sh/mahi-signal-pk", { method:"POST", headers:{Title:`Price Hit: ${a.s}`,Priority:"urgent",Tags:"bell"}, body:`${a.s} target $${a.p} hit! Live: $${cp}` }).catch(()=>{});
+          return false;
+        }
+        return true;
+      });
+      if (ch) svT();
+    } catch (e) {}
+  }, 15000);
+}
+</script>
