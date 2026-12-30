@@ -3158,173 +3158,113 @@ updateNotifBadge(); setChMode(st.chartMode||'tv'); applyAppCfg(); connectLiqStre
 <!-- === PART 6 END === -->
 </script>
 <script>
-if (!window.__mahiSuite) {
-  window.__mahiSuite = 1;
-  const SK = "mahi_suite_v1";
-  let cfg = { alerts: [] };
-  try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(SK) || "{}") }; } catch (e) {}
-  const svS = () => { try { localStorage.setItem(SK, JSON.stringify(cfg)); } catch (e) {} };
+<script>
+if (!window.__mahiAllPro) {
+  window.__mahiAllPro = 1;
+  const UK = "mahi_ui_cfg_v1", AK = "mahi_paper_archive_v1", PK = "mahi_pro_alrt_v1";
+  let uCfg = { t: "def", blur: 0, fit: 0 };
+  let alerts = [];
+  try { uCfg = { ...uCfg, ...JSON.parse(localStorage.getItem(UK) || "{}") }; } catch {}
+  try { alerts = JSON.parse(localStorage.getItem(PK) || "[]"); } catch {}
+  const svU = () => { try { localStorage.setItem(UK, JSON.stringify(uCfg)); } catch {} };
+  const svA = () => { try { localStorage.setItem(PK, JSON.stringify(alerts)); } catch {} };
 
-  const css = document.createElement("style");
-  css.textContent = `
-    #msFab{position:fixed;right:10px;bottom:115px;z-index:9991;background:linear-gradient(135deg,#0f172a,#1e293b);color:#f0b90b;border:1px solid #f0b90b;border-radius:99px;padding:7px 12px;font:700 11px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer}
-    #msMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
-    #msMod.open{display:flex}
-    #msBox{width:100%;max-width:480px;max-height:82vh;overflow:auto;background:#111827;color:#f9fafb;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #f0b90b}
-    .msTabs{display:flex;gap:6px;margin:10px 0}.msTab{flex:1;padding:7px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#9ca3af;font:700 11px sans-serif;cursor:pointer}
-    .msTab.act{background:#f0b90b;color:#111827;border-color:#f0b90b}
-    .msInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #374151;background:#0b0f19;color:#fff;font-size:13px}
-    .msRow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#1f2937;border-radius:10px;margin-bottom:6px;font-size:12px}
-  `;
-  document.head.appendChild(css);
-
-  const fab = document.createElement("button");
-  fab.id = "msFab"; fab.textContent = "⚡ PRO";
-  document.body.appendChild(fab);
-
-  const mod = document.createElement("div");
-  mod.id = "msMod";
-  mod.innerHTML = `<div id="msBox"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#f0b90b">⚡ Mahi Pro Trading Suite</b><button id="msCls" style="background:#374151;color:#fff;border:0;border-radius:8px;padding:4px 10px">✕</button></div><div class="msTabs"><button class="msTab act" data-t="calc">📐 Calc</button><button class="msTab" data-t="pkt">🌍 PKT</button><button class="msTab" data-t="alrt">🔔 Alerts</button><button class="msTab" data-t="bkp">💾 Backup</button></div><div id="msBody"></div></div>`;
-  document.body.appendChild(mod);
-
-  let tab = "calc";
-  const ren = () => {
-    const b = document.getElementById("msBody");
-    if (tab === "calc") {
-      b.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><small>Balance ($)</small><input id="mcB" class="msInp" type="number" value="1000"></div><div><small>Risk (%)</small><input id="mcR" class="msInp" type="number" value="2"></div><div><small>Entry ($)</small><input id="mcE" class="msInp" type="number" value="100"></div><div><small>Stop Loss ($)</small><input id="mcS" class="msInp" type="number" value="98"></div></div><small>Target ($)</small><input id="mcT" class="msInp" type="number" value="105"><div id="mcO" style="background:#0b0f19;padding:10px;border-radius:10px;font-size:12px;line-height:1.6"></div>`;
-      const go = () => {
-        const bl = +document.getElementById("mcB").value||0, rk = +document.getElementById("mcR").value||0, en = +document.getElementById("mcE").value||0, sl = +document.getElementById("mcS").value||0, tp = +document.getElementById("mcT").value||0;
-        const rU = bl*rk/100, sP = en?Math.abs(en-sl)/en:0, pos = sP>0?rU/sP:0, qty = en?pos/en:0, lev = bl?Math.max(1,Math.ceil(pos/bl)):1, rr = Math.abs(en-sl)>0?Math.abs(tp-en)/Math.abs(en-sl):0, pr = en?pos*(Math.abs(tp-en)/en):0;
-        document.getElementById("mcO").innerHTML = `Max Loss: <b style="color:#f87171">$${rU.toFixed(2)}</b> | SL: <b>${(sP*100).toFixed(2)}%</b><br>Size: <b style="color:#34d399">$${pos.toFixed(2)}</b> (${qty.toFixed(4)} qty)<br>Safe Lev: <b style="color:#f0b90b">${lev}x</b> | R:R <b>1:${rr.toFixed(2)}</b><br>Est. Profit: <b style="color:#34d399">+$${pr.toFixed(2)}</b>`;
-      };
-      b.querySelectorAll("input").forEach(i => i.oninput = go); go();
-    } else if (tab === "pkt") {
-      const d = new Date(), pH = Number(d.toLocaleString("en-GB", {timeZone:"Asia/Karachi",hour:"2-digit",hour12:false})), pS = d.toLocaleTimeString("en-GB", {timeZone:"Asia/Karachi",hour:"2-digit",minute:"2-digit",hour12:false});
-      const on = (x, y) => x < y ? (pH >= x && pH < y) : (pH >= x || pH < y);
-      const rw = (n, t, ok) => `<div class="msRow"><span><b>${n}</b><br><small style="color:#9ca3af">${t}</small></span><b style="color:${ok?'#34d399':'#9ca3af'}">${ok?'🟢 OPEN':'CLOSED'}</b></div>`;
-      b.innerHTML = `<div class="msRow"><span>🇵🇰 Pakistan Time (PKT)</span><b>${pS}</b></div>${rw("Tokyo","05:00 - 14:00 PKT",on(5,14))}${rw("London","13:00 - 22:00 PKT",on(13,22))}${rw("New York","18:00 - 03:00 PKT",on(18,3))}${rw("🔥 London+NY Killzone","18:00 - 22:00 PKT",on(18,22))}`;
-    } else if (tab === "alrt") {
-      const ls = cfg.alerts.map((a,i)=>`<div class="msRow"><span><b>${a.s}</b> ${a.op} $${a.p}</span><button onclick="this.dataset.i=${i}" data-d="${i}" style="background:#ef4444;color:#fff;border:0;border-radius:6px;padding:3px 8px">✕</button></div>`).join("") || "<small style='color:#9ca3af'>Abhi koi price alert nahi.</small>";
-      b.innerHTML = `<div style="display:flex;gap:6px"><input id="maS" class="msInp" placeholder="BTCUSDT" style="flex:1.2"><select id="maO" class="msInp" style="flex:.8"><option value=">=">Above >=</option><option value="<=">Below <=</option></select><input id="maP" class="msInp" type="number" placeholder="Price" style="flex:1"></div><button id="maA" style="width:100%;padding:9px;border-radius:8px;border:0;background:#10b981;color:#fff;font-weight:700;margin-bottom:10px">+ Add Price Alert (ntfy)</button>${ls}`;
-      document.getElementById("maA").onclick = () => {
-        const s = (document.getElementById("maS").value||"").trim().toUpperCase(), op = document.getElementById("maO").value, p = +document.getElementById("maP").value;
-        if (!s || !p) return; cfg.alerts.push({s,op,p}); svS(); ren();
-      };
-      b.querySelectorAll("[data-d]").forEach(x => x.onclick = () => { cfg.alerts.splice(+x.dataset.d,1); svS(); ren(); });
-    } else {
-      b.innerHTML = `<button id="msExp" style="width:100%;padding:10px;border-radius:8px;border:0;background:#3b82f6;color:#fff;font-weight:700">💾 Download Full App Backup (.json)</button>`;
-      document.getElementById("msExp").onclick = () => {
-        const bl = new Blob([localStorage.getItem("mahi_mastani_v8")||"{}"], {type:"application/json"});
-        const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "mahi_backup.json"; a.click();
-      };
-    }
+  // Permanent Paper Trading Archive
+  const loadArch = () => { try { return JSON.parse(localStorage.getItem(AK) || "{}"); } catch { return {}; } };
+  const syncPaper = (raw) => {
+    try {
+      const d = JSON.parse(raw || localStorage.getItem("mahi_mastani_v8") || "{}");
+      const list = Array.isArray(d.sigAudit) ? d.sigAudit : [];
+      if (!list.length) return;
+      const arch = loadArch(); let ch = 0;
+      list.forEach((t) => {
+        if (!t || !t.sym) return;
+        const k = t.id || `${t.sym}_${t.mkt||""}_${t.tf||""}_${t.tm||0}`;
+        if (!arch[k] || arch[k].status !== t.status) { arch[k] = { ...(arch[k]||{}), ...t, _k: k }; ch = 1; }
+      });
+      if (ch) localStorage.setItem(AK, JSON.stringify(arch));
+    } catch {}
+  };
+  syncPaper();
+  const origSet = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    origSet.call(this, k, v);
+    if (k === "mahi_mastani_v8") syncPaper(v);
   };
 
-  fab.onclick = () => { mod.classList.add("open"); ren(); };
-  document.getElementById("msCls").onclick = () => mod.classList.remove("open");
-  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("o
-                                                                    pen"); };
-  mod.querySelectorAll(".msTab").forEach(t => t.onclick = () => {
-    mod.querySelectorAll(".msTab").forEach(x => x.classList.remove("act"));
-    t.classList.add("act"); tab = t.dataset.t; ren();
-  });
-
-  setInterval(async () => {
-    if (!cfg.alerts.length) return;
-    try {
-      const syms = [...new Set(cfg.alerts.map(a => a.s))];
-      const all = await fetch("https://data-api.binance.vision/api/v3/ticker/price").then(r => r.json());
-      const mp = {}; all.forEach(x => { if (syms.includes(x.symbol)) mp[x.symbol] = +x.price; });
-      let ch = 0;
-      cfg.alerts = cfg.alerts.filter(a => {
-        const cp = mp[a.s]; if (!cp) return true;
-        if (a.op === ">=" ? cp >= a.p : cp <= a.p) {
-          ch = 1;
-          fetch("https://ntfy.sh/mahi-signal-pk", { method:"POST", headers:{Title:`Price Hit: ${a.s}`,Priority:"urgent",Tags:"bell"}, body:`${a.s} target $${a.p} hit! Live: $${cp}` }).catch(()=>{});
-          return false;
-        }
-        return true;
-      });
-      if (ch) svS();
-    } catch (e) {}
-  }, 15000);
-}
-</script>
-<script>
-if (!window.__mahiTerminal) {
-  window.__mahiTerminal = 1;
-  document.getElementById("msFab")?.remove();
-  document.getElementById("mpBar")?.remove();
-
-  const TK = "mahi_terminal_v2";
-  let cfg = { theme: "def", compact: 0, blur: 0, vib: 1, alerts: [], journal: [] };
-  try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(TK) || "{}") }; } catch (e) {}
-  const svT = () => { try { localStorage.setItem(TK, JSON.stringify(cfg)); } catch (e) {} };
-
+  // CSS & Themes
   const st = document.createElement("style");
   st.textContent = `
+    #mBar,#mpBar,#mtBar,#msFab{display:none!important}
     *{font-variant-numeric:tabular-nums}
-    body.mt-oled{--bg:#05070a;--card:#0d1117;--soft:#161b22;--txt:#e6edf3;--mut:#8b949e;--g1:#00d084;--g2:#3fb950;background:#05070a!important;color:#e6edf3!important}
-    body.mt-gold{--bg:#0b0e11;--card:#181a20;--soft:#2b3139;--txt:#eaecef;--mut:#848e9c;--g1:#f0b90b;--g2:#0ecb81;background:#0b0e11!important;color:#eaecef!important}
-    body.mt-cyber{--bg:#060b19;--card:#0f172a;--soft:#1e293b;--txt:#f8fafc;--mut:#94a3b8;--g1:#38bdf8;--g2:#22d3ee;background:#060b19!important;color:#f8fafc!important}
-    body.mt-oled .card,body.mt-gold .card,body.mt-cyber .card{background:var(--card)!important;border-color:var(--soft)!important}
-    body.mt-cmp *{line-height:1.25!important}
-    body.mt-blr b,body.mt-blr strong{filter:blur(4px);transition:.2s}
-    #mtBar{position:fixed;right:10px;bottom:74px;z-index:9991;display:flex;align-items:center;gap:4px;background:rgba(15,23,42,.95);padding:5px 8px;border-radius:99px;border:1px solid rgba(240,185,11,.6);box-shadow:0 6px 20px rgba(0,0,0,.4)}
-    #mtBar button{background:none;border:0;color:#f8fafc;font:700 11px sans-serif;padding:4px 6px;cursor:pointer;border-radius:99px}
-    #mtBar button.pro{background:linear-gradient(135deg,#f0b90b,#d97706);color:#111827}
-    #mtMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(5px)}
-    #mtMod.open{display:flex}
-    #mtBox{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#0f172a;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #f0b90b}
-    .mtTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
-    .mtTab{padding:7px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
-    .mtTab.act{background:#f0b90b;color:#0f172a;border-color:#f0b90b}
-    .mtInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
-    .mtRow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#1e293b;border-radius:10px;margin-bottom:6px;font-size:12px}
-    .mtBtn{padding:8px 12px;border-radius:8px;border:0;background:#10b981;color:#fff;font:700 12px sans-serif;cursor:pointer}
-    .mtGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .mtCard{background:#1e293b;border-radius:10px;padding:8px;border:1px solid #334155}
-    #mtToast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10000;background:#0f172a;color:#fff;border:1px solid #f0b90b;padding:8px 14px;border-radius:99px;font:600 12px sans-serif;display:none}
+    body.mu-oled{--bg:#05070a;--card:#0d1117;--soft:#161b22;--txt:#e6edf3;--mut:#8b949e;background:#05070a!important;color:#e6edf3!important}
+    body.mu-gold{--bg:#0b0e11;--card:#181a20;--soft:#2b3139;--txt:#eaecef;--mut:#848e9c;background:#0b0e11!important;color:#eaecef!important}
+    body.mu-cyber{--bg:#060b19;--card:#0f172a;--soft:#1e293b;--txt:#f8fafc;--mut:#94a3b8;background:#060b19!important;color:#f8fafc!important}
+    body.mu-oled .card,body.mu-gold .card,body.mu-cyber .card{background:var(--card)!important;border-color:var(--soft)!important}
+    body.mu-fit *{line-height:1.25!important}
+    body.mu-blur b,body.mu-blur strong{filter:blur(4px);transition:.2s}
+    #mahi3DotMenu{margin:12px 0;padding:10px 0;border-top:1px solid rgba(128,128,128,.25)}
+    .m3Hdr{font:700 11px sans-serif;opacity:.65;margin:0 0 6px 4px;text-transform:uppercase}
+    .m3Btn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:9px 10px;margin-bottom:4px;border:0;border-radius:10px;background:rgba(128,128,128,.1);color:inherit;font:600 13px sans-serif;cursor:pointer}
+    .m3Grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+    .m3Chip{padding:9px;border:0;border-radius:8px;background:#0f172a;color:#f0b90b;font:700 12px sans-serif;cursor:pointer}
+    #mpMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(5px)}
+    #mpMod.open{display:flex}
+    #mpBox{width:100%;max-width:540px;max-height:86vh;overflow:auto;background:#090d16;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #f0b90b}
+    .mpTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto}
+    .mpTab{padding:7px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
+    .mpTab.act{background:#f0b90b;color:#0f172a;border-color:#f0b90b}
+    .mpCard{background:#111827;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
+    .mpRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#111827;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:12px}
+    .mpInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
+    .mpBtn{padding:8px 12px;border-radius:8px;border:0;background:#10b981;color:#fff;font:700 12px sans-serif;cursor:pointer}
   `;
   document.head.appendChild(st);
 
-  const applyCfg = () => {
-    document.body.classList.remove("mt-oled", "mt-gold", "mt-cyber", "mt-cmp", "mt-blr");
-    if (cfg.theme !== "def") document.body.classList.add("mt-" + cfg.theme);
-    if (cfg.compact) document.body.classList.add("mt-cmp");
-    if (cfg.blur) document.body.classList.add("mt-blr");
+  const applyU = () => {
+    document.body.classList.remove("mu-oled","mu-gold","mu-cyber","mu-fit","mu-blur","po","pg","pc","pb");
+    if (uCfg.t !== "def") document.body.classList.add("mu-" + uCfg.t);
+    if (uCfg.fit) document.body.classList.add("mu-fit");
+    if (uCfg.blur) document.body.classList.add("mu-blur");
   };
-  applyCfg();
+  applyU();
 
-  const note = (m) => {
-    let t = document.getElementById("mtToast");
-    if (!t) { t = document.createElement("div"); t.id = "mtToast"; document.body.appendChild(t); }
-    t.textContent = m; t.style.display = "block";
-    clearTimeout(window.__mtTt); window.__mtTt = setTimeout(() => { t.style.display = "none"; }, 2200);
-  };
+  // Smart Back & Backspace -> Previous Window/Tab
+  const navStack = []; let skipPop = 0;
+  const botBtns = () => Array.from(document.querySelectorAll("button,a,[onclick]")).filter((el) => {
+    if (!el.offsetParent) return false;
+    const r = el.getBoundingClientRect();
+    return r.top > window.innerHeight - 85 && r.height > 20 && r.width > 30;
+  });
+  setTimeout(() => {
+    const bs = botBtns();
+    const act = bs.find((b) => /active|sel|on/i.test(b.className)) || bs[0];
+    if (act) navStack.push(act);
+    try { history.replaceState({ m: 0 }, ""); history.pushState({ m: 1 }, ""); } catch {}
+  }, 500);
 
-  // Smart Back & Backspace History Navigation
-  const navStack = [];
-  let skipPop = 0, lastBack = 0;
   document.addEventListener("click", (e) => {
-    if (cfg.vib && navigator.vibrate && e.target.closest("button,a")) navigator.vibrate(10);
     const b = e.target.closest("button,a,[onclick]");
-    if (!b || b.closest("#mtMod") || b.closest("#mtBar")) return;
-    if (b.getBoundingClientRect().top > window.innerHeight - 85 && !skipPop) {
+    if (!b || b.closest("#mahi3DotMenu") || b.closest("#mpMod")) return;
+    const r = b.getBoundingClientRect();
+    if (r.top > window.innerHeight - 85 && !skipPop) {
       if (navStack[navStack.length - 1] !== b) {
-        navStack.push(b); if (navStack.length > 20) navStack.shift();
-        try { history.pushState({ mt: 1 }, ""); } catch (err) {}
+        navStack.push(b); if (navStack.length > 30) navStack.shift();
+        try { history.pushState({ m: 1 }, ""); } catch {}
       }
+    } else if (!skipPop) {
+      const tx = (b.textContent || "").trim();
+      if (tx !== "×" && tx !== "✕" && tx !== "X") try { history.pushState({ m: 2 }, ""); } catch {}
     }
   }, true);
 
-  const doBack = () => {
-    const mod = document.getElementById("mtMod");
-    if (mod && mod.classList.contains("open")) { mod.classList.remove("open"); return; }
-    const cls = [...document.querySelectorAll("button")].find((x) => {
-      if (x.closest("#mtMod") || x.closest("#mtBar") || !x.offsetParent) return false;
-      const tx = (x.textContent || "").trim();
-      return (tx === "\u00d7" || tx === "\u2715" || tx === "X") && x.getBoundingClientRect().top < window.innerHeight - 85;
+  const goPrev = () => {
+    const mp = document.getElementById("mpMod");
+    if (mp && mp.classList.contains("open")) { mp.classList.remove("open"); return; }
+    const cls = Array.from(document.querySelectorAll("button,[onclick]")).find((z) => {
+      if (!z.offsetParent || z.closest("#mahi3DotMenu") || z.closest("#mpMod")) return false;
+      const t = (z.textContent || "").trim();
+      return (t === "\u00d7" || t === "\u2715" || t === "X" || t === "Close") && z.getBoundingClientRect().top < window.innerHeight - 85;
     });
     if (cls) { cls.click(); return; }
     if (navStack.length > 1) {
@@ -3332,1056 +3272,25 @@ if (!window.__mahiTerminal) {
       const prev = navStack[navStack.length - 1];
       if (prev && prev.isConnected) { skipPop = 1; prev.click(); skipPop = 0; return; }
     }
-    const nw = Date.now();
-    if (nw - lastBack < 2000) history.back();
-    else { lastBack = nw; note("Dobara Back dabayein bahar jane ke liye"); try { history.pushState({ mt: 1 }, ""); } catch (e) {} }
+    try { history.pushState({ m: 1 }, ""); } catch {}
   };
-  try { history.replaceState({ mt: 0 }, ""); history.pushState({ mt: 1 }, ""); } catch (e) {}
-  window.addEventListener("popstate", doBack);
+  window.addEventListener("popstate", goPrev);
   document.addEventListener("keydown", (e) => {
-    const tg = (document.activeElement || {}).tagName || "";
-    if ((e.key === "Backspace" || e.key === "Escape") && !/INPUT|TEXTAREA|SELECT/.test(tg)) { e.preventDefault(); doBack(); }
+    if ((e.key === "Backspace" || e.key === "Escape") && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")) {
+      e.preventDefault(); goPrev();
+    }
   });
 
-  // Floating Bar
-  const bar = document.createElement("div");
-  bar.id = "mtBar";
-  bar.innerHTML = `<button class="pro" id="mtOpen">⚡ PRO</button><button id="mtTh">UI</button><button id="mtBl">Blur</button><button id="mtBk">↩</button>`;
-  document.body.appendChild(bar);
-
+  // Pro Modal (History + Depth + Charts + Calc + PKT + Alerts)
   const mod = document.createElement("div");
-  mod.id = "mtMod";
-  mod.innerHTML = `
-    <div id="mtBox">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="color:#f0b90b;font-size:15px">⚡ MAHI PRO TERMINAL</b>
-        <button id="mtCls" style="background:#334155;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
-      </div>
-      <div class="mtTabs">
-        <button class="mtTab act" data-t="depth">🧱 Depth</button>
-        <button class="mtTab" data-t="fund">🔥 Funding</button>
-        <button class="mtTab" data-t="charts">📊 Charts</button>
-        <button class="mtTab" data-t="jrn">📓 Journal</button>
-        <button class="mtTab" data-t="calc">📐 Calc</button>
-        <button class="mtTab" data-t="pkt">🌍 PKT</button>
-        <button class="mtTab" data-t="alrt">🔔 Alerts</button>
-        <button class="mtTab" data-t="cfg">⚙️ UI</button>
-      </div>
-      <div id="mtBody"></div>
-    </div>`;
+  mod.id = "mpMod";
+  mod.innerHTML = `<div id="mpBox"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#f0b90b;font-size:15px">⚡ MAHI PRO SUITE</b><button id="mpCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button></div><div class="mpTabs"><button class="mpTab act" data-t="hist">📜 Paper History</button><button class="mpTab" data-t="depth">🧱 Walls</button><button class="mpTab" data-t="calc">📐 Calc</button><button class="mpTab" data-t="pkt">🌍 PKT</button><button class="mpTab" data-t="alrt">🔔 Alerts</button></div><div id="mpBody"></div></div>`;
   document.body.appendChild(mod);
 
-  let curTab = "depth", dSym = "BTCUSDT", cTf = "15m";
-
-  const drawCandles = (canvas, raw) => {
-    const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
-    ctx.clearRect(0, 0, W, H);
-    if (!Array.isArray(raw) || raw.length < 5) return;
-    const bars = raw.slice(-32).map((k) => ({ o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
-    const hi = Math.max(...bars.map((b) => b.h)), lo = Math.min(...bars.map((b) => b.l));
-    const rng = Math.max(1e-12, hi - lo), pad = 6, cw = (W - 8) / bars.length;
-    const y = (p) => H - pad - ((p - lo) / rng) * (H - pad * 2);
-    bars.forEach((b, idx) => {
-      const x = 4 + idx * cw + cw / 2, up = b.c >= b.o;
-      ctx.strokeStyle = up ? "#22c55e" : "#ef4444";
-      ctx.fillStyle = up ? "#22c55e" : "#ef4444";
-      ctx.beginPath(); ctx.moveTo(x, y(b.h)); ctx.lineTo(x, y(b.l)); ctx.stroke();
-      const top = Math.min(y(b.o), y(b.c)), ht = Math.max(1.5, Math.abs(y(b.c) - y(b.o)));
-      ctx.fillRect(x - cw * 0.3, top, Math.max(2, cw * 0.6), ht);
-    });
-  };
-
-  const render = async () => {
-    const b = document.getElementById("mtBody");
-    if (curTab === "depth") {
-      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="dpIn" class="mtInp" value="${dSym}" style="margin:0;flex:1"><button id="dpGo" class="mtBtn">Scan Walls</button></div><div style="display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap">${["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT"].map((s)=>`<button class="mtTab dpQ" data-s="${s}" style="padding:4px 8px">${s.replace("USDT","")}</button>`).join("")}</div><div id="dpOut"><small style="color:#94a3b8">Live Orderbook load ho raha hai...</small></div>`;
-      const loadDepth = async (sym) => {
-        dSym = sym.toUpperCase().trim();
-        try {
-          const d = await fetch(`https://data-api.binance.vision/api/v3/depth?symbol=${dSym}&limit=50`).then((r) => r.json());
-          if (!d.bids || !d.asks) throw 0;
-          let bSum = 0, aSum = 0, maxB = { p: 0, u: 0 }, maxA = { p: 0, u: 0 };
-          d.bids.forEach(([p, q]) => { const u = +p * +q; bSum += u; if (u > maxB.u) maxB = { p: +p, u }; });
-          d.asks.forEach(([p, q]) => { const u = +p * +q; aSum += u; if (u > maxA.u) maxA = { p: +p, u }; });
-          const pct = (bSum / Math.max(1, bSum + aSum)) * 100;
-          const fmtU = (u) => u >= 1e6 ? `$${(u / 1e6).toFixed(2)}M` : `$${(u / 1e3).toFixed(1)}K`;
-          document.getElementById("dpOut").innerHTML = `
-            <div class="mtCard" style="margin-bottom:8px">
-              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px"><b style="color:#22c55e">Buyers ${pct.toFixed(1)}% (${fmtU(bSum)})</b><b style="color:#ef4444">${(100 - pct).toFixed(1)}% Sellers (${fmtU(aSum)})</b></div>
-              <div style="height:10px;background:#ef4444;border-radius:99px;overflow:hidden"><div style="width:${pct}%;height:100%;background:#22c55e"></div></div>
-            </div>
-            <div class="mtGrid">
-              <div class="mtCard"><small style="color:#94a3b8">🟢 Biggest Buy Wall</small><div style="font:700 14px sans-serif;color:#22c55e;margin-top:3px">$${maxB.p}</div><small>${fmtU(maxB.u)}</small></div>
-              <div class="mtCard"><small style="color:#94a3b8">🔴 Biggest Sell Wall</small><div style="font:700 14px sans-serif;color:#ef4444;margin-top:3px">$${maxA.p}</div><small>${fmtU(maxA.u)}</small></div>
-            </div>`;
-        } catch { document.getElementById("dpOut").innerHTML = `<small style="color:#f87171">Symbol ghalat hai ya Binance API issue.</small>`; }
-      };
-      document.getElementById("dpGo").onclick = () => loadDepth(document.getElementById("dpIn").value);
-      b.querySelectorAll(".dpQ").forEach((q) => q.onclick = () => { document.getElementById("dpIn").value = q.dataset.s; loadDepth(q.dataset.s); });
-      loadDepth(dSym);
-
-    } else if (curTab === "fund") {
-      b.innerHTML = `<small style="color:#94a3b8">Live Futures Funding Rates scan ho rahe hain...</small>`;
-      try {
-        const res = await fetch("https://fapi.binance.com/fapi/v1/premiumIndex").then((r) => r.json());
-        const top = res.filter((x) => x.symbol && x.symbol.endsWith("USDT")).sort((a, z) => Math.abs(+z.lastFundingRate) - Math.abs(+a.lastFundingRate)).slice(0, 12);
-        b.innerHTML = top.map((x) => {
-          const r = +x.lastFundingRate * 100;
-          const tag = r >= 0.03 ? `<span style="color:#f87171">Long Squeeze Risk</span>` : r <= -0.03 ? `<span style="color:#34d399">Short Squeeze Risk</span>` : `<span style="color:#94a3b8">Neutral</span>`;
-          return `<div class="mtRow"><span><b>${x.symbol}</b> · $${(+x.markPrice).toFixed(+x.markPrice >= 10 ? 2 : 4)}<br>${tag}</span><b style="color:${r >= 0 ? "#f87171" : "#34d399"}">${r >= 0 ? "+" : ""}${r.toFixed(4)}%</b></div>`;
-        }).join("");
-      } catch {
-        b.innerHTML = `<div class="mtCard" style="color:#fbbf24;font-size:12px">Futures API (fapi.binance.com) aapke network par blocked hai. Spot Depth aur Multi-Chart 100% kaam kar rahe hain!</div>`;
-      }
-
-    } else if (curTab === "charts") {
-      const syms = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"];
-      b.innerHTML = `<div style="display:flex;gap:5px;margin-bottom:8px">${["5m","15m","1h","4h"].map((tf)=>`<button class="mtTab ${cTf===tf?"act":""} cTfB" data-tf="${tf}">${tf}</button>`).join("")}</div><div class="mtGrid">${syms.map((s)=>`<div class="mtCard"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><b>${s.replace("USDT","")}</b><span id="cp_${s}">...</span></div><canvas id="cv_${s}" width="200" height="90" style="width:100%;height:85px"></canvas></div>`).join("")}</div>`;
-      b.querySelectorAll(".cTfB").forEach((x) => x.onclick = () => { cTf = x.dataset.tf; render(); });
-      syms.forEach(async (s) => {
-        try {
-          const kl = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${cTf}&limit=32`).then((r) => r.json());
-          const first = +kl[0][1], last = +kl[kl.length - 1][4], pct = ((last - first) / first) * 100;
-          const el = document.getElementById(`cp_${s}`);
-          if (el) el.innerHTML = `$${last >= 100 ? last.toFixed(0) : last.toFixed(2)} <b style="color:${pct >= 0 ? "#22c55e" : "#ef4444"}">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</b>`;
-          const cv = document.getElementById(`cv_${s}`);
-          if (cv) drawCandles(cv, kl);
-        } catch {}
-      });
-
-    } else if (curTab === "jrn") {
-      let wins = 0, losses = 0, gWin = 0, gLoss = 0, net = 0;
-      cfg.journal.forEach((j) => { net += j.pnl; if (j.pnl >= 0) { wins++; gWin += j.pnl; } else { losses++; gLoss += Math.abs(j.pnl); } });
-      const tot = cfg.journal.length, wr = tot ? (wins / tot) * 100 : 0, pf = gLoss > 0 ? gWin / gLoss : gWin > 0 ? 9.9 : 0;
-      const list = cfg.journal.slice(0, 15).map((j, idx) => `<div class="mtRow"><span><b>${j.sym}</b> (${j.side})</span><span><b style="color:${j.pnl >= 0 ? "#22c55e" : "#ef4444"}">${j.pnl >= 0 ? "+" : ""}$${j.pnl.toFixed(2)}</b> <button data-jd="${idx}" style="margin-left:6px;background:#ef4444;color:#fff;border:0;border-radius:6px;padding:2px 6px">✕</button></span></div>`).join("") || `<small style="color:#94a3b8">Apni trades yahan record karein.</small>`;
-      b.innerHTML = `<div class="mtGrid" style="margin-bottom:8px"><div class="mtCard"><small>Win Rate</small><div style="font:700 15px sans-serif;color:#f0b90b">${wr.toFixed(1)}% (${wins}W/${losses}L)</div></div><div class="mtCard"><small>Net PnL · PF ${pf.toFixed(2)}</small><div style="font:700 15px sans-serif;color:${net >= 0 ? "#22c55e" : "#ef4444"}">${net >= 0 ? "+" : ""}$${net.toFixed(2)}</div></div></div><div style="display:flex;gap:5px"><input id="jSym" class="mtInp" placeholder="BTC" style="flex:1"><select id="jSide" class="mtInp" style="flex:1"><option>LONG</option><option>SHORT</option></select><input id="jPnl" class="mtInp" type="number" placeholder="PnL $" style="flex:1"></div><button id="jAdd" class="mtBtn" style="width:100%;margin-bottom:10px">+ Log Trade</button>${list}`;
-      document.getElementById("jAdd").onclick = () => {
-        const sym = (document.getElementById("jSym").value || "").trim().toUpperCase(), side = document.getElementById("jSide").value, pnl = +document.getElementById("jPnl").value;
-        if (!sym || isNaN(pnl)) return note("Coin aur PnL likhein!");
-        cfg.journal.unshift({ sym, side, pnl, tm: Date.now() }); svT(); render();
-      };
-      b.querySelectorAll("[data-jd]").forEach((x) => x.onclick = () => { cfg.journal.splice(+x.dataset.jd, 1); svT(); render(); });
-
-    } else if (curTab === "calc") {
-      b.innerHTML = `<div class="mtGrid"><div><small>Balance ($)</small><input id="mcB" class="mtInp" type="number" value="1000"></div><div><small>Risk (%)</small><input id="mcR" class="mtInp" type="number" value="2"></div><div><small>Entry ($)</small><input id="mcE" class="mtInp" type="number" value="100"></div><div><small>Stop Loss ($)</small><input id="mcS" class="mtInp" type="number" value="98"></div></div><small>Target ($)</small><input id="mcT" class="mtInp" type="number" value="105"><div id="mcO" class="mtCard" style="font-size:12px;line-height:1.6"></div>`;
-      const go = () => {
-        const bl = +document.getElementById("mcB").value||0, rk = +document.getElementById("mcR").value||0, en = +document.getElementById("mcE").value||0, sl = +document.getElementById("mcS").value||0, tp = +document.getElementById("mcT").value||0;
-        const rU = bl*rk/100, sP = en?Math.abs(en-sl)/en:0, pos = sP>0?rU/sP:0, qty = en?pos/en:0, lev = bl?Math.max(1,Math.ceil(pos/bl)):1, rr = Math.abs(en-sl)>0?Math.abs(tp-en)/Math.abs(en-sl):0, pr = en?pos*(Math.abs(tp-en)/en):0;
-        document.getElementById("mcO").innerHTML = `Max Loss: <b style="color:#f87171">$${rU.toFixed(2)}</b> | SL: <b>${(sP*100).toFixed(2)}%</b><br>Size: <b style="color:#34d399">$${pos.toFixed(2)}</b> (${qty.toFixed(4)} qty)<br>Safe Lev: <b style="color:#f0b90b">${lev}x</b> | R:R <b>1:${rr.toFixed(2)}</b><br>Est. Profit: <b style="color:#34d399">+$${pr.toFixed(2)}</b>`;
-      };
-      b.querySelectorAll("input").forEach((i) => i.oninput = go); go();
-
-    } else if (curTab === "pkt") {
-      const d = new Date(), pH = Number(d.toLocaleString("en-GB", {timeZone:"Asia/Karachi",hour:"2-digit",hour12:false})), pS = d.toLocaleTimeString("en-GB", {timeZone:"Asia/Karachi",hour:"2-digit",minute:"2-digit",hour12:false});
-      const on = (x, y) => x < y ? (pH >= x && pH < y) : (pH >= x || pH < y);
-      const rw = (n, t, ok) => `<div class="mtRow"><span><b>${n}</b><br><small style="color:#94a3b8">${t}</small></span><b style="color:${ok?"#34d399":"#94a3b8"}">${ok?"🟢 OPEN":"CLOSED"}</b></div>`;
-      b.innerHTML = `<div class="mtRow"><span>🇵🇰 Pakistan Time (PKT)</span><b>${pS}</b></div>${rw("Tokyo","05:00 - 14:00 PKT",on(5,14))}${rw("London","13:00 - 22:00 PKT",on(13,22))}${rw("New York","18:00 - 03:00 PKT",on(18,3))}${rw("🔥 London+NY Killzone","18:00 - 22:00 PKT",on(18,22))}`;
-
-    } else if (curTab === "alrt") {
-      const ls = cfg.alerts.map((a,i)=>`<div class="mtRow"><span><b>${a.s}</b> ${a.op} $${a.p}</span><button data-d="${i}" style="background:#ef4444;color:#fff;border:0;border-radius:6px;padding:3px 8px">✕</button></div>`).join("") || `<small style="color:#94a3b8">Abhi koi price alert nahi laga.</small>`;
-      b.innerHTML = `<div style="display:flex;gap:6px"><input id="maS" class="mtInp" placeholder="BTCUSDT" style="flex:1.2"><select id="maO" class="mtInp" style="flex:.8"><option value=">=">Above >=</option><option value="<=">Below <=</option></select><input id="maP" class="mtInp" type="number" placeholder="Price" style="flex:1"></div><button id="maA" class="mtBtn" style="width:100%;margin-bottom:10px">+ Add Price Alert (ntfy)</button>${ls}`;
-      document.getElementById("maA").onclick = () => {
-        const s = (document.getElementById("maS").value||"").trim().toUpperCase(), op = document.getElementById("maO").value, p = +document.getElementById("maP").value;
-        if (!s || !p) return note("Coin aur Price likhein!"); cfg.alerts.push({s,op,p}); svT(); render();
-      };
-      b.querySelectorAll("[data-d]").forEach((x) => x.onclick = () => { cfg.alerts.splice(+x.dataset.d,1); svT(); render(); });
-
-    } else {
-      b.innerHTML = `<div class="mtRow"><span>Pro Theme</span><select id="tTh" style="background:#020617;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px"><option value="def">Default</option><option value="oled">OLED Black</option><option value="gold">Binance Gold</option><option value="cyber">Cyber Blue</option></select></div><div class="mtRow"><span>Compact Pro Mode</span><input id="tCm" type="checkbox" ${cfg.compact?"checked":""}></div><div class="mtRow"><span>Privacy Balance Blur</span><input id="tBl" type="checkbox" ${cfg.blur?"checked":""}></div><div class="mtRow"><span>Haptic Vibration</span><input id="tVb" type="checkbox" ${cfg.vib?"checked":""}></div><button id="tEx" class="mtBtn" style="width:100%;background:#3b82f6">💾 Download Full App Backup (.json)</button>`;
-      document.getElementById("tTh").value = cfg.theme;
-      document.getElementById("tTh").onchange = (e) => { cfg.theme = e.target.value; svT(); applyCfg(); };
-      document.getElementById("tCm").onchange = (e) => { cfg.compact = e.target.checked?1:0; svT(); applyCfg(); };
-      document.getElementById("tBl").onchange = (e) => { cfg.blur = e.target.checked?1:0; svT(); applyCfg(); };
-      document.getElementById("tVb").onchange = (e) => { cfg.vib = e.target.checked?1:0; svT(); };
-      document.getElementById("tEx").onclick = () => {
-        const bl = new Blob([localStorage.getItem("mahi_mastani_v8")||"{}"], {type:"application/json"});
-        const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "mahi_backup.json"; a.click();
-      };
-    }
-  };
-
-  document.getElementById("mtOpen").onclick = () => { mod.classList.add("open"); render(); };
-  document.getElementById("mtTh").onclick = () => { const ts = ["def","oled","gold","cyber"]; cfg.theme = ts[(ts.indexOf(cfg.theme) + 1) % ts.length]; svT(); applyCfg(); note(`Theme: ${cfg.theme.toUpperCase()}`); };
-  document.getElementById("mtBl").onclick = () => { cfg.blur = cfg.blur ? 0 : 1; svT(); applyCfg(); };
-  document.getElementById("mtBk").onclick = doBack;
-  document.getElementById("mtCls").onclick = () => mod.classList.remove("open");
-  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("open"); };
-  mod.querySelectorAll(".mtTab").forEach((t) => t.onclick = () => {
-    mod.querySelectorAll(".mtTab").forEach((x) => x.classList.remove("act"));
-    t.classList.add("act"); curTab = t.dataset.t; render();
-  });
-
-  setInterval(async () => {
-    if (!cfg.alerts.length) return;
-    try {
-      const syms = [...new Set(cfg.alerts.map((a) => a.s))];
-      const all = await fetch("https://data-api.binance.vision/api/v3/ticker/price").then((r) => r.json());
-      const mp = {}; all.forEach((x) => { if (syms.includes(x.symbol)) mp[x.symbol] = +x.price; });
-      let ch = 0;
-      cfg.alerts = cfg.alerts.filter((a) => {
-        const cp = mp[a.s]; if (!cp) return true;
-        if (a.op === ">=" ? cp >= a.p : cp <= a.p) {
-          ch = 1; note(`🔔 ${a.s} hit $${cp}!`);
-          fetch("https://ntfy.sh/mahi-signal-pk", { method:"POST", headers:{Title:`Price Hit: ${a.s}`,Priority:"urgent",Tags:"bell"}, body:`${a.s} target $${a.p} hit! Live: $${cp}` }).catch(()=>{});
-          return false;
-        }
-        return true;
-      });
-      if (ch) svT();
-    } catch (e) {}
-  }, 15000);
-}
-</script>
-<script>
-if (!window.__mahiQuant) {
-  window.__mahiQuant = 1;
-
-  const qCss = document.createElement("style");
-  qCss.textContent = `
-    #mqFab{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff!important;border:0;border-radius:99px;padding:4px 8px;font:700 11px sans-serif;cursor:pointer}
-    #mqFloat{position:fixed;right:10px;bottom:114px;z-index:9991;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;border:1px solid #a5b4fc;border-radius:99px;padding:7px 12px;font:700 11px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer}
-    #mqMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
-    #mqMod.open{display:flex}
-    #mqBox{width:100%;max-width:540px;max-height:88vh;overflow:auto;background:#090d16;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #818cf8}
-    .mqTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
-    .mqTab{padding:7px 10px;border-radius:8px;border:1px solid #1e293b;background:#111827;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
-    .mqTab.act{background:#6366f1;color:#fff;border-color:#818cf8}
-    .mqInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
-    .mqCard{background:#111827;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
-    .mqRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#111827;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:12px}
-    .mqGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .mqBtn{padding:8px 12px;border-radius:8px;border:0;background:#6366f1;color:#fff;font:700 12px sans-serif;cursor:pointer}
-  `;
-  document.head.appendChild(qCss);
-
-  const mod = document.createElement("div");
-  mod.id = "mqMod";
-  mod.innerHTML = `
-    <div id="mqBox">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="color:#a5b4fc;font-size:15px">🧠 MAHI QUANT LABS</b>
-        <button id="mqCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
-      </div>
-      <div class="mqTabs">
-        <button class="mqTab act" data-t="tape">📡 Whale Tape & CVD</button>
-        <button class="mqTab" data-t="vp">🎯 Vol Profile & POC</button>
-        <button class="mqTab" data-t="corr">🌊 BTC Matrix</button>
-        <button class="mqTab" data-t="breadth">📊 Breadth</button>
-        <button class="mqTab" data-t="bt">🧪 Backtest</button>
-      </div>
-      <div id="mqBody"></div>
-    </div>`;
-  document.body.appendChild(mod);
-
-  const openQuant = () => { mod.classList.add("open"); renderQ(); };
-  const bar = document.getElementById("mtBar");
-  if (bar) {
-    const btn = document.createElement("button");
-    btn.id = "mqFab"; btn.textContent = "🧠 QUANT";
-    btn.onclick = openQuant;
-    bar.insertBefore(btn, bar.children[1] || null);
-  } else {
-    const fl = document.createElement("button");
-    fl.id = "mqFloat"; fl.textContent = "🧠 QUANT";
-    fl.onclick = openQuant;
-    document.body.appendChild(fl);
-  }
-
-  document.getElementById("mqCls").onclick = () => mod.classList.remove("open");
-  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("open"); };
-  document.addEventListener("keydown", (e) => {
-    if ((e.key === "Escape" || e.key === "Backspace") && mod.classList.contains("open") && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")) {
-      mod.classList.remove("open");
-    }
-  });
-
-  let qTab = "tape", qSym = "BTCUSDT", vpTf = "1h";
-  const fmtU = (u) => Math.abs(u) >= 1e6 ? `$${(u/1e6).toFixed(2)}M` : Math.abs(u) >= 1e3 ? `$${(u/1e3).toFixed(1)}K` : `$${u.toFixed(0)}`;
-  const fmtP = (p) => p >= 100 ? p.toFixed(2) : p >= 1 ? p.toFixed(4) : p.toFixed(6);
-
-  const renderQ = async () => {
-    const b = document.getElementById("mqBody");
-
-    // 1. WHALE TAPE & CVD
-    if (qTab === "tape") {
-      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="tpIn" class="mqInp" value="${qSym}" style="margin:0;flex:1"><button id="tpGo" class="mqBtn">Live Tape</button></div><div id="tpOut"><small style="color:#94a3b8">Orderflow load ho raha hai...</small></div>`;
-      const loadTape = async (sym) => {
-        qSym = sym.toUpperCase().trim();
-        try {
-          const tr = await fetch(`https://data-api.binance.vision/api/v3/aggTrades?symbol=${qSym}&limit=120`).then(r=>r.json());
-          if (!Array.isArray(tr)) throw 0;
-          let buyV = 0, sellV = 0;
-          const prints = tr.map(t => {
-            const p = +t.p, q = +t.q, u = p * q, isBuy = !t.m;
-            if (isBuy) buyV += u; else sellV += u;
-            return { p, u, isBuy, tm: t.T };
-          });
-          const cvd = buyV - sellV, pct = (buyV / Math.max(1, buyV + sellV)) * 100;
-          const big = prints.sort((a,z) => z.u - a.u).slice(0, 12);
-          document.getElementById("tpOut").innerHTML = `
-            <div class="mqCard">
-              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
-                <span>Net CVD: <b style="color:${cvd>=0?'#22c55e':'#ef4444'}">${cvd>=0?'+':''}${fmtU(cvd)}</b></span>
-                <b>${pct>=55?'🟢 Buyers Aggressive':pct<=45?'🔴 Sellers Aggressive':'⚪ Balanced'}</b>
-              </div>
-              <div style="height:9px;background:#ef4444;border-radius:99px;overflow:hidden"><div style="width:${pct}%;height:100%;background:#22c55e"></div></div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:4px"><span>Market Buys: ${fmtU(buyV)} (${pct.toFixed(1)}%)</span><span>Market Sells: ${fmtU(sellV)}</span></div>
-            </div>
-            <div style="font-size:11px;color:#94a3b8;margin:6px 0">Top Large Prints (Recent 120 Trades):</div>
-            ${big.map(x => {
-              const tm = new Date(x.tm).toLocaleTimeString("en-GB", {timeZone:"Asia/Karachi",hour12:false});
-              return `<div class="mqRow"><span><b style="color:${x.isBuy?'#22c55e':'#ef4444'}">${x.isBuy?'BUY':'SELL'}</b> · $${fmtP(x.p)}</span><span><b>${fmtU(x.u)}</b> <small style="color:#64748b">${tm}</small></span></div>`;
-            }).join("")}`;
-        } catch { document.getElementById("tpOut").innerHTML = `<small style="color:#f87171">Symbol ghalat hai ya network issue.</small>`; }
-      };
-      document.getElementById("tpGo").onclick = () => loadTape(document.getElementById("tpIn").value);
-      loadTape(qSym);
-
-    // 2. VOLUME PROFILE (POC, VAH, VAL) + LIQ ZONES
-    } else if (qTab === "vp") {
-      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="vpIn" class="mqInp" value="${qSym}" style="margin:0;flex:1"><select id="vpTf" class="mqInp" style="margin:0;width:75px"><option value="15m">15m</option><option value="1h">1h</option><option value="4h">4h</option></select><button id="vpGo" class="mqBtn">Analyze</button></div><div id="vpOut"><small style="color:#94a3b8">Volume Profile calculate ho raha hai...</small></div>`;
-      document.getElementById("vpTf").value = vpTf;
-      const loadVP = async (sym, tf) => {
-        qSym = sym.toUpperCase().trim(); vpTf = tf;
-        try {
-          const kl = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${qSym}&interval=${vpTf}&limit=120`).then(r=>r.json());
-          if (!Array.isArray(kl) || kl.length < 20) throw 0;
-          const bars = kl.map(k => ({ h:+k[2], l:+k[3], c:+k[4], v:+k[7] }));
-          const curP = bars[bars.length-1].c, hi = Math.max(...bars.map(x=>x.h)), lo = Math.min(...bars.map(x=>x.l));
-          const rng = Math.max(1e-12, hi - lo), bins = 24, step = rng / bins, vols = new Array(bins).fill(0);
-          let totV = 0;
-          bars.forEach(x => {
-            const tp = (x.h + x.l + x.c) / 3, idx = Math.min(bins - 1, Math.max(0, Math.floor(((tp - lo) / rng) * bins)));
-            vols[idx] += x.v; totV += x.v;
-          });
-          let pocI = 0; vols.forEach((v, i) => { if (v > vols[pocI]) pocI = i; });
-          let vaV = vols[pocI], loI = pocI, hiI = pocI;
-          while (vaV < totV * 0.7 && (loI > 0 || hiI < bins - 1)) {
-            const up = hiI < bins - 1 ? vols[hiI + 1] : -1, dn = loI > 0 ? vols[loI - 1] : -1;
-            if (up >= dn) { hiI++; vaV += vols[hiI]; } else { loI--; vaV += vols[loI]; }
-          }
-          const poc = lo + (pocI + 0.5) * step, vah = lo + (hiI + 1) * step, val = lo + loI * step;
-          document.getElementById("vpOut").innerHTML = `
-            <div class="mqCard"><canvas id="vpCv" width="460" height="190" style="width:100%;height:175px"></canvas></div>
-            <div class="mqGrid">
-              <div class="mtCard mqCard"><small style="color:#f0b90b">🟡 POC (Highest Volume)</small><div style="font:700 14px sans-serif;margin-top:2px">$${fmtP(poc)}</div><small style="color:#94a3b8">Strongest Magnet / S-R</small></div>
-              <div class="mtCard mqCard"><small style="color:#38bdf8">🔵 70% Value Area</small><div style="font:700 12px sans-serif;margin-top:3px">VAH: $${fmtP(vah)}<br>VAL: $${fmtP(val)}</div></div>
-              <div class="mtCard mqCard"><small style="color:#22c55e">🚀 Short Liq Zones</small><div style="font:600 12px sans-serif;margin-top:2px">25x: $${fmtP(curP*1.038)}<br>50x: $${fmtP(curP*1.019)}</div></div>
-              <div class="mtCard mqCard"><small style="color:#ef4444">💥 Long Liq Zones</small><div style="font:600 12px sans-serif;margin-top:2px">50x: $${fmtP(curP*0.981)}<br>25x: $${fmtP(curP*0.962)}</div></div>
-            </div>`;
-          const cv = document.getElementById("vpCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
-          const maxV = Math.max(...vols, 1), bh = H / bins;
-          for (let i = 0; i < bins; i++) {
-            const y = H - (i + 1) * bh, bw = (vols[i] / maxV) * (W - 90);
-            ctx.fillStyle = i === pocI ? "#f0b90b" : (i >= loI && i <= hiI) ? "#38bdf8" : "#334155";
-            ctx.fillRect(0, y + 1, bw, Math.max(2, bh - 2));
-            if (i % 4 === 0 || i === pocI) {
-              ctx.fillStyle = i === pocI ? "#f0b90b" : "#94a3b8";
-              ctx.font = "10px sans-serif";
-              ctx.fillText("$" + fmtP(lo + (i + 0.5) * step), W - 82, y + bh - 1);
-            }
-          }
-          const cy = H - ((curP - lo) / rng) * H;
-          ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W - 85, cy); ctx.stroke();
-        } catch { document.getElementById("vpOut").innerHTML = `<small style="color:#f87171">Data load nahi ho saka.</small>`; }
-      };
-      document.getElementById("vpGo").onclick = () => loadVP(document.getElementById("vpIn").value, document.getElementById("vpTf").value);
-      loadVP(qSym, vpTf);
-
-    // 3. BTC CORRELATION & ALPHA MATRIX
-    } else if (qTab === "corr") {
-      b.innerHTML = `<small style="color:#94a3b8">BTC ke sath Altcoins ki Correlation nikal rahi hai (48h)...</small>`;
-      try {
-        const syms = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT"];
-        const res = await Promise.all(syms.map(s => fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=1h&limit=49`).then(r=>r.json()).then(kl => {
-          const cl = kl.map(k => +k[4]), ret = [];
-          for (let i = 1; i < cl.length; i++) ret.push((cl[i] - cl[i-1]) / cl[i-1]);
-          return { s, ret, chg: ((cl[cl.length-1] - cl[0]) / cl[0]) * 100, p: cl[cl.length-1] };
-        })));
-        const btcR = res[0].ret;
-        const pearson = (a, z) => {
-          const n = Math.min(a.length, z.length), ma = a.reduce((x,y)=>x+y,0)/n, mz = z.reduce((x,y)=>x+y,0)/n;
-          let num = 0, da = 0, dz = 0;
-          for (let i = 0; i < n; i++) { const x = a[i]-ma, y = z[i]-mz; num += x*y; da += x*x; dz += y*y; }
-          return da && dz ? num / Math.sqrt(da * dz) : 0;
-        };
-        b.innerHTML = `<div class="mqCard" style="font-size:11px;color:#94a3b8"><b>Tip:</b> Correlation <b>&lt; 0.50</b> ka matlab coin BTC se alag (Independent Alpha) chal raha hai!</div>` +
-          res.slice(1).map(x => {
-            const c = pearson(btcR, x.ret);
-            const tag = Math.abs(c) < 0.5 ? `<span style="color:#f0b90b">⚡ Independent Alpha</span>` : c >= 0.75 ? `<span style="color:#38bdf8">BTC Follower</span>` : `<span style="color:#94a3b8">Moderate</span>`;
-            return `<div class="mqRow"><span><b>${x.s.replace("USDT","")}</b> ($${fmtP(x.p)})<br>${tag}</span><span style="text-align:right">Corr: <b>${c.toFixed(2)}</b><br><b style="color:${x.chg>=0?'#22c55e':'#ef4444'}">${x.chg>=0?'+':''}${x.chg.toFixed(2)}%</b></span></div>`;
-          }).join("");
-      } catch { b.innerHTML = `<small style="color:#f87171">Matrix load nahi ho saka.</small>`; }
-
-    // 4. MARKET BREADTH & REGIME
-    } else if (qTab === "breadth") {
-      b.innerHTML = `<small style="color:#94a3b8">Top Institutional Coins scan ho rahe hain...</small>`;
-      try {
-        const all = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr").then(r=>r.json());
-        const usdt = all.filter(t => t.symbol.endsWith("USDT") && !/^(USDC|FDUSD|TUSD|USDP|DAI|EUR)USDT$/.test(t.symbol) && +t.quoteVolume >= 10000000);
-        let gr = 0, rd = 0, sum = 0;
-        usdt.forEach(t => { const c = +t.priceChangePercent; sum += c; if (c >= 0) gr++; else rd++; });
-        const tot = Math.max(1, usdt.length), gPct = (gr / tot) * 100, avg = sum / tot;
-        const regime = gPct >= 70 ? "🚀 RISK-ON EXPANSION (Bullish)" : gPct >= 52 ? "🟢 ALTCOIN ROTATION" : gPct >= 35 ? "🟡 CHOPPY / RANGE" : "🔴 RISK-OFF / DEFENSIVE";
-        const leaders = [...usdt].sort((a,z) => (+z.priceChangePercent * Math.log10(+z.quoteVolume)) - (+a.priceChangePercent * Math.log10(+a.quoteVolume))).slice(0, 6);
-        b.innerHTML = `
-          <div class="mqCard"><small style="color:#94a3b8">Market Regime (${tot} High-Vol Coins)</small><div style="font:700 14px sans-serif;margin:4px 0">${regime}</div><div>Green: <b style="color:#22c55e">${gr} (${gPct.toFixed(0)}%)</b> · Red: <b style="color:#ef4444">${rd}</b> · Avg: <b>${avg>=0?'+':''}${avg.toFixed(2)}%</b></div></div>
-          <div style="font-size:11px;color:#94a3b8;margin:6px 0">Top Volume-Weighted Leaders:</div>
-          ${leaders.map(t => `<div class="mqRow"><span><b>${t.symbol}</b> · Vol ${fmtU(+t.quoteVolume)}</span><b style="color:${+t.priceChangePercent>=0?'#22c55e':'#ef4444'}">${+t.priceChangePercent>=0?'+':''}${(+t.priceChangePercent).toFixed(2)}%</b></div>`).join("")}`;
-      } catch { b.innerHTML = `<small style="color:#f87171">Breadth load error.</small>`; }
-
-    // 5. LIVE STRATEGY BACKTESTER (300 CANDLES)
-    } else {
-      b.innerHTML = `
-        <div class="mqGrid">
-          <div><small>Coin</small><input id="btS" class="mqInp" value="${qSym}"></div>
-          <div><small>Timeframe</small><select id="btTf" class="mqInp"><option value="15m">15m</option><option value="1h" selected>1h</option><option value="4h">4h</option></select></div>
-          <div><small>Fast EMA</small><input id="btF" class="mqInp" type="number" value="9"></div>
-          <div><small>Slow EMA</small><input id="btSlw" class="mqInp" type="number" value="21"></div>
-          <div><small>Stop Loss (%)</small><input id="btSl" class="mqInp" type="number" value="1.5" step="0.1"></div>
-          <div><small>Take Profit (%)</small><input id="btTp" class="mqInp" type="number" value="3.0" step="0.1"></div>
-        </div>
-        <button id="btRun" class="mqBtn" style="width:100%;margin-bottom:8px">🧪 Run 300-Candle Backtest</button>
-        <div id="btOut"></div>`;
-      document.getElementById("btRun").onclick = async () => {
-        const sym = (document.getElementById("btS").value||"BTCUSDT").trim().toUpperCase(), tf = document.getElementById("btTf").value;
-        const fP = Math.max(2, +document.getElementById("btF").value||9), sP = Math.max(fP+1, +document.getElementById("btSlw").value||21);
-        const slP = (+document.getElementById("btSl").value||1.5)/100, tpP = (+document.getElementById("btTp").value||3)/100;
-        const out = document.getElementById("btOut"); out.innerHTML = `<small style="color:#94a3b8">Testing 300 candles...</small>`;
-        try {
-          const kl = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${tf}&limit=300`).then(r=>r.json());
-          const bars = kl.map(k => ({ h:+k[2], l:+k[3], c:+k[4] }));
-          const calcE = (p) => { const k = 2/(p+1); let prev = bars[0].c; return bars.map((x,i)=> i===0 ? prev : (prev = x.c*k + prev*(1-k))); };
-          const ef = calcE(fP), es = calcE(sP);
-          let eq = 100, peak = 100, maxDd = 0, wins = 0, losses = 0, pos = null;
-          const curve = [100];
-          for (let i = sP; i < bars.length; i++) {
-            const c = bars[i];
-            if (pos) {
-              const hitSl = pos.side === "L" ? c.l <= pos.sl : c.h >= pos.sl;
-              const hitTp = pos.side === "L" ? c.h >= pos.tp : c.l <= pos.tp;
-              if (hitSl || hitTp) {
-                const pnl = hitSl ? -slP : tpP;
-                eq *= (1 + pnl - 0.001);
-                if (pnl > 0) wins++; else losses++;
-                peak = Math.max(peak, eq); maxDd = Math.max(maxDd, ((peak - eq) / peak) * 100);
-                curve.push(eq); pos = null;
-              }
-            } else {
-              if (ef[i-1] <= es[i-1] && ef[i] > es[i]) pos = { side:"L", sl: c.c*(1-slP), tp: c.c*(1+tpP) };
-              else if (ef[i-1] >= es[i-1] && ef[i] < es[i]) pos = { side:"S", sl: c.c*(1+slP), tp: c.c*(1-tpP) };
-            }
-          }
-          const tot = wins + losses, wr = tot ? (wins/tot)*100 : 0, net = eq - 100;
-          out.innerHTML = `
-            <div class="mqCard">
-              <div style="display:flex;justify-content:space-between"><span>Trades: <b>${tot}</b> (${wins}W/${losses}L)</span><span>Win Rate: <b style="color:#f0b90b">${wr.toFixed(1)}%</b></span></div>
-              <div style="display:flex;justify-content:space-between;margin-top:4px"><span>Net Return: <b style="color:${net>=0?'#22c55e':'#ef4444'}">${net>=0?'+':''}${net.toFixed(2)}%</b></span><span>Max DD: <b style="color:#f87171">-${maxDd.toFixed(2)}%</b></span></div>
-              <canvas id="btCv" width="440" height="90" style="width:100%;height:85px;margin-top:8px"></canvas>
-            </div>`;
-          const cv = document.getElementById("btCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
-          const hi = Math.max(...curve), lo = Math.min(...curve), rng = Math.max(0.01, hi - lo);
-          ctx.strokeStyle = net >= 0 ? "#22c55e" : "#ef4444"; ctx.lineWidth = 2; ctx.beginPath();
-          curve.forEach((v, idx) => {
-            const x = (idx / Math.max(1, curve.length - 1)) * W, y = H - 6 - ((v - lo) / rng) * (H - 12);
-            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-        } catch { out.innerHTML = `<small style="color:#f87171">Backtest data error.</small>`; }
-      };
-    }
-  };
-
-  mod.querySelectorAll(".mqTab").forEach(t => t.onclick = () => {
-    mod.querySelectorAll(".mqTab").forEach(x => x.classList.remove("act"));
-    t.classList.add("act"); qTab = t.dataset.t; renderQ();
-  });
-}
-</script>
-<script>
-if (!window.__mahiDesk) {
-  window.__mahiDesk = 1;
-
-  const dCss = document.createElement("style");
-  dCss.textContent = `
-    #mdFab{background:linear-gradient(135deg,#059669,#047857);color:#fff!important;border:0;border-radius:99px;padding:4px 8px;font:700 11px sans-serif;cursor:pointer}
-    #mdFloat{position:fixed;right:10px;bottom:152px;z-index:9991;background:linear-gradient(135deg,#059669,#047857);color:#fff;border:1px solid #34d399;border-radius:99px;padding:7px 12px;font:700 11px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer}
-    #mdMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
-    #mdMod.open{display:flex}
-    #mdBox{width:100%;max-width:540px;max-height:88vh;overflow:auto;background:#060b14;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #10b981}
-    .mdTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
-    .mdTab{padding:7px 10px;border-radius:8px;border:1px solid #1e293b;background:#0f172a;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
-    .mdTab.act{background:#10b981;color:#022c22;border-color:#34d399}
-    .mdInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
-    .mdCard{background:#0f172a;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
-    .mdRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:12px}
-    .mdGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .mdBtn{padding:8px 12px;border-radius:8px;border:0;background:#10b981;color:#022c22;font:700 12px sans-serif;cursor:pointer}
-  `;
-  document.head.appendChild(dCss);
-
-  const mod = document.createElement("div");
-  mod.id = "mdMod";
-  mod.innerHTML = `
-    <div id="mdBox">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="color:#34d399;font-size:15px">🏛️ MAHI INSTITUTIONAL DESK</b>
-        <button id="mdCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
-      </div>
-      <div class="mdTabs">
-        <button class="mdTab act" data-t="conf">⚡ 4-TF Matrix</button>
-        <button class="mdTab" data-t="zsc">📐 Z-Score</button>
-        <button class="mdTab" data-t="mc">🧮 Monte Carlo</button>
-        <button class="mdTab" data-t="pair">⚖️ Pairs Hedge</button>
-      </div>
-      <div id="mdBody"></div>
-    </div>`;
-  document.body.appendChild(mod);
-
-  const openDesk = () => { mod.classList.add("open"); renderD(); };
-  const bar = document.getElementById("mtBar");
-  if (bar) {
-    const btn = document.createElement("button");
-    btn.id = "mdFab"; btn.textContent = "🏛️ DESK";
-    btn.onclick = openDesk;
-    const thBtn = document.getElementById("mtTh");
-    bar.insertBefore(btn, thBtn || null);
-  } else {
-    const fl = document.createElement("button");
-    fl.id = "mdFloat"; fl.textContent = "🏛️ DESK";
-    fl.onclick = openDesk;
-    document.body.appendChild(fl);
-  }
-
-  document.getElementById("mdCls").onclick = () => mod.classList.remove("open");
-  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("open"); };
-  document.addEventListener("keydown", (e) => {
-    if ((e.key === "Escape" || e.key === "Backspace") && mod.classList.contains("open") && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")) {
-      mod.classList.remove("open");
-    }
-  });
-
-  let dTab = "conf";
-  const emaVal = (arr, p) => {
-    const k = 2 / (p + 1);
-    let prev = arr[0];
-    for (let i = 1; i < arr.length; i++) prev = arr[i] * k + prev * (1 - k);
-    return prev;
-  };
-  const tfSig = (kl) => {
-    if (!Array.isArray(kl) || kl.length < 52) return 0;
-    const c = kl.map(k => +k[4]), cur = c[c.length - 1];
-    const e21 = emaVal(c.slice(-40), 21), e50 = emaVal(c, 50);
-    if (cur > e21 && e21 > e50) return 1;
-    if (cur < e21 && e21 < e50) return -1;
-    return 0;
-  };
-
-  const renderD = async () => {
-    const b = document.getElementById("mdBody");
-
-    // 1. 4-TIMEFRAME INSTITUTIONAL CONFLUENCE MATRIX
-    if (dTab === "conf") {
-      b.innerHTML = `<small style="color:#94a3b8">Top 10 High-Vol Coins ke 4 Timeframes (15m, 1h, 4h, 1D) scan ho rahe hain...</small>`;
-      try {
-        const all = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr").then(r => r.json());
-        const top = all.filter(t => t.symbol.endsWith("USDT") && !/^(USDC|FDUSD|TUSD|USDP|DAI|EUR)USDT$/.test(t.symbol)).sort((a, z) => +z.quoteVolume - +a.quoteVolume).slice(0, 10);
-        const rows = [];
-        for (let i = 0; i < top.length; i += 5) {
-          const ch = top.slice(i, i + 5);
-          const part = await Promise.all(ch.map(async (t) => {
-            const [k15, k1h, k4h, k1d] = await Promise.all(["15m","1h","4h","1d"].map(tf => fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${t.symbol}&interval=${tf}&limit=55`).then(r => r.json())));
-            const s = [tfSig(k15), tfSig(k1h), tfSig(k4h), tfSig(k1d)];
-            const sum = s[0] + s[1] + s[2] + s[3];
-            return { sym: t.symbol, p: +t.lastPrice, chg: +t.priceChangePercent, s, sum, abs: Math.abs(sum) };
-          }));
-          rows.push(...part);
-        }
-        rows.sort((a, z) => z.abs - a.abs || Math.abs(z.chg) - Math.abs(a.chg));
-        const dot = (v) => v === 1 ? "🟢" : v === -1 ? "🔴" : "🟡";
-        const best = rows[0];
-        b.innerHTML = `
-          <div class="mdCard" style="display:flex;justify-content:space-between;align-items:center">
-            <span><b>#1 Top Setup:</b> ${best.sym} (${best.sum > 0 ? "BULL" : best.sum < 0 ? "BEAR" : "MIX"} ${Math.round(best.abs * 25)}%)</span>
-            <button id="sendTop" class="mdBtn" style="padding:5px 10px;font-size:11px">📢 Send ntfy</button>
-          </div>
-          <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;display:flex;justify-content:space-between;padding:0 6px"><span>Coin</span><span>15m · 1h · 4h · 1D</span><span>Score</span></div>
-          ${rows.map(r => {
-            const sc = Math.round(r.abs * 25);
-            const lbl = r.sum > 0 ? "BULL" : r.sum < 0 ? "BEAR" : "MIX";
-            return `<div class="mdRow"><span><b>${r.sym.replace("USDT","")}</b> <small style="color:${r.chg>=0?'#22c55e':'#ef4444'}">${r.chg>=0?'+':''}${r.chg.toFixed(1)}%</small></span><span>${r.s.map(dot).join(" ")}</span><b style="color:${r.sum>0?'#22c55e':r.sum<0?'#ef4444':'#fbbf24'}">${lbl} ${sc}%</b></div>`;
-          }).join("")}`;
-        document.getElementById("sendTop").onclick = () => {
-          fetch("https://ntfy.sh/mahi-signal-pk", {
-            method: "POST",
-            headers: { Title: `Desk Top Confluence: ${best.sym}`, Priority: "urgent", Tags: "zap" },
-            body: `${best.sym} | Price: $${best.p} | 4-TF Alignment: ${best.sum > 0 ? "BULLISH" : "BEARISH"} (${Math.round(best.abs * 25)}%) | 24h: ${best.chg.toFixed(2)}%`
-          }).then(() => alert("Top Confluence ntfy par bhej diya gaya!"));
-        };
-      } catch { b.innerHTML = `<small style="color:#f87171">Matrix load error.</small>`; }
-
-    // 2. STATISTICAL Z-SCORE & VOLATILITY SQUEEZE SCANNER
-    } else if (dTab === "zsc") {
-      b.innerHTML = `<small style="color:#94a3b8">Statistical Z-Score & Squeeze calculate ho raha hai (1h)...</small>`;
-      try {
-        const all = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr").then(r => r.json());
-        const top = all.filter(t => t.symbol.endsWith("USDT") && !/^(USDC|FDUSD|TUSD|USDP|DAI|EUR)USDT$/.test(t.symbol)).sort((a, z) => +z.quoteVolume - +a.quoteVolume).slice(0, 12);
-        const list = await Promise.all(top.map(async (t) => {
-          const kl = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${t.symbol}&interval=1h&limit=50`).then(r => r.json());
-          const c = kl.map(k => +k[4]), cur = c[c.length - 1];
-          const mean = c.reduce((a, x) => a + x, 0) / c.length;
-          const sd = Math.sqrt(c.reduce((a, x) => a + (x - mean) ** 2, 0) / c.length);
-          const z = (cur - mean) / Math.max(1e-12, sd);
-          const c20 = c.slice(-20), m20 = c20.reduce((a, x) => a + x, 0) / 20;
-          const sd20 = Math.sqrt(c20.reduce((a, x) => a + (x - m20) ** 2, 0) / 20);
-          const bbw = ((4 * sd20) / Math.max(1e-12, m20)) * 100;
-          return { sym: t.symbol, p: cur, z, bbw };
-        }));
-        list.sort((a, z) => Math.abs(z.z) - Math.abs(a.z));
-        b.innerHTML = `<div class="mdCard" style="font-size:11px;color:#94a3b8"><b>Z &gt; +2.0</b>: Extreme Overbought · <b>Z &lt; -2.0</b>: Oversold · <b>🔥 SQUEEZE</b>: Breakout kareeb hai!</div>` +
-          list.map(x => {
-            const sq = x.bbw < 2.5 ? `<span style="background:#7c2d12;color:#fb923c;padding:2px 6px;border-radius:99px;font-size:10px">🔥 SQUEEZE</span>` : "";
-            const st = x.z >= 2 ? "Overbought" : x.z <= -2 ? "Oversold" : "Normal";
-            return `<div class="mdRow"><span><b>${x.sym.replace("USDT","")}</b> ($${x.p >= 100 ? x.p.toFixed(2) : x.p.toFixed(4)}) ${sq}<br><small style="color:#94a3b8">BB Width: ${x.bbw.toFixed(2)}% · ${st}</small></span><b style="color:${x.z>=2?'#ef4444':x.z<=-2?'#22c55e':'#cbd5e1'}">Z: ${x.z>=0?'+':''}${x.z.toFixed(2)}</b></div>`;
-          }).join("");
-      } catch { b.innerHTML = `<small style="color:#f87171">Z-Score error.</small>`; }
-
-    // 3. MONTE CARLO & KELLY CRITERION ENGINE
-    } else if (dTab === "mc") {
-      b.innerHTML = `
-        <div class="mdGrid">
-          <div><small>Capital ($)</small><input id="mcCap" class="mdInp" type="number" value="1000"></div>
-          <div><small>Win Rate (%)</small><input id="mcWr" class="mdInp" type="number" value="55"></div>
-          <div><small>Reward:Risk (e.g. 2)</small><input id="mcRr" class="mdInp" type="number" value="2" step="0.1"></div>
-          <div><small>Risk / Trade (%)</small><input id="mcRk" class="mdInp" type="number" value="2" step="0.5"></div>
-        </div>
-        <button id="mcRun" class="mdBtn" style="width:100%;margin-bottom:8px">🎲 Run 300 Monte Carlo Simulations (100 Trades)</button>
-        <div id="mcRes"></div>`;
-      const runMC = () => {
-        const cap = Math.max(10, +document.getElementById("mcCap").value || 1000);
-        const wr = Math.min(95, Math.max(5, +document.getElementById("mcWr").value || 55)) / 100;
-        const rr = Math.max(0.2, +document.getElementById("mcRr").value || 2);
-        const rk = Math.min(50, Math.max(0.2, +document.getElementById("mcRk").value || 2)) / 100;
-        const kelly = Math.max(0, (wr - (1 - wr) / rr) * 100);
-        const sims = [], finals = [];
-        let ruins = 0;
-        for (let s = 0; s < 300; s++) {
-          let eq = cap, ruined = false;
-          const path = [cap];
-          for (let t = 0; t < 100; t++) {
-            eq *= Math.random() < wr ? (1 + rk * rr) : (1 - rk);
-            if (eq <= cap * 0.5) ruined = true;
-            if (s < 25) path.push(eq);
-          }
-          if (ruined) ruins++;
-          if (s < 25) sims.push(path);
-          finals.push(eq);
-        }
-        finals.sort((a, z) => a - z);
-        const med = finals[150], worst = finals[15], best = finals[285], ruinPct = (ruins / 300) * 100;
-        document.getElementById("mcRes").innerHTML = `
-          <div class="mdCard">
-            <div style="display:flex;justify-content:space-between"><span>Half-Kelly Safe Risk: <b style="color:#f0b90b">${(kelly / 2).toFixed(1)}%</b></span><span>Ruin Risk (-50%): <b style="color:${ruinPct > 10 ? '#ef4444' : '#22c55e'}">${ruinPct.toFixed(1)}%</b></span></div>
-            <div style="display:flex;justify-content:space-between;margin-top:4px"><span>Median (100T): <b style="color:#34d399">$${med.toFixed(0)}</b></span><span>Worst 5%: <b style="color:#f87171">$${worst.toFixed(0)}</b> · Best 5%: <b style="color:#38bdf8">$${best.toFixed(0)}</b></span></div>
-            <canvas id="mcCv" width="440" height="110" style="width:100%;height:105px;margin-top:8px"></canvas>
-          </div>`;
-        const cv = document.getElementById("mcCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
-        const hi = Math.max(...sims.flat(), cap * 1.2), lo = Math.min(...sims.flat(), cap * 0.5), rng = Math.max(1, hi - lo);
-        sims.forEach((p) => {
-          ctx.strokeStyle = p[p.length - 1] >= cap ? "rgba(52,211,153,0.28)" : "rgba(248,113,113,0.28)";
-          ctx.lineWidth = 1; ctx.beginPath();
-          p.forEach((v, i) => {
-            const x = (i / 100) * W, y = H - 6 - ((v - lo) / rng) * (H - 12);
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-        });
-      };
-      document.getElementById("mcRun").onclick = runMC;
-      runMC();
-
-    // 4. PAIRS TRADING & VOLATILITY HEDGE RATIO
-    } else {
-      b.innerHTML = `
-        <div class="mdGrid">
-          <div><small>Coin A (Long/Short)</small><input id="prA" class="mdInp" value="SOLUSDT"></div>
-          <div><small>Coin B (Hedge)</small><input id="prB" class="mdInp" value="ETHUSDT"></div>
-        </div>
-        <button id="prGo" class="mdBtn" style="width:100%;margin-bottom:8px">⚖️ Analyze Pair Spread (1h · 80 Bars)</button>
-        <div id="prOut"></div>`;
-      const runPair = async () => {
-        const sA = (document.getElementById("prA").value || "SOLUSDT").trim().toUpperCase();
-        const sB = (document.getElementById("prB").value || "ETHUSDT").trim().toUpperCase();
-        const out = document.getElementById("prOut"); out.innerHTML = `<small style="color:#94a3b8">Pair spread calculate ho raha hai...</small>`;
-        try {
-          const [kA, kB] = await Promise.all([
-            fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sA}&interval=1h&limit=80`).then(r => r.json()),
-            fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sB}&interval=1h&limit=80`).then(r => r.json()),
-          ]);
-          const cA = kA.map(k => +k[4]), cB = kB.map(k => +k[4]);
-          const n = Math.min(cA.length, cB.length), ratios = [];
-          for (let i = 0; i < n; i++) ratios.push(cA[i] / cB[i]);
-          const mean = ratios.reduce((a, x) => a + x, 0) / n;
-          const sd = Math.sqrt(ratios.reduce((a, x) => a + (x - mean) ** 2, 0) / n);
-          const z = (ratios[n - 1] - mean) / Math.max(1e-12, sd);
-          const retStd = (arr) => {
-            const r = []; for (let i = 1; i < arr.length; i++) r.push((arr[i] - arr[i - 1]) / arr[i - 1]);
-            const m = r.reduce((a, x) => a + x, 0) / r.length;
-            return Math.sqrt(r.reduce((a, x) => a + (x - m) ** 2, 0) / r.length);
-          };
-          const hedgeRatio = retStd(cA) / Math.max(1e-9, retStd(cB));
-          const sig = z >= 1.8 ? `🔴 SHORT ${sA.replace("USDT","")} / LONG ${sB.replace("USDT","")}` : z <= -1.8 ? `🟢 LONG ${sA.replace("USDT","")} / SHORT ${sB.replace("USDT","")}` : "⚪ Spread Normal Range mein hai";
-          out.innerHTML = `
-            <div class="mdCard">
-              <div style="display:flex;justify-content:space-between"><span>Pair Z-Score: <b style="color:${Math.abs(z)>=1.8?'#f0b90b':'#cbd5e1'}">${z>=0?'+':''}${z.toFixed(2)}σ</b></span><b>${sig}</b></div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:4px">Vol-Neutral Hedge: Har <b>$1,000 ${sA.replace("USDT","")}</b> ke sath <b>$${(1000 * hedgeRatio).toFixed(0)} ${sB.replace("USDT","")}</b> opposite lagayein.</div>
-              <canvas id="prCv" width="440" height="100" style="width:100%;height:95px;margin-top:8px"></canvas>
-            </div>`;
-          const cv = document.getElementById("prCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
-          const hi = Math.max(...ratios, mean + 2 * sd), lo = Math.min(...ratios, mean - 2 * sd), rng = Math.max(1e-12, hi - lo);
-          const yP = (v) => H - 6 - ((v - lo) / rng) * (H - 12);
-          ctx.strokeStyle = "#475569"; ctx.setLineDash([4, 4]);
-          [mean + 2 * sd, mean, mean - 2 * sd].forEach((lv) => { ctx.beginPath(); ctx.moveTo(0, yP(lv)); ctx.lineTo(W, yP(lv)); ctx.stroke(); });
-          ctx.setLineDash([]); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath();
-          ratios.forEach((v, i) => { const x = (i / (n - 1)) * W; if (i === 0) ctx.moveTo(x, yP(v)); else ctx.lineTo(x, yP(v)); });
-          ctx.stroke();
-        } catch { out.innerHTML = `<small style="color:#f87171">Pair load error.</small>`; }
-      };
-      document.getElementById("prGo").onclick = runPair;
-      runPair();
-    }
-  };
-
-  mod.querySelectorAll(".mdTab").forEach(t => t.onclick = () => {
-    mod.querySelectorAll(".mdTab").forEach(x => x.classList.remove("act"));
-    t.classList.add("act"); dTab = t.dataset.t; renderD();
-  });
-}
-</script>
-<script>
-if (!window.__mahiHft) {
-  window.__mahiHft = 1;
-
-  const hCss = document.createElement("style");
-  hCss.textContent = `
-    #mhFab{background:linear-gradient(135deg,#e11d48,#be123c);color:#fff!important;border:0;border-radius:99px;padding:4px 8px;font:700 11px sans-serif;cursor:pointer}
-    #mhFloat{position:fixed;right:10px;bottom:190px;z-index:9991;background:linear-gradient(135deg,#e11d48,#be123c);color:#fff;border:1px solid #fda4af;border-radius:99px;padding:7px 12px;font:700 11px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer}
-    #mhMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.8);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
-    #mhMod.open{display:flex}
-    #mhBox{width:100%;max-width:540px;max-height:88vh;overflow:auto;background:#07090f;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #f43f5e}
-    .mhTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
-    .mhTab{padding:7px 10px;border-radius:8px;border:1px solid #1e293b;background:#0f172a;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
-    .mhTab.act{background:#e11d48;color:#fff;border-color:#fb7185}
-    .mhInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
-    .mhCard{background:#0f172a;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
-    .mhRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:12px}
-    .mhGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .mhBtn{padding:8px 12px;border-radius:8px;border:0;background:#e11d48;color:#fff;font:700 12px sans-serif;cursor:pointer}
-  `;
-  document.head.appendChild(hCss);
-
-  const mod = document.createElement("div");
-  mod.id = "mhMod";
-  mod.innerHTML = `
-    <div id="mhBox">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="color:#fb7185;font-size:15px">⚡ MAHI HFT & ALGO DESK</b>
-        <button id="mhCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
-      </div>
-      <div class="mhTabs">
-        <button class="mhTab act" data-t="live">📡 Live WS</button>
-        <button class="mhTab" data-t="slip">📉 Slippage</button>
-        <button class="mhTab" data-t="algo">🤖 Algo Plan</button>
-        <button class="mhTab" data-t="macro">🌍 Macro</button>
-      </div>
-      <div id="mhBody"></div>
-    </div>`;
-  document.body.appendChild(mod);
-
-  let ws = null, hTab = "live", hSym = "BTCUSDT", minWhale = 10000;
-  const closeWs = () => { if (ws) { try { ws.close(); } catch {} ws = null; } };
-  const openHft = () => { mod.classList.add("open"); renderH(); };
-  const closeHft = () => { closeWs(); mod.classList.remove("open"); };
-
-  const bar = document.getElementById("mtBar");
-  if (bar) {
-    const btn = document.createElement("button");
-    btn.id = "mhFab"; btn.textContent = "⚡ HFT";
-    btn.onclick = openHft;
-    const thBtn = document.getElementById("mtTh");
-    bar.insertBefore(btn, thBtn || null);
-  } else {
-    const fl = document.createElement("button");
-    fl.id = "mhFloat"; fl.textContent = "⚡ HFT";
-    fl.onclick = openHft;
-    document.body.appendChild(fl);
-  }
-
-  document.getElementById("mhCls").onclick = closeHft;
-  mod.onclick = (e) => { if (e.target === mod) closeHft(); };
-  document.addEventListener("keydown", (e) => {
-    if ((e.key === "Escape" || e.key === "Backspace") && mod.classList.contains("open") && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")) {
-      closeHft();
-    }
-  });
-
-  const fmtP = (p) => p >= 100 ? p.toFixed(2) : p >= 1 ? p.toFixed(4) : p.toFixed(6);
-  const fmtU = (u) => Math.abs(u) >= 1e6 ? `$${(u/1e6).toFixed(2)}M` : Math.abs(u) >= 1e3 ? `$${(u/1e3).toFixed(1)}K` : `$${u.toFixed(0)}`;
-
-  const renderH = async () => {
-    closeWs();
-    const b = document.getElementById("mhBody");
-
-    // 1. REAL-TIME SUB-SECOND WEBSOCKET TAPE
-    if (hTab === "live") {
-      b.innerHTML = `
-        <div style="display:flex;gap:6px;margin-bottom:8px">
-          <input id="wsSym" class="mhInp" value="${hSym}" style="margin:0;flex:1">
-          <select id="wsMin" class="mhInp" style="margin:0;width:90px"><option value="5000">$5K+</option><option value="10000" selected>$10K+</option><option value="25000">$25K+</option><option value="100000">$100K+</option></select>
-          <button id="wsGo" class="mhBtn">Connect</button>
-        </div>
-        <div class="mhGrid" style="margin-bottom:8px">
-          <div class="mhCard"><small style="color:#94a3b8">Live Price & Spread</small><div id="wsPr" style="font:700 14px sans-serif;margin-top:2px">Connecting...</div><small id="wsSp" style="color:#38bdf8">-- bps</small></div>
-          <div class="mhCard"><small style="color:#94a3b8">Speed & 60s Delta</small><div id="wsTps" style="font:700 14px sans-serif;margin-top:2px">0 TPS</div><small id="wsDl">$0</small></div>
-        </div>
-        <div style="font-size:11px;color:#94a3b8;margin-bottom:5px">Live Whale Prints (Real-Time Stream):</div>
-        <div id="wsFeed" style="max-height:240px;overflow:auto"><small style="color:#64748b">Waiting for big market orders...</small></div>`;
-
-      document.getElementById("wsMin").value = String(minWhale);
-      const startWs = () => {
-        closeWs();
-        hSym = (document.getElementById("wsSym").value || "BTCUSDT").trim().toUpperCase();
-        minWhale = +document.getElementById("wsMin").value || 10000;
-        const sLow = hSym.toLowerCase();
-        const trades = [];
-        let lastPrice = 0;
-        ws = new WebSocket(`wss://data-stream.binance.vision/stream?streams=${sLow}@aggTrade/${sLow}@bookTicker`);
-        ws.onmessage = (ev) => {
-          const msg = JSON.parse(ev.data);
-          if (!msg || !msg.data) return;
-          if (msg.stream.endsWith("@bookTicker")) {
-            const bid = +msg.data.b, ask = +msg.data.a, bps = ((ask - bid) / Math.max(1e-12, bid)) * 10000;
-            const spEl = document.getElementById("wsSp");
-            if (spEl) spEl.textContent = `Spread: ${bps.toFixed(2)} bps ($${fmtP(bid)} / $${fmtP(ask)})`;
-          } else if (msg.stream.endsWith("@aggTrade")) {
-            const p = +msg.data.p, q = +msg.data.q, u = p * q, buy = !msg.data.m, now = Date.now();
-            lastPrice = p;
-            trades.push({ u, buy, tm: now });
-            while (trades.length && now - trades[0].tm > 60000) trades.shift();
-            let t5 = 0, b60 = 0, s60 = 0;
-            trades.forEach(t => { if (now - t.tm <= 5000) t5++; if (t.buy) b60 += t.u; else s60 += t.u; });
-            const dl = b60 - s60;
-            const prEl = document.getElementById("wsPr"), tpEl = document.getElementById("wsTps"), dlEl = document.getElementById("wsDl");
-            if (prEl) prEl.innerHTML = `<span style="color:${buy?'#22c55e':'#ef4444'}">$${fmtP(lastPrice)}</span>`;
-            if (tpEl) tpEl.textContent = `${(t5 / 5).toFixed(1)} TPS`;
-            if (dlEl) dlEl.innerHTML = `60s Delta: <b style="color:${dl>=0?'#22c55e':'#ef4444'}">${dl>=0?'+':''}${fmtU(dl)}</b>`;
-            if (u >= minWhale) {
-              const feed = document.getElementById("wsFeed");
-              if (feed) {
-                if (feed.firstElementChild?.tagName === "SMALL") feed.innerHTML = "";
-                const tm = new Date(msg.data.T).toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour12: false });
-                const row = document.createElement("div");
-                row.className = "mhRow";
-                row.innerHTML = `<span><b style="color:${buy?'#22c55e':'#ef4444'}">${buy?'🟢 BUY':'🔴 SELL'}</b> · $${fmtP(p)}</span><span><b>${fmtU(u)}</b> <small style="color:#64748b">${tm}</small></span>`;
-                feed.prepend(row);
-                while (feed.children.length > 25) feed.lastChild.remove();
-              }
-            }
-          }
-        };
-      };
-      document.getElementById("wsGo").onclick = startWs;
-      startWs();
-
-    // 2. LIVE ORDERBOOK SLIPPAGE & MARKET IMPACT
-    } else if (hTab === "slip") {
-      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="slSym" class="mhInp" value="${hSym}" style="margin:0;flex:1"><button id="slGo" class="mhBtn">Calc Slippage</button></div><div id="slOut"><small style="color:#94a3b8">Orderbook depth load ho raha hai...</small></div>`;
-      const calcSlip = async () => {
-        hSym = (document.getElementById("slSym").value || "BTCUSDT").trim().toUpperCase();
-        const out = document.getElementById("slOut");
-        try {
-          const d = await fetch(`https://data-api.binance.vision/api/v3/depth?symbol=${hSym}&limit=100`).then(r => r.json());
-          const mid = (+d.bids[0][0] + +d.asks[0][0]) / 2;
-          const walk = (book, usdSize, isBuy) => {
-            let rem = usdSize, qty = 0, spent = 0;
-            for (const [pS, qS] of book) {
-              const p = +pS, q = +qS, lvUsd = p * q;
-              if (lvUsd >= rem) { qty += rem / p; spent += rem; rem = 0; break; }
-              else { qty += q; spent += lvUsd; rem -= lvUsd; }
-            }
-            if (rem > 0) return { avg: 0, pct: 99 };
-            const avg = spent / qty, pct = Math.abs(avg - mid) / mid * 100;
-            return { avg, pct };
-          };
-          const sizes = [10000, 50000, 250000, 1000000];
-          out.innerHTML = `<div class="mhCard">Mid Price: <b>$${fmtP(mid)}</b> · Best Spread: <b>${(((+d.asks[0][0] - +d.bids[0][0]) / mid) * 100).toFixed(4)}%</b></div>` +
-            sizes.map(sz => {
-              const mb = walk(d.asks, sz, true), ms = walk(d.bids, sz, false);
-              return `<div class="mhRow"><span><b>${fmtU(sz)} Order</b></span><span style="text-align:right">Buy Slip: <b style="color:#22c55e">${mb.pct >= 99 ? '>100 Lvls' : mb.pct.toFixed(3)+'%'}</b><br>Sell Slip: <b style="color:#ef4444">${ms.pct >= 99 ? '>100 Lvls' : ms.pct.toFixed(3)+'%'}</b></span></div>`;
-            }).join("");
-        } catch { out.innerHTML = `<small style="color:#f87171">Slippage calculate nahi ho saka.</small>`; }
-      };
-      document.getElementById("slGo").onclick = calcSlip;
-      calcSlip();
-
-    // 3. ALGO EXECUTION BLUEPRINT
-    } else if (hTab === "algo") {
-      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="alSym" class="mhInp" value="${hSym}" style="margin:0;flex:1"><button id="alGo" class="mhBtn">Build Algo Plan</button></div><div id="alOut"><small style="color:#94a3b8">Institutional blueprint ban raha hai...</small></div>`;
-      const buildAlgo = async () => {
-        hSym = (document.getElementById("alSym").value || "BTCUSDT").trim().toUpperCase();
-        const out = document.getElementById("alOut");
-        try {
-          const [kl, dp] = await Promise.all([
-            fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${hSym}&interval=1h&limit=60`).then(r => r.json()),
-            fetch(`https://data-api.binance.vision/api/v3/depth?symbol=${hSym}&limit=50`).then(r => r.json()),
-          ]);
-          const bars = kl.map(k => ({ h:+k[2], l:+k[3], c:+k[4] }));
-          const cur = bars[bars.length - 1].c;
-          const atr = bars.slice(-14).reduce((a, x) => a + (x.h - x.l), 0) / 14;
-          const ema = (p) => { const k = 2/(p+1); let v = bars[0].c; bars.forEach((x,i)=>{ if(i) v = x.c*k + v*(1-k); }); return v; };
-          const e21 = ema(21), e50 = ema(50);
-          const dir = cur >= e21 && e21 >= e50 ? "LONG" : cur <= e21 && e21 <= e50 ? "SHORT" : cur >= e50 ? "LONG" : "SHORT";
-          let bV = 0, aV = 0; dp.bids.forEach(([p,q]) => bV += +p*+q); dp.asks.forEach(([p,q]) => aV += +p*+q);
-          const obPct = (bV / Math.max(1, bV + aV)) * 100;
-          const s = dir === "LONG" ? 1 : -1;
-          const e1 = cur, e2 = cur - s * atr * 0.6, e3 = cur - s * atr * 1.2;
-          const sl = cur - s * atr * 2.1, tp1 = cur + s * atr * 1.6, tp2 = cur + s * atr * 3.0, tp3 = cur + s * atr * 4.8;
-          const algoType = Math.abs(cur - e21) / cur > 0.015 ? "3-Tranche Limit Pullback Scale-In" : "TWAP / Split Momentum Entry";
-          out.innerHTML = `
-            <div class="mhCard">
-              <div style="display:flex;justify-content:space-between"><b style="color:${dir==='LONG'?'#22c55e':'#ef4444'};font-size:14px">${dir} ${hSym}</b><span>OB Buyers: <b>${obPct.toFixed(0)}%</b></span></div>
-              <div style="color:#fbbf24;font-size:11px;margin-top:4px">Algo Execution: <b>${algoType}</b></div>
-            </div>
-            <div class="mhRow"><span>Entry Ladder (30% / 40% / 30%)</span><b>$${fmtP(e1)} · $${fmtP(e2)} · $${fmtP(e3)}</b></div>
-            <div class="mhRow"><span>Volatility Stop Loss (2.1x ATR)</span><b style="color:#ef4444">$${fmtP(sl)}</b></div>
-            <div class="mhRow"><span>Targets (TP1 · TP2 · TP3)</span><b style="color:#22c55e">$${fmtP(tp1)} · $${fmtP(tp2)} · $${fmtP(tp3)}</b></div>
-            <button id="alSend" class="mhBtn" style="width:100%;background:#10b981;color:#022c22">📢 Send Algo Blueprint to ntfy</button>`;
-          document.getElementById("alSend").onclick = () => {
-            fetch("https://ntfy.sh/mahi-signal-pk", {
-              method: "POST",
-              headers: { Title: `ALGO ${dir}: ${hSym}`, Priority: "urgent", Tags: "robot" },
-              body: `Mode: ${algoType}\nEntries: $${fmtP(e1)} | $${fmtP(e2)} | $${fmtP(e3)}\nSL: $${fmtP(sl)}\nTP1: $${fmtP(tp1)} | TP2: $${fmtP(tp2)} | TP3: $${fmtP(tp3)}`
-            }).then(() => alert("Algo Blueprint ntfy par bhej diya!"));
-          };
-        } catch { out.innerHTML = `<small style="color:#f87171">Blueprint error.</small>`; }
-      };
-      document.getElementById("alGo").onclick = buildAlgo;
-      buildAlgo();
-
-    // 4. MACRO CRYPTO PULSE (FEAR & GREED + RELATIVE ALPHA)
-    } else {
-      b.innerHTML = `<small style="color:#94a3b8">Global Macro Pulse load ho raha hai...</small>`;
-      try {
-        const [fgRes, tkRes] = await Promise.all([
-          fetch("https://api.alternative.me/fng/?limit=7").then(r => r.json()).catch(() => null),
-          fetch("https://data-api.binance.vision/api/v3/ticker/24hr").then(r => r.json()),
-        ]);
-        const fg = fgRes?.data?.[0], fgY = fgRes?.data?.[1];
-        const find = (s) => tkRes.find(x => x.symbol === s) || { priceChangePercent: 0, lastPrice: 0 };
-        const btc = find("BTCUSDT"), btcC = +btc.priceChangePercent;
-        const majors = ["ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","SUIUSDT"];
-        b.innerHTML = `
-          <div class="mhCard">
-            <small style="color:#94a3b8">Live Crypto Fear & Greed Index</small>
-            <div style="font:700 18px sans-serif;color:${fg ? (+fg.value >= 55 ? '#22c55e' : +fg.value <= 35 ? '#ef4444' : '#fbbf24') : '#fff'};margin:3px 0">${fg ? `${fg.value} / 100 · ${fg.value_classification}` : 'Unavailable'}</div>
-            <small style="color:#94a3b8">Kal: ${fgY ? `${fgY.value} (${fgY.value_classification})` : '--'} · BTC 24h: ${btcC >= 0 ? '+' : ''}${btcC.toFixed(2)}%</small>
-          </div>
-          <div style="font-size:11px;color:#94a3b8;margin:6px 0">Alpha vs BTC (Outperforming Coins):</div>
-          ${majors.map(s => {
-            const t = find(s), c = +t.priceChangePercent, alpha = c - btcC;
-            return `<div class="mhRow"><span><b>${s.replace("USDT","")}</b> ($${fmtP(+t.lastPrice)})</span><span>24h: <b>${c>=0?'+':''}${c.toFixed(1)}%</b> · Alpha vs BTC: <b style="color:${alpha>=0?'#22c55e':'#ef4444'}">${alpha>=0?'+':''}${alpha.toFixed(1)}%</b></span></div>`;
-          }).join("")}`;
-      } catch { b.innerHTML = `<small style="color:#f87171">Macro data error.</small>`; }
-    }
-  };
-
-  mod.querySelectorAll(".mhTab").forEach(t => t.onclick = () => {
-    mod.querySelectorAll(".mhTab").forEach(x => x.classList.remove("act"));
-    t.classList.add("act"); hTab = t.dataset.t; renderH();
-  });
-}
-</script>
-<script>
-if (!window.__mahiPaperArch) {
-  window.__mahiPaperArch = 1;
-  const AK = "mahi_paper_archive_v1";
-
-  const loadArch = () => {
-    try { return JSON.parse(localStorage.getItem(AK) || "{}"); } catch { return {}; }
-  };
-  const saveArch = (map) => {
-    try { localStorage.setItem(AK, JSON.stringify(map)); } catch {}
-  };
-
-  const syncPaperTrades = (rawStr) => {
-    try {
-      const data = JSON.parse(rawStr || localStorage.getItem("mahi_mastani_v8") || "{}");
-      const list = Array.isArray(data.sigAudit) ? data.sigAudit : [];
-      if (!list.length) return;
-      const arch = loadArch();
-      let changed = false;
-      list.forEach((t) => {
-        if (!t || !t.sym) return;
-        const k = t.id || `${t.sym}_${t.mkt || ""}_${t.tf || ""}_${t.tm || 0}`;
-        const prev = arch[k];
-        if (!prev || prev.status !== t.status || prev.tp1Hit !== t.tp1Hit) {
-          arch[k] = { ...(prev || {}), ...t, _k: k };
-          changed = true;
-        }
-      });
-      if (changed) saveArch(arch);
-    } catch {}
-  };
-
-  // Shuru mein maujood saari trades foran archive karein
-  syncPaperTrades();
-
-  // Har naye update/trade par auto-save karein
-  const origSet = Storage.prototype.setItem;
-  Storage.prototype.setItem = function (k, v) {
-    origSet.call(this, k, v);
-    if (k === "mahi_mastani_v8") syncPaperTrades(v);
-  };
-
-  // All-Time Paper Ledger Modal
-  const pCss = document.createElement("style");
-  pCss.textContent = `
-    #mpArchBtn{background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff!important;border:0;border-radius:99px;padding:4px 8px;font:700 11px sans-serif;cursor:pointer}
-    #mpArchMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
-    #mpArchMod.open{display:flex}
-    #mpArchBox{width:100%;max-width:540px;max-height:88vh;overflow:auto;background:#090e1a;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #38bdf8}
-    .paCard{background:#0f172a;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
-    .paRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:11.5px}
-    .paTab{padding:5px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font:700 11px sans-serif;cursor:pointer}
-    .paTab.act{background:#38bdf8;color:#082f49;border-color:#38bdf8}
-  `;
-  document.head.appendChild(pCss);
-
-  const mod = document.createElement("div");
-  mod.id = "mpArchMod";
-  mod.innerHTML = `
-    <div id="mpArchBox">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="color:#38bdf8;font-size:15px">📜 All-Time Paper Trading History</b>
-        <button id="paCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
-      </div>
-      <div id="paStats" style="margin-top:10px"></div>
-      <div style="display:flex;gap:5px;margin:8px 0;flex-wrap:wrap">
-        <button class="paTab act" data-f="ALL">ALL</button>
-        <button class="paTab" data-f="WIN">WINS</button>
-        <button class="paTab" data-f="LOSS">LOSS</button>
-        <button class="paTab" data-f="OPEN">OPEN</button>
-        <button id="paCsv" style="margin-left:auto;background:#10b981;color:#022c22;border:0;border-radius:8px;padding:5px 10px;font:700 11px sans-serif;cursor:pointer">⬇ Excel CSV</button>
-      </div>
-      <div id="paList"></div>
-    </div>`;
-  document.body.appendChild(mod);
-
-  let flt = "ALL";
+  let tab = "hist", dSym = "BTCUSDT";
   const tradePnl = (t) => {
     if (typeof t.pnlPct === "number") return t.pnlPct;
-    const en = +(t.en || t.entry || 0);
-    if (!en) return 0;
+    const en = +(t.en || t.entry || 0); if (!en) return 0;
     const s = t.dir === "SHORT" ? -1 : 1;
     if (t.status === "WIN_TP2" && t.tp2) return s * ((+t.tp2 - en) / en) * 100;
     if (t.status === "WIN_TP1" && t.tp1) return s * ((+t.tp1 - en) / en) * 100;
@@ -4389,244 +3298,118 @@ if (!window.__mahiPaperArch) {
     return 0;
   };
 
-  const renderArch = () => {
-    syncPaperTrades();
-    const all = Object.values(loadArch()).sort((a, z) => (z.tm || 0) - (a.tm || 0));
-    const closed = all.filter((x) => x.status && x.status !== "OPEN");
-    const wins = closed.filter((x) => x.status === "WIN_TP1" || x.status === "WIN_TP2");
-    const losses = closed.filter((x) => x.status === "LOSS_SL");
-    const open = all.filter((x) => !x.status || x.status === "OPEN");
-    const wr = closed.length ? (wins.length / closed.length) * 100 : 0;
-    const netPct = closed.reduce((a, x) => a + tradePnl(x), 0);
-
-    document.getElementById("paStats").innerHTML = `
-      <div class="paCard">
-        <div style="display:flex;justify-content:space-between"><span>Total Saved: <b>${all.length}</b> (Open: <b>${open.length}</b>)</span><span>Win Rate: <b style="color:#f0b90b">${wr.toFixed(1)}%</b></span></div>
-        <div style="display:flex;justify-content:space-between;margin-top:4px"><span>Wins: <b style="color:#22c55e">${wins.length}</b> · Loss: <b style="color:#ef4444">${losses.length}</b></span><span>Net Sim PnL: <b style="color:${netPct>=0?'#22c55e':'#ef4444'}">${netPct>=0?'+':''}${netPct.toFixed(2)}%</b></span></div>
-      </div>`;
-
-    const shown = all.filter((x) => {
-      if (flt === "WIN") return x.status === "WIN_TP1" || x.status === "WIN_TP2";
-      if (flt === "LOSS") return x.status === "LOSS_SL";
-      if (flt === "OPEN") return !x.status || x.status === "OPEN";
-      return true;
-    });
-
-    document.getElementById("paList").innerHTML = shown.map((t) => {
-      const p = tradePnl(t);
-      const dt = t.tm ? new Date(t.tm).toLocaleString("en-GB", { timeZone: "Asia/Karachi", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "--";
-      const clr = t.status === "LOSS_SL" ? "#ef4444" : (t.status === "WIN_TP1" || t.status === "WIN_TP2") ? "#22c55e" : "#38bdf8";
-      return `<div class="paRow"><span><b>${t.sym}</b> (${t.mkt || ""} ${t.tf || ""}) · <b style="color:${t.dir==='LONG'?'#22c55e':'#ef4444'}">${t.dir || ""}</b><br><small style="color:#94a3b8">${dt} · En: ${t.en || t.entry || "--"}</small></span><span style="text-align:right"><b style="color:${clr}">${t.status || "OPEN"}</b><br><small style="color:${p>=0?'#22c55e':'#ef4444'}">${t.status!=='OPEN'?(p>=0?'+':'')+p.toFixed(2)+'%':'Live'}</small></span></div>`;
-    }).join("") || `<small style="color:#94a3b8">Abhi koi trade save nahi hui.</small>`;
+  const renderM = async () => {
+    const b = document.getElementById("mpBody");
+    if (tab === "hist") {
+      syncPaper();
+      const all = Object.values(loadArch()).sort((a,z) => (z.tm||0) - (a.tm||0));
+      const cl = all.filter(x => x.status && x.status !== "OPEN");
+      const wn = cl.filter(x => x.status === "WIN_TP1" || x.status === "WIN_TP2");
+      const ls = cl.filter(x => x.status === "LOSS_SL");
+      const wr = cl.length ? (wn.length / cl.length) * 100 : 0;
+      const net = cl.reduce((a,x) => a + tradePnl(x), 0);
+      b.innerHTML = `<div class="mpCard"><div style="display:flex;justify-content:space-between"><span>Total: <b>${all.length}</b> (Open: <b>${all.length-cl.length}</b>)</span><span>Win Rate: <b style="color:#f0b90b">${wr.toFixed(1)}%</b></span></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span>W: <b style="color:#22c55e">${wn.length}</b> · L: <b style="color:#ef4444">${ls.length}</b></span><span>Net PnL: <b style="color:${net>=0?'#22c55e':'#ef4444'}">${net>=0?'+':''}${net.toFixed(2)}%</b></span></div></div><button id="csvBtn" class="mpBtn" style="width:100%;margin-bottom:8px;background:#0284c7">⬇ Export All-Time History (.csv)</button>` +
+        (all.map(t => {
+          const p = tradePnl(t), dt = t.tm ? new Date(t.tm).toLocaleString("en-GB",{timeZone:"Asia/Karachi",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}) : "--";
+          return `<div class="mpRow"><span><b>${t.sym}</b> (${t.mkt||""} ${t.tf||""}) ${t.dir||""}<br><small style="color:#94a3b8">${dt} · En:${t.en||t.entry||"--"}</small></span><span style="text-align:right"><b>${t.status||"OPEN"}</b><br><small style="color:${p>=0?'#22c55e':'#ef4444'}">${t.status!=='OPEN'?(p>=0?'+':'')+p.toFixed(2)+'%':'Live'}</small></span></div>`;
+        }).join("") || `<small style="color:#94a3b8">Abhi koi paper trade save nahi hui.</small>`);
+      document.getElementById("csvBtn").onclick = () => {
+        const rows = ["Date,Symbol,Market,TF,Dir,Entry,Status,PnL%"];
+        all.forEach(t => rows.push(`${t.tm?new Date(t.tm).toISOString():""},${t.sym},${t.mkt||""},${t.tf||""},${t.dir||""},${t.en||t.entry||""},${t.status||"OPEN"},${tradePnl(t).toFixed(2)}`));
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv"})); a.download = "mahi_paper_history.csv"; a.click();
+      };
+    } else if (tab === "depth") {
+      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="dpI" class="mpInp" value="${dSym}" style="margin:0;flex:1"><button id="dpG" class="mpBtn">Scan</button></div><div id="dpO">Loading...</div>`;
+      const goD = async (s) => {
+        dSym = s.toUpperCase().trim();
+        try {
+          const d = await fetch(`https://data-api.binance.vision/api/v3/depth?symbol=${dSym}&limit=50`).then(r=>r.json());
+          let bS=0,aS=0,mB={p:0,u:0},mA={p:0,u:0};
+          d.bids.forEach(([p,q])=>{const u=+p*+q;bS+=u;if(u>mB.u)mB={p:+p,u};});
+          d.asks.forEach(([p,q])=>{const u=+p*+q;aS+=u;if(u>mA.u)mA={p:+p,u};});
+          const pct=(bS/Math.max(1,bS+aS))*100, fU=u=>u>=1e6?`$${(u/1e6).toFixed(2)}M`:`$${(u/1e3).toFixed(1)}K`;
+          document.getElementById("dpO").innerHTML = `<div class="mpCard">Buyers: <b style="color:#22c55e">${pct.toFixed(1)}% (${fU(bS)})</b> · Sellers: <b style="color:#ef4444">${(100-pct).toFixed(1)}% (${fU(aS)})</b><div style="height:8px;background:#ef4444;border-radius:99px;margin-top:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:#22c55e"></div></div></div><div class="mpRow"><span>🟢 Buy Wall: <b>$${mB.p}</b></span><b>${fU(mB.u)}</b></div><div class="mpRow"><span>🔴 Sell Wall: <b>$${mA.p}</b></span><b>${fU(mA.u)}</b></div>`;
+        } catch { document.getElementById("dpO").innerHTML = "Error loading depth"; }
+      };
+      document.getElementById("dpG").onclick = () => goD(document.getElementById("dpI").value); goD(dSym);
+    } else if (tab === "calc") {
+      b.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><small>Balance ($)</small><input id="cB" class="mpInp" type="number" value="1000"></div><div><small>Risk (%)</small><input id="cR" class="mpInp" type="number" value="2"></div><div><small>Entry ($)</small><input id="cE" class="mpInp" type="number" value="100"></div><div><small>SL ($)</small><input id="cS" class="mpInp" type="number" value="98"></div></div><small>Target ($)</small><input id="cT" class="mpInp" type="number" value="105"><div id="cO" class="mpCard"></div>`;
+      const goC = () => {
+        const bl=+cB.value||0,rk=+cR.value||0,en=+cE.value||0,sl=+cS.value||0,tp=+cT.value||0,rU=bl*rk/100,sP=en?Math.abs(en-sl)/en:0,pos=sP>0?rU/sP:0,lev=bl?Math.max(1,Math.ceil(pos/bl)):1,rr=Math.abs(en-sl)>0?Math.abs(tp-en)/Math.abs(en-sl):0;
+        cO.innerHTML = `Max Loss: <b style="color:#f87171">$${rU.toFixed(2)}</b> · Size: <b style="color:#22c55e">$${pos.toFixed(2)}</b><br>Safe Leverage: <b style="color:#f0b90b">${lev}x</b> · R:R <b>1:${rr.toFixed(2)}</b>`;
+      };
+      b.querySelectorAll("input").forEach(i=>i.oninput=goC); goC();
+    } else if (tab === "pkt") {
+      const d=new Date(),pH=Number(d.toLocaleString("en-GB",{timeZone:"Asia/Karachi",hour:"2-digit",hour12:false})),pS=d.toLocaleTimeString("en-GB",{timeZone:"Asia/Karachi",hour:"2-digit",minute:"2-digit",hour12:false});
+      const on=(x,y)=>x<y?(pH>=x&&pH<y):(pH>=x||pH<y), rw=(n,t,ok)=>`<div class="mpRow"><span><b>${n}</b> (${t})</span><b style="color:${ok?'#22c55e':'#94a3b8'}">${ok?'🟢 OPEN':'CLOSED'}</b></div>`;
+      b.innerHTML = `<div class="mpRow"><span>🇵🇰 Pakistan Time</span><b>${pS}</b></div>${rw("Tokyo","05:00-14:00",on(5,14))}${rw("London","13:00-22:00",on(13,22))}${rw("New York","18:00-03:00",on(18,3))}${rw("🔥 Killzone","18:00-22:00",on(18,22))}`;
+    } else {
+      b.innerHTML = `<div style="display:flex;gap:6px"><input id="aS" class="mpInp" placeholder="BTCUSDT" style="flex:1"><select id="aO" class="mpInp" style="width:80px"><option value=">=">&gt;=</option><option value="<=">&lt;=</option></select><input id="aP" class="mpInp" type="number" placeholder="Price" style="flex:1"></div><button id="aA" class="mpBtn" style="width:100%;margin-bottom:8px">+ Add Price Alert (ntfy)</button>` +
+        alerts.map((a,i)=>`<div class="mpRow"><span><b>${a.s}</b> ${a.op} $${a.p}</span><button data-ad="${i}" style="background:#ef4444;color:#fff;border:0;border-radius:6px;padding:2px 7px">✕</button></div>`).join("");
+      aA.onclick=()=>{const s=(aS.value||"").trim().toUpperCase(),op=aO.value,p=+aP.value;if(s&&p){alerts.push({s,op,p});svA();renderM();}};
+      b.querySelectorAll("[data-ad]").forEach(x=>x.onclick=()=>{alerts.splice(+x.dataset.ad,1);svA();renderM();});
+    }
   };
 
-  const openArch = () => { mod.classList.add("open"); renderArch(); };
-  const bar = document.getElementById("mtBar");
-  if (bar) {
-    const b = document.createElement("button");
-    b.id = "mpArchBtn"; b.textContent = "📜 History";
-    b.onclick = openArch;
-    bar.insertBefore(b, document.getElementById("mtTh") || null);
-  }
-
-  document.getElementById("paCls").onclick = () => mod.classList.remove("open");
+  document.getElementById("mpCls").onclick = () => mod.classList.remove("open");
   mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("open"); };
-  mod.querySelectorAll(".paTab").forEach((t) => t.onclick = () => {
-    mod.querySelectorAll(".paTab").forEach((x) => x.classList.remove("act"));
-    t.classList.add("act"); flt = t.dataset.f; renderArch();
-  });
-  document.getElementById("paCsv").onclick = () => {
-    const all = Object.values(loadArch()).sort((a, z) => (z.tm || 0) - (a.tm || 0));
-    const rows = ["Date,Symbol,Market,TF,Dir,Entry,TP1,TP2,SL,Status,PnL%"];
-    all.forEach((t) => rows.push(`${t.tm?new Date(t.tm).toISOString():""},${t.sym},${t.mkt||""},${t.tf||""},${t.dir||""},${t.en||t.entry||""},${t.tp1||""},${t.tp2||""},${t.sl||""},${t.status||"OPEN"},${tradePnl(t).toFixed(2)}`));
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
-    a.download = "mahi_all_time_paper_history.csv"; a.click();
-  };
-}
-</script>
-<script>
-if (!window.__mahiCleanNav) {
-  window.__mahiCleanNav = 1;
-  const CK = "mahi_ui_cfg_v1";
-  let uCfg = { t: "def", blur: 0, fit: 0 };
-  try { uCfg = { ...uCfg, ...JSON.parse(localStorage.getItem(CK) || "{}") }; } catch {}
-  const svU = () => { try { localStorage.setItem(CK, JSON.stringify(uCfg)); } catch {} };
-
-  // 1. Neeche wale floating bars hide karein + Pro Themes apply karein
-  const st = document.createElement("style");
-  st.textContent = `
-    #mBar,#mpBar,#mtBar,#mqFloat,#mdFloat,#mhFloat,#msFab{display:none!important}
-    *{font-variant-numeric:tabular-nums}
-    body.mu-oled{--bg:#05070a;--card:#0d1117;--soft:#161b22;--txt:#e6edf3;--mut:#8b949e;--g1:#00d084;background:#05070a!important;color:#e6edf3!important}
-    body.mu-gold{--bg:#0b0e11;--card:#181a20;--soft:#2b3139;--txt:#eaecef;--mut:#848e9c;--g1:#f0b90b;background:#0b0e11!important;color:#eaecef!important}
-    body.mu-cyber{--bg:#060b19;--card:#0f172a;--soft:#1e293b;--txt:#f8fafc;--mut:#94a3b8;--g1:#38bdf8;background:#060b19!important;color:#f8fafc!important}
-    body.mu-oled .card,body.mu-gold .card,body.mu-cyber .card{background:var(--card)!important;border-color:var(--soft)!important}
-    body.mu-fit *{line-height:1.25!important}
-    body.mu-blur b,body.mu-blur strong{filter:blur(4px);transition:.2s}
-    #mahi3DotMenu{margin-top:12px;padding-top:10px;border-top:1px solid rgba(128,128,128,.25)}
-    .m3Hdr{font:700 11px sans-serif;letter-spacing:.6px;opacity:.65;margin:0 0 6px 4px;text-transform:uppercase}
-    .m3Btn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:9px 10px;margin-bottom:4px;border:0;border-radius:10px;background:rgba(128,128,128,.08);color:inherit;font:600 13px sans-serif;cursor:pointer;text-align:left}
-    .m3Grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
-    .m3Chip{padding:8px;border:0;border-radius:8px;background:#0f172a;color:#f8fafc;font:700 11px sans-serif;cursor:pointer;text-align:center}
-  `;
-  document.head.appendChild(st);
-
-  const applyU = () => {
-    document.body.classList.remove("mu-oled", "mu-gold", "mu-cyber", "mu-fit", "mu-blur", "po", "pg", "pc", "pb");
-    if (uCfg.t !== "def") document.body.classList.add("mu-" + uCfg.t);
-    if (uCfg.fit) document.body.classList.add("mu-fit");
-    if (uCfg.blur) document.body.classList.add("mu-blur");
-  };
-  applyU();
-
-  // 2. Smart Back & Backspace Navigation (Previous Window/Tab/Modal)
-  const navStack = [];
-  let skipPop = 0;
-
-  const getBottomNavBtns = () =>
-    Array.from(document.querySelectorAll("button,a,[onclick]")).filter((el) => {
-      if (!el.offsetParent) return false;
-      const r = el.getBoundingClientRect();
-      return r.top > window.innerHeight - 85 && r.height > 20 && r.width > 30;
-    });
-
-  // Shuru ka tab (Home) record karein
-  setTimeout(() => {
-    const btns = getBottomNavBtns();
-    const act = btns.find((b) => /active|sel|on/i.test(b.className)) || btns[0];
-    if (act) navStack.push(act);
-    try { history.replaceState({ m: 0 }, ""); history.pushState({ m: 1 }, ""); } catch {}
-  }, 500);
-
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest("button,a,[onclick]");
-    if (!b || b.closest("#mahi3DotMenu")) return;
-    const r = b.getBoundingClientRect();
-    if (r.top > window.innerHeight - 85 && !skipPop) {
-      if (navStack[navStack.length - 1] !== b) {
-        navStack.push(b);
-        if (navStack.length > 30) navStack.shift();
-        try { history.pushState({ m: 1 }, ""); } catch {}
-      }
-    } else if (r.top <= window.innerHeight - 85 && !skipPop) {
-      const tx = (b.textContent || "").trim();
-      if (tx !== "×" && tx !== "✕" && tx !== "X") {
-        try { history.pushState({ m: 2 }, ""); } catch {}
-      }
-    }
-  }, true);
-
-  const goPrevWindow = () => {
-    // 1. Pehle hamare Pro Modals band karein agar khule hon
-    for (const id of ["mtMod", "mqMod", "mdMod", "mhMod", "mpArchMod"]) {
-      const m = document.getElementById(id);
-      if (m && m.classList.contains("open")) { m.classList.remove("open"); return; }
-    }
-    // 2. App ki koi open window, chart, modal ya 3-dots drawer band karein
-    const closeBtn = Array.from(document.querySelectorAll("button,[onclick]")).find((z) => {
-      if (!z.offsetParent || z.closest("#mahi3DotMenu")) return false;
-      const t = (z.textContent || "").trim();
-      const ar = (z.getAttribute("aria-label") || "").toLowerCase();
-      const isCloseTxt = t === "\u00d7" || t === "\u2715" || t === "X" || t === "Close";
-      return (isCloseTxt || ar.includes("close")) && z.getBoundingClientRect().top < window.innerHeight - 85;
-    });
-    if (closeBtn) { closeBtn.click(); return; }
-
-    // 3. Pichle Tab / Window par wapis jayein
-    if (navStack.length > 1) {
-      navStack.pop();
-      const prev = navStack[navStack.length - 1];
-      if (prev && prev.isConnected) {
-        skipPop = 1;
-        prev.click();
-        skipPop = 0;
-        return;
-      }
-    }
-    try { history.pushState({ m: 1 }, ""); } catch {}
-  };
-
-  window.addEventListener("popstate", goPrevWindow);
-  document.addEventListener("keydown", (e) => {
-    const tag = (document.activeElement || {}).tagName || "";
-    if ((e.key === "Backspace" || e.key === "Escape") && !/INPUT|TEXTAREA|SELECT/.test(tag)) {
-      e.preventDefault();
-      goPrevWindow();
-    }
+  mod.querySelectorAll(".mpTab").forEach(t => t.onclick = () => {
+    mod.querySelectorAll(".mpTab").forEach(x => x.classList.remove("act"));
+    t.classList.add("act"); tab = t.dataset.t; renderM();
   });
 
-  // 3. 3-Dots Menu ke andar Pro Controls daalna
-  const injectInMenu = () => {
+  // 3-Dots (⋮) Menu Injection
+  const injectMenu = () => {
     if (document.getElementById("mahi3DotMenu")) return;
-    const anchor = Array.from(document.querySelectorAll("div,span,button,a")).find(
-      (el) => (el.textContent || "").trim() === "Secret Update Links"
+    const el = Array.from(document.querySelectorAll("div,span,button,a")).find(
+      (n) => n.children.length <= 2 && (n.textContent || "").includes("Secret Update Links")
     );
-    if (!anchor) return;
-    const rowBox = anchor.closest("div[onclick],button,a,div.menu-item") || anchor.parentElement;
-    const listBox = rowBox && rowBox.parentElement;
+    if (!el) return;
+    const row = el.closest("div[onclick],button,a") || el.parentElement;
+    const listBox = row && row.parentElement;
     if (!listBox) return;
-
     const wrap = document.createElement("div");
     wrap.id = "mahi3DotMenu";
-    const thNames = { def: "Default", oled: "OLED Dark", gold: "Binance Gold", cyber: "Cyber Blue" };
+    const thN = { def: "Default", oled: "OLED Dark", gold: "Binance Gold", cyber: "Cyber Blue" };
     wrap.innerHTML = `
       <div class="m3Hdr">PRO CONTROLS & DESIGN</div>
-      <button class="m3Btn" id="m3Th"><span>🎨 UI Theme</span><span id="m3ThV">${thNames[uCfg.t]}</span></button>
-      <button class="m3Btn" id="m3Bl"><span>👁️ Privacy Blur</span><span id="m3BlV">${uCfg.blur ? "ON" : "OFF"}</span></button>
-      <button class="m3Btn" id="m3Ft"><span>📏 Compact Fit</span><span id="m3FtV">${uCfg.fit ? "ON" : "OFF"}</span></button>
-      <button class="m3Btn" id="m3Bk"><span>↩️ Previous Window (Back)</span><span>›</span></button>
-      <div class="m3Grid" id="m3Tools"></div>
-    `;
+      <button class="m3Btn" id="m3Th"><span>🎨 UI Theme</span><span id="m3ThV">${thN[uCfg.t]}</span></button>
+      <button class="m3Btn" id="m3Bl"><span>👁️ Privacy Blur</span><span id="m3BlV">${uCfg.blur?"ON":"OFF"}</span></button>
+      <button class="m3Btn" id="m3Ft"><span>📏 Compact Fit</span><span id="m3FtV">${uCfg.fit?"ON":"OFF"}</span></button>
+      <button class="m3Btn" id="m3Bk"><span>↩️ Back (Previous Window)</span><span>›</span></button>
+      <div class="m3Grid">
+        <button class="m3Chip" id="m3Pr">⚡ PRO Suite</button>
+        <button class="m3Chip" id="m3Hs">📜 Paper History</button>
+      </div>`;
     listBox.appendChild(wrap);
-
-    document.getElementById("m3Th").onclick = (e) => {
-      e.stopPropagation();
-      const ts = ["def", "oled", "gold", "cyber"];
-      uCfg.t = ts[(ts.indexOf(uCfg.t) + 1) % ts.length];
-      svU(); applyU();
-      document.getElementById("m3ThV").textContent = thNames[uCfg.t];
-    };
-    document.getElementById("m3Bl").onclick = (e) => {
-      e.stopPropagation();
-      uCfg.blur = uCfg.blur ? 0 : 1; svU(); applyU();
-      document.getElementById("m3BlV").textContent = uCfg.blur ? "ON" : "OFF";
-    };
-    document.getElementById("m3Ft").onclick = (e) => {
-      e.stopPropagation();
-      uCfg.fit = uCfg.fit ? 0 : 1; svU(); applyU();
-      document.getElementById("m3FtV").textContent = uCfg.fit ? "ON" : "OFF";
-    };
-    document.getElementById("m3Bk").onclick = (e) => {
-      e.stopPropagation();
-      goPrevWindow();
-      setTimeout(goPrevWindow, 120);
-    };
-
-    const toolsBox = document.getElementById("m3Tools");
-    const tools = [
-      { mod: "mtMod", btn: "mtOpen", lbl: "⚡ PRO Suite" },
-      { mod: "mqMod", btn: "mqFab", lbl: "🧠 QUANT" },
-      { mod: "mdMod", btn: "mdFab", lbl: "🏛️ DESK" },
-      { mod: "mhMod", btn: "mhFab", lbl: "⚡ HFT" },
-      { mod: "mpArchMod", btn: "mpArchBtn", lbl: "📜 Paper History" },
-    ];
-    tools.forEach((t) => {
-      if (document.getElementById(t.mod)) {
-        const c = document.createElement("button");
-        c.className = "m3Chip"; c.textContent = t.lbl;
-        c.onclick = () => {
-          const orig = document.getElementById(t.btn);
-          if (orig) orig.click();
-          else document.getElementById(t.mod).classList.add("open");
-        };
-        toolsBox.appendChild(c);
-      }
-    });
+    m3Th.onclick=(e)=>{e.stopPropagation();const ts=["def","oled","gold","cyber"];uCfg.t=ts[(ts.indexOf(uCfg.t)+1)%4];svU();applyU();m3ThV.textContent=thN[uCfg.t];};
+    m3Bl.onclick=(e)=>{e.stopPropagation();uCfg.blur=uCfg.blur?0:1;svU();applyU();m3BlV.textContent=uCfg.blur?"ON":"OFF";};
+    m3Ft.onclick=(e)=>{e.stopPropagation();uCfg.fit=uCfg.fit?0:1;svU();applyU();m3FtV.textContent=uCfg.fit?"ON":"OFF";};
+    m3Bk.onclick=(e)=>{e.stopPropagation();goPrev();setTimeout(goPrev,120);};
+    m3Pr.onclick=()=>{tab="depth";mod.classList.add("open");renderM();};
+    m3Hs.onclick=()=>{tab="hist";mod.classList.add("open");renderM();};
   };
+  new MutationObserver(injectMenu).observe(document.body, { childList: true, subtree: true });
+  setTimeout(injectMenu, 400);
 
-  new MutationObserver(injectInMenu).observe(document.body, { childList: true, subtree: true });
-  setTimeout(injectInMenu, 600);
+  setInterval(async () => {
+    if (!alerts.length) return;
+    try {
+      const all = await fetch("https://data-api.binance.vision/api/v3/ticker/price").then(r=>r.json());
+      const mp = {}; all.forEach(x => mp[x.symbol] = +x.price);
+      let ch = 0;
+      alerts = alerts.filter(a => {
+        const cp = mp[a.s]; if (!cp) return true;
+        if (a.op === ">=" ? cp >= a.p : cp <= a.p) {
+          ch = 1;
+          fetch("https://ntfy.sh/mahi-signal-pk",{method:"POST",headers:{Title:`Price Hit: ${a.s}`,Priority:"urgent",Tags:"bell"},body:`${a.s} $${a.p} hit! Live: $${cp}`}).catch(()=>{});
+          return false;
+        }
+        return true;
+      });
+      if (ch) svA();
+    } catch {}
+  }, 15000);
 }
 </script>
 </body>
