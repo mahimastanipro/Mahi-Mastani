@@ -4060,3 +4060,246 @@ if (!window.__mahiDesk) {
   });
 }
 </script>
+<script>
+if (!window.__mahiHft) {
+  window.__mahiHft = 1;
+
+  const hCss = document.createElement("style");
+  hCss.textContent = `
+    #mhFab{background:linear-gradient(135deg,#e11d48,#be123c);color:#fff!important;border:0;border-radius:99px;padding:4px 8px;font:700 11px sans-serif;cursor:pointer}
+    #mhFloat{position:fixed;right:10px;bottom:190px;z-index:9991;background:linear-gradient(135deg,#e11d48,#be123c);color:#fff;border:1px solid #fda4af;border-radius:99px;padding:7px 12px;font:700 11px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer}
+    #mhMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.8);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
+    #mhMod.open{display:flex}
+    #mhBox{width:100%;max-width:540px;max-height:88vh;overflow:auto;background:#07090f;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #f43f5e}
+    .mhTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
+    .mhTab{padding:7px 10px;border-radius:8px;border:1px solid #1e293b;background:#0f172a;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
+    .mhTab.act{background:#e11d48;color:#fff;border-color:#fb7185}
+    .mhInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
+    .mhCard{background:#0f172a;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
+    .mhRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:12px}
+    .mhGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .mhBtn{padding:8px 12px;border-radius:8px;border:0;background:#e11d48;color:#fff;font:700 12px sans-serif;cursor:pointer}
+  `;
+  document.head.appendChild(hCss);
+
+  const mod = document.createElement("div");
+  mod.id = "mhMod";
+  mod.innerHTML = `
+    <div id="mhBox">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="color:#fb7185;font-size:15px">⚡ MAHI HFT & ALGO DESK</b>
+        <button id="mhCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
+      </div>
+      <div class="mhTabs">
+        <button class="mhTab act" data-t="live">📡 Live WS</button>
+        <button class="mhTab" data-t="slip">📉 Slippage</button>
+        <button class="mhTab" data-t="algo">🤖 Algo Plan</button>
+        <button class="mhTab" data-t="macro">🌍 Macro</button>
+      </div>
+      <div id="mhBody"></div>
+    </div>`;
+  document.body.appendChild(mod);
+
+  let ws = null, hTab = "live", hSym = "BTCUSDT", minWhale = 10000;
+  const closeWs = () => { if (ws) { try { ws.close(); } catch {} ws = null; } };
+  const openHft = () => { mod.classList.add("open"); renderH(); };
+  const closeHft = () => { closeWs(); mod.classList.remove("open"); };
+
+  const bar = document.getElementById("mtBar");
+  if (bar) {
+    const btn = document.createElement("button");
+    btn.id = "mhFab"; btn.textContent = "⚡ HFT";
+    btn.onclick = openHft;
+    const thBtn = document.getElementById("mtTh");
+    bar.insertBefore(btn, thBtn || null);
+  } else {
+    const fl = document.createElement("button");
+    fl.id = "mhFloat"; fl.textContent = "⚡ HFT";
+    fl.onclick = openHft;
+    document.body.appendChild(fl);
+  }
+
+  document.getElementById("mhCls").onclick = closeHft;
+  mod.onclick = (e) => { if (e.target === mod) closeHft(); };
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Escape" || e.key === "Backspace") && mod.classList.contains("open") && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")) {
+      closeHft();
+    }
+  });
+
+  const fmtP = (p) => p >= 100 ? p.toFixed(2) : p >= 1 ? p.toFixed(4) : p.toFixed(6);
+  const fmtU = (u) => Math.abs(u) >= 1e6 ? `$${(u/1e6).toFixed(2)}M` : Math.abs(u) >= 1e3 ? `$${(u/1e3).toFixed(1)}K` : `$${u.toFixed(0)}`;
+
+  const renderH = async () => {
+    closeWs();
+    const b = document.getElementById("mhBody");
+
+    // 1. REAL-TIME SUB-SECOND WEBSOCKET TAPE
+    if (hTab === "live") {
+      b.innerHTML = `
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input id="wsSym" class="mhInp" value="${hSym}" style="margin:0;flex:1">
+          <select id="wsMin" class="mhInp" style="margin:0;width:90px"><option value="5000">$5K+</option><option value="10000" selected>$10K+</option><option value="25000">$25K+</option><option value="100000">$100K+</option></select>
+          <button id="wsGo" class="mhBtn">Connect</button>
+        </div>
+        <div class="mhGrid" style="margin-bottom:8px">
+          <div class="mhCard"><small style="color:#94a3b8">Live Price & Spread</small><div id="wsPr" style="font:700 14px sans-serif;margin-top:2px">Connecting...</div><small id="wsSp" style="color:#38bdf8">-- bps</small></div>
+          <div class="mhCard"><small style="color:#94a3b8">Speed & 60s Delta</small><div id="wsTps" style="font:700 14px sans-serif;margin-top:2px">0 TPS</div><small id="wsDl">$0</small></div>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:5px">Live Whale Prints (Real-Time Stream):</div>
+        <div id="wsFeed" style="max-height:240px;overflow:auto"><small style="color:#64748b">Waiting for big market orders...</small></div>`;
+
+      document.getElementById("wsMin").value = String(minWhale);
+      const startWs = () => {
+        closeWs();
+        hSym = (document.getElementById("wsSym").value || "BTCUSDT").trim().toUpperCase();
+        minWhale = +document.getElementById("wsMin").value || 10000;
+        const sLow = hSym.toLowerCase();
+        const trades = [];
+        let lastPrice = 0;
+        ws = new WebSocket(`wss://data-stream.binance.vision/stream?streams=${sLow}@aggTrade/${sLow}@bookTicker`);
+        ws.onmessage = (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (!msg || !msg.data) return;
+          if (msg.stream.endsWith("@bookTicker")) {
+            const bid = +msg.data.b, ask = +msg.data.a, bps = ((ask - bid) / Math.max(1e-12, bid)) * 10000;
+            const spEl = document.getElementById("wsSp");
+            if (spEl) spEl.textContent = `Spread: ${bps.toFixed(2)} bps ($${fmtP(bid)} / $${fmtP(ask)})`;
+          } else if (msg.stream.endsWith("@aggTrade")) {
+            const p = +msg.data.p, q = +msg.data.q, u = p * q, buy = !msg.data.m, now = Date.now();
+            lastPrice = p;
+            trades.push({ u, buy, tm: now });
+            while (trades.length && now - trades[0].tm > 60000) trades.shift();
+            let t5 = 0, b60 = 0, s60 = 0;
+            trades.forEach(t => { if (now - t.tm <= 5000) t5++; if (t.buy) b60 += t.u; else s60 += t.u; });
+            const dl = b60 - s60;
+            const prEl = document.getElementById("wsPr"), tpEl = document.getElementById("wsTps"), dlEl = document.getElementById("wsDl");
+            if (prEl) prEl.innerHTML = `<span style="color:${buy?'#22c55e':'#ef4444'}">$${fmtP(lastPrice)}</span>`;
+            if (tpEl) tpEl.textContent = `${(t5 / 5).toFixed(1)} TPS`;
+            if (dlEl) dlEl.innerHTML = `60s Delta: <b style="color:${dl>=0?'#22c55e':'#ef4444'}">${dl>=0?'+':''}${fmtU(dl)}</b>`;
+            if (u >= minWhale) {
+              const feed = document.getElementById("wsFeed");
+              if (feed) {
+                if (feed.firstElementChild?.tagName === "SMALL") feed.innerHTML = "";
+                const tm = new Date(msg.data.T).toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour12: false });
+                const row = document.createElement("div");
+                row.className = "mhRow";
+                row.innerHTML = `<span><b style="color:${buy?'#22c55e':'#ef4444'}">${buy?'🟢 BUY':'🔴 SELL'}</b> · $${fmtP(p)}</span><span><b>${fmtU(u)}</b> <small style="color:#64748b">${tm}</small></span>`;
+                feed.prepend(row);
+                while (feed.children.length > 25) feed.lastChild.remove();
+              }
+            }
+          }
+        };
+      };
+      document.getElementById("wsGo").onclick = startWs;
+      startWs();
+
+    // 2. LIVE ORDERBOOK SLIPPAGE & MARKET IMPACT
+    } else if (hTab === "slip") {
+      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="slSym" class="mhInp" value="${hSym}" style="margin:0;flex:1"><button id="slGo" class="mhBtn">Calc Slippage</button></div><div id="slOut"><small style="color:#94a3b8">Orderbook depth load ho raha hai...</small></div>`;
+      const calcSlip = async () => {
+        hSym = (document.getElementById("slSym").value || "BTCUSDT").trim().toUpperCase();
+        const out = document.getElementById("slOut");
+        try {
+          const d = await fetch(`https://data-api.binance.vision/api/v3/depth?symbol=${hSym}&limit=100`).then(r => r.json());
+          const mid = (+d.bids[0][0] + +d.asks[0][0]) / 2;
+          const walk = (book, usdSize, isBuy) => {
+            let rem = usdSize, qty = 0, spent = 0;
+            for (const [pS, qS] of book) {
+              const p = +pS, q = +qS, lvUsd = p * q;
+              if (lvUsd >= rem) { qty += rem / p; spent += rem; rem = 0; break; }
+              else { qty += q; spent += lvUsd; rem -= lvUsd; }
+            }
+            if (rem > 0) return { avg: 0, pct: 99 };
+            const avg = spent / qty, pct = Math.abs(avg - mid) / mid * 100;
+            return { avg, pct };
+          };
+          const sizes = [10000, 50000, 250000, 1000000];
+          out.innerHTML = `<div class="mhCard">Mid Price: <b>$${fmtP(mid)}</b> · Best Spread: <b>${(((+d.asks[0][0] - +d.bids[0][0]) / mid) * 100).toFixed(4)}%</b></div>` +
+            sizes.map(sz => {
+              const mb = walk(d.asks, sz, true), ms = walk(d.bids, sz, false);
+              return `<div class="mhRow"><span><b>${fmtU(sz)} Order</b></span><span style="text-align:right">Buy Slip: <b style="color:#22c55e">${mb.pct >= 99 ? '>100 Lvls' : mb.pct.toFixed(3)+'%'}</b><br>Sell Slip: <b style="color:#ef4444">${ms.pct >= 99 ? '>100 Lvls' : ms.pct.toFixed(3)+'%'}</b></span></div>`;
+            }).join("");
+        } catch { out.innerHTML = `<small style="color:#f87171">Slippage calculate nahi ho saka.</small>`; }
+      };
+      document.getElementById("slGo").onclick = calcSlip;
+      calcSlip();
+
+    // 3. ALGO EXECUTION BLUEPRINT
+    } else if (hTab === "algo") {
+      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="alSym" class="mhInp" value="${hSym}" style="margin:0;flex:1"><button id="alGo" class="mhBtn">Build Algo Plan</button></div><div id="alOut"><small style="color:#94a3b8">Institutional blueprint ban raha hai...</small></div>`;
+      const buildAlgo = async () => {
+        hSym = (document.getElementById("alSym").value || "BTCUSDT").trim().toUpperCase();
+        const out = document.getElementById("alOut");
+        try {
+          const [kl, dp] = await Promise.all([
+            fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${hSym}&interval=1h&limit=60`).then(r => r.json()),
+            fetch(`https://data-api.binance.vision/api/v3/depth?symbol=${hSym}&limit=50`).then(r => r.json()),
+          ]);
+          const bars = kl.map(k => ({ h:+k[2], l:+k[3], c:+k[4] }));
+          const cur = bars[bars.length - 1].c;
+          const atr = bars.slice(-14).reduce((a, x) => a + (x.h - x.l), 0) / 14;
+          const ema = (p) => { const k = 2/(p+1); let v = bars[0].c; bars.forEach((x,i)=>{ if(i) v = x.c*k + v*(1-k); }); return v; };
+          const e21 = ema(21), e50 = ema(50);
+          const dir = cur >= e21 && e21 >= e50 ? "LONG" : cur <= e21 && e21 <= e50 ? "SHORT" : cur >= e50 ? "LONG" : "SHORT";
+          let bV = 0, aV = 0; dp.bids.forEach(([p,q]) => bV += +p*+q); dp.asks.forEach(([p,q]) => aV += +p*+q);
+          const obPct = (bV / Math.max(1, bV + aV)) * 100;
+          const s = dir === "LONG" ? 1 : -1;
+          const e1 = cur, e2 = cur - s * atr * 0.6, e3 = cur - s * atr * 1.2;
+          const sl = cur - s * atr * 2.1, tp1 = cur + s * atr * 1.6, tp2 = cur + s * atr * 3.0, tp3 = cur + s * atr * 4.8;
+          const algoType = Math.abs(cur - e21) / cur > 0.015 ? "3-Tranche Limit Pullback Scale-In" : "TWAP / Split Momentum Entry";
+          out.innerHTML = `
+            <div class="mhCard">
+              <div style="display:flex;justify-content:space-between"><b style="color:${dir==='LONG'?'#22c55e':'#ef4444'};font-size:14px">${dir} ${hSym}</b><span>OB Buyers: <b>${obPct.toFixed(0)}%</b></span></div>
+              <div style="color:#fbbf24;font-size:11px;margin-top:4px">Algo Execution: <b>${algoType}</b></div>
+            </div>
+            <div class="mhRow"><span>Entry Ladder (30% / 40% / 30%)</span><b>$${fmtP(e1)} · $${fmtP(e2)} · $${fmtP(e3)}</b></div>
+            <div class="mhRow"><span>Volatility Stop Loss (2.1x ATR)</span><b style="color:#ef4444">$${fmtP(sl)}</b></div>
+            <div class="mhRow"><span>Targets (TP1 · TP2 · TP3)</span><b style="color:#22c55e">$${fmtP(tp1)} · $${fmtP(tp2)} · $${fmtP(tp3)}</b></div>
+            <button id="alSend" class="mhBtn" style="width:100%;background:#10b981;color:#022c22">📢 Send Algo Blueprint to ntfy</button>`;
+          document.getElementById("alSend").onclick = () => {
+            fetch("https://ntfy.sh/mahi-signal-pk", {
+              method: "POST",
+              headers: { Title: `ALGO ${dir}: ${hSym}`, Priority: "urgent", Tags: "robot" },
+              body: `Mode: ${algoType}\nEntries: $${fmtP(e1)} | $${fmtP(e2)} | $${fmtP(e3)}\nSL: $${fmtP(sl)}\nTP1: $${fmtP(tp1)} | TP2: $${fmtP(tp2)} | TP3: $${fmtP(tp3)}`
+            }).then(() => alert("Algo Blueprint ntfy par bhej diya!"));
+          };
+        } catch { out.innerHTML = `<small style="color:#f87171">Blueprint error.</small>`; }
+      };
+      document.getElementById("alGo").onclick = buildAlgo;
+      buildAlgo();
+
+    // 4. MACRO CRYPTO PULSE (FEAR & GREED + RELATIVE ALPHA)
+    } else {
+      b.innerHTML = `<small style="color:#94a3b8">Global Macro Pulse load ho raha hai...</small>`;
+      try {
+        const [fgRes, tkRes] = await Promise.all([
+          fetch("https://api.alternative.me/fng/?limit=7").then(r => r.json()).catch(() => null),
+          fetch("https://data-api.binance.vision/api/v3/ticker/24hr").then(r => r.json()),
+        ]);
+        const fg = fgRes?.data?.[0], fgY = fgRes?.data?.[1];
+        const find = (s) => tkRes.find(x => x.symbol === s) || { priceChangePercent: 0, lastPrice: 0 };
+        const btc = find("BTCUSDT"), btcC = +btc.priceChangePercent;
+        const majors = ["ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","SUIUSDT"];
+        b.innerHTML = `
+          <div class="mhCard">
+            <small style="color:#94a3b8">Live Crypto Fear & Greed Index</small>
+            <div style="font:700 18px sans-serif;color:${fg ? (+fg.value >= 55 ? '#22c55e' : +fg.value <= 35 ? '#ef4444' : '#fbbf24') : '#fff'};margin:3px 0">${fg ? `${fg.value} / 100 · ${fg.value_classification}` : 'Unavailable'}</div>
+            <small style="color:#94a3b8">Kal: ${fgY ? `${fgY.value} (${fgY.value_classification})` : '--'} · BTC 24h: ${btcC >= 0 ? '+' : ''}${btcC.toFixed(2)}%</small>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin:6px 0">Alpha vs BTC (Outperforming Coins):</div>
+          ${majors.map(s => {
+            const t = find(s), c = +t.priceChangePercent, alpha = c - btcC;
+            return `<div class="mhRow"><span><b>${s.replace("USDT","")}</b> ($${fmtP(+t.lastPrice)})</span><span>24h: <b>${c>=0?'+':''}${c.toFixed(1)}%</b> · Alpha vs BTC: <b style="color:${alpha>=0?'#22c55e':'#ef4444'}">${alpha>=0?'+':''}${alpha.toFixed(1)}%</b></span></div>`;
+          }).join("")}`;
+      } catch { b.innerHTML = `<small style="color:#f87171">Macro data error.</small>`; }
+    }
+  };
+
+  mod.querySelectorAll(".mhTab").forEach(t => t.onclick = () => {
+    mod.querySelectorAll(".mhTab").forEach(x => x.classList.remove("act"));
+    t.classList.add("act"); hTab = t.dataset.t; renderH();
+  });
+}
+</script>
