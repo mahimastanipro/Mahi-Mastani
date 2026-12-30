@@ -3534,3 +3534,269 @@ if (!window.__mahiTerminal) {
   }, 15000);
 }
 </script>
+<script>
+if (!window.__mahiQuant) {
+  window.__mahiQuant = 1;
+
+  const qCss = document.createElement("style");
+  qCss.textContent = `
+    #mqFab{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff!important;border:0;border-radius:99px;padding:4px 8px;font:700 11px sans-serif;cursor:pointer}
+    #mqFloat{position:fixed;right:10px;bottom:114px;z-index:9991;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;border:1px solid #a5b4fc;border-radius:99px;padding:7px 12px;font:700 11px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer}
+    #mqMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
+    #mqMod.open{display:flex}
+    #mqBox{width:100%;max-width:540px;max-height:88vh;overflow:auto;background:#090d16;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #818cf8}
+    .mqTabs{display:flex;gap:5px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
+    .mqTab{padding:7px 10px;border-radius:8px;border:1px solid #1e293b;background:#111827;color:#94a3b8;font:700 11px sans-serif;cursor:pointer;white-space:nowrap}
+    .mqTab.act{background:#6366f1;color:#fff;border-color:#818cf8}
+    .mqInp{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:12px}
+    .mqCard{background:#111827;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
+    .mqRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#111827;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:12px}
+    .mqGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .mqBtn{padding:8px 12px;border-radius:8px;border:0;background:#6366f1;color:#fff;font:700 12px sans-serif;cursor:pointer}
+  `;
+  document.head.appendChild(qCss);
+
+  const mod = document.createElement("div");
+  mod.id = "mqMod";
+  mod.innerHTML = `
+    <div id="mqBox">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="color:#a5b4fc;font-size:15px">🧠 MAHI QUANT LABS</b>
+        <button id="mqCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
+      </div>
+      <div class="mqTabs">
+        <button class="mqTab act" data-t="tape">📡 Whale Tape & CVD</button>
+        <button class="mqTab" data-t="vp">🎯 Vol Profile & POC</button>
+        <button class="mqTab" data-t="corr">🌊 BTC Matrix</button>
+        <button class="mqTab" data-t="breadth">📊 Breadth</button>
+        <button class="mqTab" data-t="bt">🧪 Backtest</button>
+      </div>
+      <div id="mqBody"></div>
+    </div>`;
+  document.body.appendChild(mod);
+
+  const openQuant = () => { mod.classList.add("open"); renderQ(); };
+  const bar = document.getElementById("mtBar");
+  if (bar) {
+    const btn = document.createElement("button");
+    btn.id = "mqFab"; btn.textContent = "🧠 QUANT";
+    btn.onclick = openQuant;
+    bar.insertBefore(btn, bar.children[1] || null);
+  } else {
+    const fl = document.createElement("button");
+    fl.id = "mqFloat"; fl.textContent = "🧠 QUANT";
+    fl.onclick = openQuant;
+    document.body.appendChild(fl);
+  }
+
+  document.getElementById("mqCls").onclick = () => mod.classList.remove("open");
+  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("open"); };
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Escape" || e.key === "Backspace") && mod.classList.contains("open") && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")) {
+      mod.classList.remove("open");
+    }
+  });
+
+  let qTab = "tape", qSym = "BTCUSDT", vpTf = "1h";
+  const fmtU = (u) => Math.abs(u) >= 1e6 ? `$${(u/1e6).toFixed(2)}M` : Math.abs(u) >= 1e3 ? `$${(u/1e3).toFixed(1)}K` : `$${u.toFixed(0)}`;
+  const fmtP = (p) => p >= 100 ? p.toFixed(2) : p >= 1 ? p.toFixed(4) : p.toFixed(6);
+
+  const renderQ = async () => {
+    const b = document.getElementById("mqBody");
+
+    // 1. WHALE TAPE & CVD
+    if (qTab === "tape") {
+      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="tpIn" class="mqInp" value="${qSym}" style="margin:0;flex:1"><button id="tpGo" class="mqBtn">Live Tape</button></div><div id="tpOut"><small style="color:#94a3b8">Orderflow load ho raha hai...</small></div>`;
+      const loadTape = async (sym) => {
+        qSym = sym.toUpperCase().trim();
+        try {
+          const tr = await fetch(`https://data-api.binance.vision/api/v3/aggTrades?symbol=${qSym}&limit=120`).then(r=>r.json());
+          if (!Array.isArray(tr)) throw 0;
+          let buyV = 0, sellV = 0;
+          const prints = tr.map(t => {
+            const p = +t.p, q = +t.q, u = p * q, isBuy = !t.m;
+            if (isBuy) buyV += u; else sellV += u;
+            return { p, u, isBuy, tm: t.T };
+          });
+          const cvd = buyV - sellV, pct = (buyV / Math.max(1, buyV + sellV)) * 100;
+          const big = prints.sort((a,z) => z.u - a.u).slice(0, 12);
+          document.getElementById("tpOut").innerHTML = `
+            <div class="mqCard">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                <span>Net CVD: <b style="color:${cvd>=0?'#22c55e':'#ef4444'}">${cvd>=0?'+':''}${fmtU(cvd)}</b></span>
+                <b>${pct>=55?'🟢 Buyers Aggressive':pct<=45?'🔴 Sellers Aggressive':'⚪ Balanced'}</b>
+              </div>
+              <div style="height:9px;background:#ef4444;border-radius:99px;overflow:hidden"><div style="width:${pct}%;height:100%;background:#22c55e"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:4px"><span>Market Buys: ${fmtU(buyV)} (${pct.toFixed(1)}%)</span><span>Market Sells: ${fmtU(sellV)}</span></div>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;margin:6px 0">Top Large Prints (Recent 120 Trades):</div>
+            ${big.map(x => {
+              const tm = new Date(x.tm).toLocaleTimeString("en-GB", {timeZone:"Asia/Karachi",hour12:false});
+              return `<div class="mqRow"><span><b style="color:${x.isBuy?'#22c55e':'#ef4444'}">${x.isBuy?'BUY':'SELL'}</b> · $${fmtP(x.p)}</span><span><b>${fmtU(x.u)}</b> <small style="color:#64748b">${tm}</small></span></div>`;
+            }).join("")}`;
+        } catch { document.getElementById("tpOut").innerHTML = `<small style="color:#f87171">Symbol ghalat hai ya network issue.</small>`; }
+      };
+      document.getElementById("tpGo").onclick = () => loadTape(document.getElementById("tpIn").value);
+      loadTape(qSym);
+
+    // 2. VOLUME PROFILE (POC, VAH, VAL) + LIQ ZONES
+    } else if (qTab === "vp") {
+      b.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px"><input id="vpIn" class="mqInp" value="${qSym}" style="margin:0;flex:1"><select id="vpTf" class="mqInp" style="margin:0;width:75px"><option value="15m">15m</option><option value="1h">1h</option><option value="4h">4h</option></select><button id="vpGo" class="mqBtn">Analyze</button></div><div id="vpOut"><small style="color:#94a3b8">Volume Profile calculate ho raha hai...</small></div>`;
+      document.getElementById("vpTf").value = vpTf;
+      const loadVP = async (sym, tf) => {
+        qSym = sym.toUpperCase().trim(); vpTf = tf;
+        try {
+          const kl = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${qSym}&interval=${vpTf}&limit=120`).then(r=>r.json());
+          if (!Array.isArray(kl) || kl.length < 20) throw 0;
+          const bars = kl.map(k => ({ h:+k[2], l:+k[3], c:+k[4], v:+k[7] }));
+          const curP = bars[bars.length-1].c, hi = Math.max(...bars.map(x=>x.h)), lo = Math.min(...bars.map(x=>x.l));
+          const rng = Math.max(1e-12, hi - lo), bins = 24, step = rng / bins, vols = new Array(bins).fill(0);
+          let totV = 0;
+          bars.forEach(x => {
+            const tp = (x.h + x.l + x.c) / 3, idx = Math.min(bins - 1, Math.max(0, Math.floor(((tp - lo) / rng) * bins)));
+            vols[idx] += x.v; totV += x.v;
+          });
+          let pocI = 0; vols.forEach((v, i) => { if (v > vols[pocI]) pocI = i; });
+          let vaV = vols[pocI], loI = pocI, hiI = pocI;
+          while (vaV < totV * 0.7 && (loI > 0 || hiI < bins - 1)) {
+            const up = hiI < bins - 1 ? vols[hiI + 1] : -1, dn = loI > 0 ? vols[loI - 1] : -1;
+            if (up >= dn) { hiI++; vaV += vols[hiI]; } else { loI--; vaV += vols[loI]; }
+          }
+          const poc = lo + (pocI + 0.5) * step, vah = lo + (hiI + 1) * step, val = lo + loI * step;
+          document.getElementById("vpOut").innerHTML = `
+            <div class="mqCard"><canvas id="vpCv" width="460" height="190" style="width:100%;height:175px"></canvas></div>
+            <div class="mqGrid">
+              <div class="mtCard mqCard"><small style="color:#f0b90b">🟡 POC (Highest Volume)</small><div style="font:700 14px sans-serif;margin-top:2px">$${fmtP(poc)}</div><small style="color:#94a3b8">Strongest Magnet / S-R</small></div>
+              <div class="mtCard mqCard"><small style="color:#38bdf8">🔵 70% Value Area</small><div style="font:700 12px sans-serif;margin-top:3px">VAH: $${fmtP(vah)}<br>VAL: $${fmtP(val)}</div></div>
+              <div class="mtCard mqCard"><small style="color:#22c55e">🚀 Short Liq Zones</small><div style="font:600 12px sans-serif;margin-top:2px">25x: $${fmtP(curP*1.038)}<br>50x: $${fmtP(curP*1.019)}</div></div>
+              <div class="mtCard mqCard"><small style="color:#ef4444">💥 Long Liq Zones</small><div style="font:600 12px sans-serif;margin-top:2px">50x: $${fmtP(curP*0.981)}<br>25x: $${fmtP(curP*0.962)}</div></div>
+            </div>`;
+          const cv = document.getElementById("vpCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+          const maxV = Math.max(...vols, 1), bh = H / bins;
+          for (let i = 0; i < bins; i++) {
+            const y = H - (i + 1) * bh, bw = (vols[i] / maxV) * (W - 90);
+            ctx.fillStyle = i === pocI ? "#f0b90b" : (i >= loI && i <= hiI) ? "#38bdf8" : "#334155";
+            ctx.fillRect(0, y + 1, bw, Math.max(2, bh - 2));
+            if (i % 4 === 0 || i === pocI) {
+              ctx.fillStyle = i === pocI ? "#f0b90b" : "#94a3b8";
+              ctx.font = "10px sans-serif";
+              ctx.fillText("$" + fmtP(lo + (i + 0.5) * step), W - 82, y + bh - 1);
+            }
+          }
+          const cy = H - ((curP - lo) / rng) * H;
+          ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W - 85, cy); ctx.stroke();
+        } catch { document.getElementById("vpOut").innerHTML = `<small style="color:#f87171">Data load nahi ho saka.</small>`; }
+      };
+      document.getElementById("vpGo").onclick = () => loadVP(document.getElementById("vpIn").value, document.getElementById("vpTf").value);
+      loadVP(qSym, vpTf);
+
+    // 3. BTC CORRELATION & ALPHA MATRIX
+    } else if (qTab === "corr") {
+      b.innerHTML = `<small style="color:#94a3b8">BTC ke sath Altcoins ki Correlation nikal rahi hai (48h)...</small>`;
+      try {
+        const syms = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT"];
+        const res = await Promise.all(syms.map(s => fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=1h&limit=49`).then(r=>r.json()).then(kl => {
+          const cl = kl.map(k => +k[4]), ret = [];
+          for (let i = 1; i < cl.length; i++) ret.push((cl[i] - cl[i-1]) / cl[i-1]);
+          return { s, ret, chg: ((cl[cl.length-1] - cl[0]) / cl[0]) * 100, p: cl[cl.length-1] };
+        })));
+        const btcR = res[0].ret;
+        const pearson = (a, z) => {
+          const n = Math.min(a.length, z.length), ma = a.reduce((x,y)=>x+y,0)/n, mz = z.reduce((x,y)=>x+y,0)/n;
+          let num = 0, da = 0, dz = 0;
+          for (let i = 0; i < n; i++) { const x = a[i]-ma, y = z[i]-mz; num += x*y; da += x*x; dz += y*y; }
+          return da && dz ? num / Math.sqrt(da * dz) : 0;
+        };
+        b.innerHTML = `<div class="mqCard" style="font-size:11px;color:#94a3b8"><b>Tip:</b> Correlation <b>&lt; 0.50</b> ka matlab coin BTC se alag (Independent Alpha) chal raha hai!</div>` +
+          res.slice(1).map(x => {
+            const c = pearson(btcR, x.ret);
+            const tag = Math.abs(c) < 0.5 ? `<span style="color:#f0b90b">⚡ Independent Alpha</span>` : c >= 0.75 ? `<span style="color:#38bdf8">BTC Follower</span>` : `<span style="color:#94a3b8">Moderate</span>`;
+            return `<div class="mqRow"><span><b>${x.s.replace("USDT","")}</b> ($${fmtP(x.p)})<br>${tag}</span><span style="text-align:right">Corr: <b>${c.toFixed(2)}</b><br><b style="color:${x.chg>=0?'#22c55e':'#ef4444'}">${x.chg>=0?'+':''}${x.chg.toFixed(2)}%</b></span></div>`;
+          }).join("");
+      } catch { b.innerHTML = `<small style="color:#f87171">Matrix load nahi ho saka.</small>`; }
+
+    // 4. MARKET BREADTH & REGIME
+    } else if (qTab === "breadth") {
+      b.innerHTML = `<small style="color:#94a3b8">Top Institutional Coins scan ho rahe hain...</small>`;
+      try {
+        const all = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr").then(r=>r.json());
+        const usdt = all.filter(t => t.symbol.endsWith("USDT") && !/^(USDC|FDUSD|TUSD|USDP|DAI|EUR)USDT$/.test(t.symbol) && +t.quoteVolume >= 10000000);
+        let gr = 0, rd = 0, sum = 0;
+        usdt.forEach(t => { const c = +t.priceChangePercent; sum += c; if (c >= 0) gr++; else rd++; });
+        const tot = Math.max(1, usdt.length), gPct = (gr / tot) * 100, avg = sum / tot;
+        const regime = gPct >= 70 ? "🚀 RISK-ON EXPANSION (Bullish)" : gPct >= 52 ? "🟢 ALTCOIN ROTATION" : gPct >= 35 ? "🟡 CHOPPY / RANGE" : "🔴 RISK-OFF / DEFENSIVE";
+        const leaders = [...usdt].sort((a,z) => (+z.priceChangePercent * Math.log10(+z.quoteVolume)) - (+a.priceChangePercent * Math.log10(+a.quoteVolume))).slice(0, 6);
+        b.innerHTML = `
+          <div class="mqCard"><small style="color:#94a3b8">Market Regime (${tot} High-Vol Coins)</small><div style="font:700 14px sans-serif;margin:4px 0">${regime}</div><div>Green: <b style="color:#22c55e">${gr} (${gPct.toFixed(0)}%)</b> · Red: <b style="color:#ef4444">${rd}</b> · Avg: <b>${avg>=0?'+':''}${avg.toFixed(2)}%</b></div></div>
+          <div style="font-size:11px;color:#94a3b8;margin:6px 0">Top Volume-Weighted Leaders:</div>
+          ${leaders.map(t => `<div class="mqRow"><span><b>${t.symbol}</b> · Vol ${fmtU(+t.quoteVolume)}</span><b style="color:${+t.priceChangePercent>=0?'#22c55e':'#ef4444'}">${+t.priceChangePercent>=0?'+':''}${(+t.priceChangePercent).toFixed(2)}%</b></div>`).join("")}`;
+      } catch { b.innerHTML = `<small style="color:#f87171">Breadth load error.</small>`; }
+
+    // 5. LIVE STRATEGY BACKTESTER (300 CANDLES)
+    } else {
+      b.innerHTML = `
+        <div class="mqGrid">
+          <div><small>Coin</small><input id="btS" class="mqInp" value="${qSym}"></div>
+          <div><small>Timeframe</small><select id="btTf" class="mqInp"><option value="15m">15m</option><option value="1h" selected>1h</option><option value="4h">4h</option></select></div>
+          <div><small>Fast EMA</small><input id="btF" class="mqInp" type="number" value="9"></div>
+          <div><small>Slow EMA</small><input id="btSlw" class="mqInp" type="number" value="21"></div>
+          <div><small>Stop Loss (%)</small><input id="btSl" class="mqInp" type="number" value="1.5" step="0.1"></div>
+          <div><small>Take Profit (%)</small><input id="btTp" class="mqInp" type="number" value="3.0" step="0.1"></div>
+        </div>
+        <button id="btRun" class="mqBtn" style="width:100%;margin-bottom:8px">🧪 Run 300-Candle Backtest</button>
+        <div id="btOut"></div>`;
+      document.getElementById("btRun").onclick = async () => {
+        const sym = (document.getElementById("btS").value||"BTCUSDT").trim().toUpperCase(), tf = document.getElementById("btTf").value;
+        const fP = Math.max(2, +document.getElementById("btF").value||9), sP = Math.max(fP+1, +document.getElementById("btSlw").value||21);
+        const slP = (+document.getElementById("btSl").value||1.5)/100, tpP = (+document.getElementById("btTp").value||3)/100;
+        const out = document.getElementById("btOut"); out.innerHTML = `<small style="color:#94a3b8">Testing 300 candles...</small>`;
+        try {
+          const kl = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${tf}&limit=300`).then(r=>r.json());
+          const bars = kl.map(k => ({ h:+k[2], l:+k[3], c:+k[4] }));
+          const calcE = (p) => { const k = 2/(p+1); let prev = bars[0].c; return bars.map((x,i)=> i===0 ? prev : (prev = x.c*k + prev*(1-k))); };
+          const ef = calcE(fP), es = calcE(sP);
+          let eq = 100, peak = 100, maxDd = 0, wins = 0, losses = 0, pos = null;
+          const curve = [100];
+          for (let i = sP; i < bars.length; i++) {
+            const c = bars[i];
+            if (pos) {
+              const hitSl = pos.side === "L" ? c.l <= pos.sl : c.h >= pos.sl;
+              const hitTp = pos.side === "L" ? c.h >= pos.tp : c.l <= pos.tp;
+              if (hitSl || hitTp) {
+                const pnl = hitSl ? -slP : tpP;
+                eq *= (1 + pnl - 0.001);
+                if (pnl > 0) wins++; else losses++;
+                peak = Math.max(peak, eq); maxDd = Math.max(maxDd, ((peak - eq) / peak) * 100);
+                curve.push(eq); pos = null;
+              }
+            } else {
+              if (ef[i-1] <= es[i-1] && ef[i] > es[i]) pos = { side:"L", sl: c.c*(1-slP), tp: c.c*(1+tpP) };
+              else if (ef[i-1] >= es[i-1] && ef[i] < es[i]) pos = { side:"S", sl: c.c*(1+slP), tp: c.c*(1-tpP) };
+            }
+          }
+          const tot = wins + losses, wr = tot ? (wins/tot)*100 : 0, net = eq - 100;
+          out.innerHTML = `
+            <div class="mqCard">
+              <div style="display:flex;justify-content:space-between"><span>Trades: <b>${tot}</b> (${wins}W/${losses}L)</span><span>Win Rate: <b style="color:#f0b90b">${wr.toFixed(1)}%</b></span></div>
+              <div style="display:flex;justify-content:space-between;margin-top:4px"><span>Net Return: <b style="color:${net>=0?'#22c55e':'#ef4444'}">${net>=0?'+':''}${net.toFixed(2)}%</b></span><span>Max DD: <b style="color:#f87171">-${maxDd.toFixed(2)}%</b></span></div>
+              <canvas id="btCv" width="440" height="90" style="width:100%;height:85px;margin-top:8px"></canvas>
+            </div>`;
+          const cv = document.getElementById("btCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+          const hi = Math.max(...curve), lo = Math.min(...curve), rng = Math.max(0.01, hi - lo);
+          ctx.strokeStyle = net >= 0 ? "#22c55e" : "#ef4444"; ctx.lineWidth = 2; ctx.beginPath();
+          curve.forEach((v, idx) => {
+            const x = (idx / Math.max(1, curve.length - 1)) * W, y = H - 6 - ((v - lo) / rng) * (H - 12);
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        } catch { out.innerHTML = `<small style="color:#f87171">Backtest data error.</small>`; }
+      };
+    }
+  };
+
+  mod.querySelectorAll(".mqTab").forEach(t => t.onclick = () => {
+    mod.querySelectorAll(".mqTab").forEach(x => x.classList.remove("act"));
+    t.classList.add("act"); qTab = t.dataset.t; renderQ();
+  });
+}
+</script>
