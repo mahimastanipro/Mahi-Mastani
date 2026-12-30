@@ -4303,3 +4303,147 @@ if (!window.__mahiHft) {
   });
 }
 </script>
+<script>
+if (!window.__mahiPaperArch) {
+  window.__mahiPaperArch = 1;
+  const AK = "mahi_paper_archive_v1";
+
+  const loadArch = () => {
+    try { return JSON.parse(localStorage.getItem(AK) || "{}"); } catch { return {}; }
+  };
+  const saveArch = (map) => {
+    try { localStorage.setItem(AK, JSON.stringify(map)); } catch {}
+  };
+
+  const syncPaperTrades = (rawStr) => {
+    try {
+      const data = JSON.parse(rawStr || localStorage.getItem("mahi_mastani_v8") || "{}");
+      const list = Array.isArray(data.sigAudit) ? data.sigAudit : [];
+      if (!list.length) return;
+      const arch = loadArch();
+      let changed = false;
+      list.forEach((t) => {
+        if (!t || !t.sym) return;
+        const k = t.id || `${t.sym}_${t.mkt || ""}_${t.tf || ""}_${t.tm || 0}`;
+        const prev = arch[k];
+        if (!prev || prev.status !== t.status || prev.tp1Hit !== t.tp1Hit) {
+          arch[k] = { ...(prev || {}), ...t, _k: k };
+          changed = true;
+        }
+      });
+      if (changed) saveArch(arch);
+    } catch {}
+  };
+
+  // Shuru mein maujood saari trades foran archive karein
+  syncPaperTrades();
+
+  // Har naye update/trade par auto-save karein
+  const origSet = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    origSet.call(this, k, v);
+    if (k === "mahi_mastani_v8") syncPaperTrades(v);
+  };
+
+  // All-Time Paper Ledger Modal
+  const pCss = document.createElement("style");
+  pCss.textContent = `
+    #mpArchBtn{background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff!important;border:0;border-radius:99px;padding:4px 8px;font:700 11px sans-serif;cursor:pointer}
+    #mpArchMod{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
+    #mpArchMod.open{display:flex}
+    #mpArchBox{width:100%;max-width:540px;max-height:88vh;overflow:auto;background:#090e1a;color:#f8fafc;border-radius:18px 18px 0 0;padding:14px;font-family:sans-serif;border-top:2px solid #38bdf8}
+    .paCard{background:#0f172a;border-radius:10px;padding:10px;border:1px solid #1e293b;margin-bottom:8px;font-size:12px}
+    .paRow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:9px;margin-bottom:5px;font-size:11.5px}
+    .paTab{padding:5px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font:700 11px sans-serif;cursor:pointer}
+    .paTab.act{background:#38bdf8;color:#082f49;border-color:#38bdf8}
+  `;
+  document.head.appendChild(pCss);
+
+  const mod = document.createElement("div");
+  mod.id = "mpArchMod";
+  mod.innerHTML = `
+    <div id="mpArchBox">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="color:#38bdf8;font-size:15px">📜 All-Time Paper Trading History</b>
+        <button id="paCls" style="background:#1e293b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-weight:700">✕</button>
+      </div>
+      <div id="paStats" style="margin-top:10px"></div>
+      <div style="display:flex;gap:5px;margin:8px 0;flex-wrap:wrap">
+        <button class="paTab act" data-f="ALL">ALL</button>
+        <button class="paTab" data-f="WIN">WINS</button>
+        <button class="paTab" data-f="LOSS">LOSS</button>
+        <button class="paTab" data-f="OPEN">OPEN</button>
+        <button id="paCsv" style="margin-left:auto;background:#10b981;color:#022c22;border:0;border-radius:8px;padding:5px 10px;font:700 11px sans-serif;cursor:pointer">⬇ Excel CSV</button>
+      </div>
+      <div id="paList"></div>
+    </div>`;
+  document.body.appendChild(mod);
+
+  let flt = "ALL";
+  const tradePnl = (t) => {
+    if (typeof t.pnlPct === "number") return t.pnlPct;
+    const en = +(t.en || t.entry || 0);
+    if (!en) return 0;
+    const s = t.dir === "SHORT" ? -1 : 1;
+    if (t.status === "WIN_TP2" && t.tp2) return s * ((+t.tp2 - en) / en) * 100;
+    if (t.status === "WIN_TP1" && t.tp1) return s * ((+t.tp1 - en) / en) * 100;
+    if (t.status === "LOSS_SL" && t.sl) return s * ((+t.sl - en) / en) * 100;
+    return 0;
+  };
+
+  const renderArch = () => {
+    syncPaperTrades();
+    const all = Object.values(loadArch()).sort((a, z) => (z.tm || 0) - (a.tm || 0));
+    const closed = all.filter((x) => x.status && x.status !== "OPEN");
+    const wins = closed.filter((x) => x.status === "WIN_TP1" || x.status === "WIN_TP2");
+    const losses = closed.filter((x) => x.status === "LOSS_SL");
+    const open = all.filter((x) => !x.status || x.status === "OPEN");
+    const wr = closed.length ? (wins.length / closed.length) * 100 : 0;
+    const netPct = closed.reduce((a, x) => a + tradePnl(x), 0);
+
+    document.getElementById("paStats").innerHTML = `
+      <div class="paCard">
+        <div style="display:flex;justify-content:space-between"><span>Total Saved: <b>${all.length}</b> (Open: <b>${open.length}</b>)</span><span>Win Rate: <b style="color:#f0b90b">${wr.toFixed(1)}%</b></span></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px"><span>Wins: <b style="color:#22c55e">${wins.length}</b> · Loss: <b style="color:#ef4444">${losses.length}</b></span><span>Net Sim PnL: <b style="color:${netPct>=0?'#22c55e':'#ef4444'}">${netPct>=0?'+':''}${netPct.toFixed(2)}%</b></span></div>
+      </div>`;
+
+    const shown = all.filter((x) => {
+      if (flt === "WIN") return x.status === "WIN_TP1" || x.status === "WIN_TP2";
+      if (flt === "LOSS") return x.status === "LOSS_SL";
+      if (flt === "OPEN") return !x.status || x.status === "OPEN";
+      return true;
+    });
+
+    document.getElementById("paList").innerHTML = shown.map((t) => {
+      const p = tradePnl(t);
+      const dt = t.tm ? new Date(t.tm).toLocaleString("en-GB", { timeZone: "Asia/Karachi", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "--";
+      const clr = t.status === "LOSS_SL" ? "#ef4444" : (t.status === "WIN_TP1" || t.status === "WIN_TP2") ? "#22c55e" : "#38bdf8";
+      return `<div class="paRow"><span><b>${t.sym}</b> (${t.mkt || ""} ${t.tf || ""}) · <b style="color:${t.dir==='LONG'?'#22c55e':'#ef4444'}">${t.dir || ""}</b><br><small style="color:#94a3b8">${dt} · En: ${t.en || t.entry || "--"}</small></span><span style="text-align:right"><b style="color:${clr}">${t.status || "OPEN"}</b><br><small style="color:${p>=0?'#22c55e':'#ef4444'}">${t.status!=='OPEN'?(p>=0?'+':'')+p.toFixed(2)+'%':'Live'}</small></span></div>`;
+    }).join("") || `<small style="color:#94a3b8">Abhi koi trade save nahi hui.</small>`;
+  };
+
+  const openArch = () => { mod.classList.add("open"); renderArch(); };
+  const bar = document.getElementById("mtBar");
+  if (bar) {
+    const b = document.createElement("button");
+    b.id = "mpArchBtn"; b.textContent = "📜 History";
+    b.onclick = openArch;
+    bar.insertBefore(b, document.getElementById("mtTh") || null);
+  }
+
+  document.getElementById("paCls").onclick = () => mod.classList.remove("open");
+  mod.onclick = (e) => { if (e.target === mod) mod.classList.remove("open"); };
+  mod.querySelectorAll(".paTab").forEach((t) => t.onclick = () => {
+    mod.querySelectorAll(".paTab").forEach((x) => x.classList.remove("act"));
+    t.classList.add("act"); flt = t.dataset.f; renderArch();
+  });
+  document.getElementById("paCsv").onclick = () => {
+    const all = Object.values(loadArch()).sort((a, z) => (z.tm || 0) - (a.tm || 0));
+    const rows = ["Date,Symbol,Market,TF,Dir,Entry,TP1,TP2,SL,Status,PnL%"];
+    all.forEach((t) => rows.push(`${t.tm?new Date(t.tm).toISOString():""},${t.sym},${t.mkt||""},${t.tf||""},${t.dir||""},${t.en||t.entry||""},${t.tp1||""},${t.tp2||""},${t.sl||""},${t.status||"OPEN"},${tradePnl(t).toFixed(2)}`));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
+    a.download = "mahi_all_time_paper_history.csv"; a.click();
+  };
+}
+</script>
